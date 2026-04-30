@@ -82,6 +82,19 @@ python3 -m ruff check .
 git diff --check
 ```
 
+## Phase 2 Validation
+
+After deterministic forecast baselines exist, run:
+
+```bash
+python3 -m pytest tests/test_forecast_baselines.py -v
+python3 -m src.forecasting.naive --help
+python3 -m src.forecasting.seasonal_naive --help
+python3 -m src.forecasting.moving_average --help
+python3 -m ruff check .
+git diff --check
+```
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

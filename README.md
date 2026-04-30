@@ -10,9 +10,9 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 1 - Data Foundation.
+Current phase: Phase 3 - Inventory Simulator.
 
-Phase 1 builds:
+Completed foundations:
 
 - M5 CSV loading.
 - Item-store daily demand tables.
@@ -20,6 +20,8 @@ Phase 1 builds:
 - Intermittent-demand features based only on past demand.
 - Rolling train / validation / test splits.
 - Aggregation by item, store, department, and category.
+- Naive, seasonal naive, and moving-average forecast baselines.
+- Point forecast metrics aligned by `id/date`.
 
 ## Local Data
 

@@ -6,10 +6,11 @@ Completed:
 
 - Phase 0: Project direction, roadmap, task memory, and Codex workflow skeleton.
 - Phase 1: Data foundation scaffold, M5 loader, leakage-safe features, rolling splits, and tests.
+- Phase 2: Deterministic forecast baselines and aligned point forecast metrics.
 
 Current phase:
 
-- Phase 2: Forecast Baselines.
+- Phase 3: Inventory Simulator.
 
 Deferred:
 
@@ -17,13 +18,17 @@ Deferred:
 - Backorder mode.
 - CVaR-style robust policy.
 - Decision-focused hyperparameter tuning.
+- LightGBM point forecast.
+- LightGBM quantile forecast.
+- Conformalized quantile intervals.
+- Probabilistic forecast calibration.
 - Generated static report.
 - Cloud deployment.
 
 Next autonomous action:
 
 ```text
-Implement naive, seasonal naive, and moving-average forecast baselines that consume the Phase 1 demand table and produce 28-day forecast outputs.
+Implement a lost-sales inventory simulator that consumes a demand table and forecast table, then reports daily state, holding cost, stockout cost, total cost, and fill rate.
 ```
 
 ## Project Positioning
@@ -200,29 +205,30 @@ Goal: produce forecasting inputs for inventory decisions, while making clear tha
 
 Models:
 
-- [ ] Naive forecast.
-- [ ] Seasonal naive forecast.
-- [ ] Moving average forecast.
-- [ ] LightGBM point forecast.
-- [ ] LightGBM quantile forecast.
-- [ ] Conformalized quantile intervals.
-- [ ] Calibration layer for probabilistic forecasts.
+- [x] Naive forecast.
+- [x] Seasonal naive forecast.
+- [x] Moving average forecast.
+- [ ] LightGBM point forecast. Deferred until after simulator MVP.
+- [ ] LightGBM quantile forecast. Deferred until after simulator MVP.
+- [ ] Conformalized quantile intervals. Deferred until quantile forecasts exist.
+- [ ] Calibration layer for probabilistic forecasts. Deferred until probabilistic forecasts exist.
 
 Forecast metrics:
 
-- [ ] RMSE.
-- [ ] MAE.
-- [ ] WAPE.
-- [ ] sMAPE.
-- [ ] Pinball loss.
+- [x] RMSE.
+- [x] MAE.
+- [x] WAPE.
+- [x] sMAPE.
+- [x] Pinball loss.
 - [ ] Prediction interval coverage.
 - [ ] Calibration error.
 
 Acceptance criteria:
 
-- Each model can produce a 28-day forecast.
-- Each model output can be passed into the inventory simulator.
-- Forecast metrics are computed on the same held-out periods used for decision evaluation.
+- Each deterministic baseline can produce a 28-day forecast.
+- Each deterministic baseline uses the shared `id/date/horizon/forecast/model` output schema intended for the inventory simulator.
+- Forecast metrics are computed after joining forecast and actual rows on the same `id/date` held-out rows.
+- Probabilistic metrics are deferred until quantile or interval forecasts are implemented.
 
 ## Phase 3: Inventory Simulator
 

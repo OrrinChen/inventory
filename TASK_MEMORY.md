@@ -4,9 +4,9 @@
 
 Current branch: `codex/ashare-radar-phase1a`
 Latest commit: `feat: scaffold O1 data foundation`
-Current phase: Phase 2 - Forecast Baselines
-Main blocker: local M5 data path is not configured yet; Phase 1 is validated with synthetic M5-shaped fixtures
-Next recommended action: implement naive, seasonal naive, and moving-average forecast baselines with tests that consume the Phase 1 demand table
+Current phase: Phase 3 - Inventory Simulator
+Main blocker: local M5 data path is not configured yet; Phase 1 and Phase 2 are validated with synthetic M5-shaped fixtures
+Next recommended action: implement a lost-sales inventory simulator that consumes demand and forecast tables and reports daily inventory state plus cost components
 
 ## Current Project State
 
@@ -40,7 +40,7 @@ Validation:
 Known limitations:
 
 - No M5 data path is configured yet.
-- No forecasting baselines exist yet.
+- No inventory simulator exists yet.
 
 ### Phase 1: Data Foundation
 
@@ -74,6 +74,41 @@ Known limitations:
 - Real M5 CSVs are not present under `data/raw/m5`, so Phase 1 has not been smoke-tested against the full dataset.
 - The loader intentionally does not backfill missing prices from future weeks.
 - Demand-derived intermittent features are lagged rolling features only; full-series sparsity labels are intentionally not used as model features.
+
+### Phase 2: Deterministic Forecast Baselines
+
+Commit: `feat: add O1 forecast baselines`
+What changed:
+
+- Created `configs/forecast_models.yaml` for deterministic baseline defaults and deferred probabilistic models.
+- Created `src/forecasting/common.py` with shared forecast validation and future-row schema helpers.
+- Created `src/forecasting/naive.py` for last-observed-value forecasts.
+- Created `src/forecasting/seasonal_naive.py` for leak-safe seasonal forecasts with recursive fallback beyond one season.
+- Created `src/forecasting/moving_average.py` for lagged moving-average forecasts.
+- Created `src/evaluation/forecast_metrics.py` for RMSE, MAE, WAPE, sMAPE, pinball loss, and id/date-aligned point forecast evaluation.
+- Created `tests/test_forecast_baselines.py` covering no-future-demand behavior, 28-day output generation, and metric alignment.
+- Updated `README.md`, `ROADMAP.md`, `RUNBOOK.md`, and `VALIDATION.md` for Phase 2 status and checks.
+
+Validation:
+
+- 2026-04-30: TDD red run failed as expected because `src.evaluation.forecast_metrics` did not exist yet.
+- 2026-04-30: Second TDD red run failed as expected because `evaluate_point_forecast` did not exist yet.
+- 2026-04-30: `python3 -m pytest tests/test_forecast_baselines.py -q` passed with 8 tests.
+- 2026-04-30: `python3 -m pytest -q` passed with 13 tests.
+- 2026-04-30: `python3 -m src.forecasting.naive --help` exited 0.
+- 2026-04-30: `python3 -m src.forecasting.seasonal_naive --help` exited 0.
+- 2026-04-30: `python3 -m src.forecasting.moving_average --help` exited 0.
+- 2026-04-30: `python3 -m src.data.m5_loader --help` exited 0.
+- 2026-04-30: `python3 -m src.data.split --help` exited 0.
+- 2026-04-30: `python3 -m ruff check .` passed.
+- 2026-04-30: `git diff --check -- inventory` and `git diff --cached --check -- inventory` passed.
+- 2026-04-30: Markdown and source trailing-whitespace scan returned no findings.
+
+Known limitations:
+
+- LightGBM point and quantile forecasts are intentionally deferred until after the simulator MVP.
+- Prediction interval coverage and calibration error are deferred until interval or quantile forecasts exist.
+- Forecast tests use synthetic M5-shaped demand fixtures because real M5 CSVs are not configured locally.
 
 ## Latest Strategic Decision
 
@@ -150,7 +185,7 @@ final report tables and plots
 - [x] Create `src/data/m5_loader.py` to load sales, calendar, and prices.
 - [x] Create `src/data/split.py` for rolling train, validation, and test windows.
 - [x] Add `tests/test_no_forecast_leakage.py` before building modeling features.
-- [ ] Implement naive, seasonal naive, and moving average forecasts before LightGBM.
+- [x] Implement naive, seasonal naive, and moving average forecasts before LightGBM.
 - [ ] Implement the lost-sales simulator before adding backorders.
 - [ ] Implement newsvendor and point-plus-safety-stock policies before CVaR.
 

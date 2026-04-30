@@ -59,6 +59,9 @@ Run these once forecast modules exist:
 ```bash
 python3 -m pytest tests/test_no_forecast_leakage.py -v
 python3 -m pytest tests/test_forecast_baselines.py -v
+python3 -m src.forecasting.naive --help
+python3 -m src.forecasting.seasonal_naive --help
+python3 -m src.forecasting.moving_average --help
 ```
 
 Expected result:
@@ -66,6 +69,7 @@ Expected result:
 ```text
 forecast outputs have the configured horizon
 forecast features do not use future demand
+forecast metrics are aligned on id/date before evaluation
 ```
 
 ## Inventory Simulator Smoke Checks
