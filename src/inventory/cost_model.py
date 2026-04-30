@@ -69,4 +69,11 @@ def summarize_inventory_trace(daily: pd.DataFrame) -> dict[str, float]:
         "stockout_cost": float(daily["stockout_cost"].sum()),
         "ordering_cost": float(daily["ordering_cost"].sum()),
         "total_cost": float(daily["total_cost"].sum()),
+        "tail_shortage_risk": _optional_sum(daily, "tail_shortage_risk"),
     }
+
+
+def _optional_sum(frame: pd.DataFrame, column: str) -> float:
+    if column not in frame.columns:
+        return 0.0
+    return float(frame[column].sum())

@@ -8,7 +8,7 @@ import pandas as pd
 
 from src.inventory.cost_model import CostConfig, summarize_inventory_trace
 from src.inventory.lead_time import OrderPipeline
-from src.inventory.policies import ForecastOrderUpToPolicy
+from src.inventory.policies import ForecastOrderUpToPolicy, PolicyDecision
 
 
 @dataclass(frozen=True)
@@ -74,13 +74,15 @@ def simulate_lost_sales(
             ending_on_hand = on_hand_available - fulfilled_demand
 
             inventory_position_before_order = ending_on_hand + pipeline.pending_quantity()
-            order_quantity = policy.order_quantity(
+            decision = _policy_decision(
+                policy,
                 current_date=current_date,
                 group_forecast=group_forecast,
                 inventory_position=inventory_position_before_order,
                 date_column=config.date_column,
                 forecast_column=config.forecast_column,
             )
+            order_quantity = decision.order_quantity
             order_arrival_date = current_date + pd.Timedelta(days=config.lead_time_days)
             pipeline.place(current_date, order_arrival_date, order_quantity)
 
@@ -102,6 +104,14 @@ def simulate_lost_sales(
                     "lost_sales": lost_sales,
                     "ending_on_hand": ending_on_hand,
                     "order_quantity": order_quantity,
+                    "target_inventory_position": decision.target_inventory_position,
+                    "safety_stock_units": decision.safety_stock_units,
+                    "selected_quantile": (
+                        float("nan")
+                        if decision.selected_quantile is None
+                        else decision.selected_quantile
+                    ),
+                    "tail_shortage_risk": decision.tail_shortage_risk,
                     "order_arrival_date": order_arrival_date if order_quantity > 0 else pd.NaT,
                     "pipeline_units_after_order": pipeline.pending_quantity(),
                     "inventory_position_after_order": ending_on_hand + pipeline.pending_quantity(),
@@ -175,6 +185,36 @@ def _initial_inventory_for(group_id: str, initial_inventory: float | Mapping[str
     if isinstance(initial_inventory, Mapping):
         return float(initial_inventory.get(group_id, 0.0))
     return float(initial_inventory)
+
+
+def _policy_decision(
+    policy: ForecastOrderUpToPolicy,
+    current_date: pd.Timestamp,
+    group_forecast: pd.DataFrame,
+    inventory_position: float,
+    date_column: str,
+    forecast_column: str,
+) -> PolicyDecision:
+    if hasattr(policy, "order_decision"):
+        return policy.order_decision(
+            current_date=current_date,
+            group_forecast=group_forecast,
+            inventory_position=inventory_position,
+            date_column=date_column,
+            forecast_column=forecast_column,
+        )
+
+    order_quantity = policy.order_quantity(
+        current_date=current_date,
+        group_forecast=group_forecast,
+        inventory_position=inventory_position,
+        date_column=date_column,
+        forecast_column=forecast_column,
+    )
+    return PolicyDecision(
+        order_quantity=order_quantity,
+        target_inventory_position=inventory_position + order_quantity,
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:

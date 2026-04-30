@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 4 - Inventory Policies.
+Current phase: Phase 5 - Cost Scenarios and Stress Tests.
 
 Completed foundations:
 
@@ -25,6 +25,8 @@ Completed foundations:
 - Lost-sales inventory simulator with lead-time order pipeline.
 - Daily inventory state, cost components, fill rate, and service-level summaries.
 - Multi-policy comparison against the same forecast table.
+- Point forecast plus safety stock, newsvendor quantile, service-level, and CVaR-style robust policies.
+- Policy comparison summaries include total cost, holding cost, stockout cost, fill rate, service level, and tail shortage risk.
 
 ## Local Data
 

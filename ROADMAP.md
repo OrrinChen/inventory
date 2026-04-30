@@ -8,16 +8,16 @@ Completed:
 - Phase 1: Data foundation scaffold, M5 loader, leakage-safe features, rolling splits, and tests.
 - Phase 2: Deterministic forecast baselines and aligned point forecast metrics.
 - Phase 3: Lost-sales inventory simulator, lead-time pipeline, cost model, and policy-set comparison.
+- Phase 4: Point+safety-stock, newsvendor, service-level, and CVaR-style robust policies.
 
 Current phase:
 
-- Phase 4: Inventory Policies.
+- Phase 5: Cost Scenarios and Stress Tests.
 
 Deferred:
 
 - Full M5 scale.
 - Backorder mode.
-- CVaR-style robust policy.
 - Decision-focused hyperparameter tuning.
 - LightGBM point forecast.
 - LightGBM quantile forecast.
@@ -29,7 +29,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-Implement explicit point forecast plus safety stock and newsvendor-style policy modules on top of the simulator.
+Implement cost scenario and stress-test runners for balanced, high-stockout, high-overstock, long-lead-time, and demand-shock settings.
 ```
 
 ## Project Positioning
@@ -269,10 +269,10 @@ Goal: move from prediction into decisions.
 
 Policies:
 
-- [ ] Point forecast plus safety stock.
-- [ ] Newsvendor quantile policy.
-- [ ] Service-level policy.
-- [ ] CVaR-style robust policy.
+- [x] Point forecast plus safety stock.
+- [x] Newsvendor quantile policy.
+- [x] Service-level policy.
+- [x] CVaR-style robust policy.
 
 Policy formulas:
 

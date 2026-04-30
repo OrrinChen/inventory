@@ -107,6 +107,18 @@ python3 -m ruff check .
 git diff --check
 ```
 
+## Phase 4 Validation
+
+After inventory policy modules exist, run:
+
+```bash
+python3 -m pytest tests/test_newsvendor_policy.py -v
+python3 -m src.inventory.policies --help
+python3 -m src.inventory.policies --list
+python3 -m ruff check .
+git diff --check
+```
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

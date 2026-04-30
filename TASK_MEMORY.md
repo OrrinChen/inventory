@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add O1 inventory simulator`
-Current phase: Phase 4 - Inventory Policies
-Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 3 are validated with synthetic M5-shaped fixtures
-Next recommended action: implement explicit point forecast plus safety stock and newsvendor-style policy modules on top of the lost-sales simulator
+Latest commit: `feat: add O1 inventory policies`
+Current phase: Phase 5 - Cost Scenarios and Stress Tests
+Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 4 are validated with synthetic M5-shaped fixtures
+Next recommended action: implement cost scenario and stress-test runners for balanced, high-stockout, high-overstock, long-lead-time, and demand-shock settings
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, and lost-sales simulator.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, and initial inventory policy layer.
 
 ## Completed Phases
 
@@ -40,7 +40,7 @@ Validation:
 Known limitations:
 
 - No M5 data path is configured yet.
-- Advanced inventory policies do not exist yet.
+- Cost scenario and stress-test runners do not exist yet.
 
 ### Phase 1: Data Foundation
 
@@ -143,8 +143,44 @@ Validation:
 Known limitations:
 
 - Backorders are intentionally deferred; the simulator currently uses lost sales only.
-- The policy in `src/inventory/policies.py` is a minimal forecast order-up-to policy for simulator evaluation; full point+safety-stock, service-level, newsvendor, and CVaR policies remain Phase 4 work.
+- Simulator policies are now implemented in Phase 4; scenario runners and stress-test orchestration remain future work.
 - Simulator tests use synthetic demand and forecast fixtures because real M5 CSVs are not configured locally.
+
+### Phase 4: Inventory Policies
+
+Commit: `feat: add O1 inventory policies`
+What changed:
+
+- Reworked `src/inventory/policies.py` around a shared `PolicyDecision` interface.
+- Implemented `PointForecastSafetyStockPolicy`.
+- Implemented `NewsvendorQuantilePolicy` using critical ratio from `CostConfig`.
+- Implemented `ServiceLevelPolicy` using target service-level quantile forecasts.
+- Implemented `CvarRobustPolicy` with upper-tail quantile shortage-risk buffering.
+- Added wrapper modules `src/inventory/newsvendor.py`, `src/inventory/service_level.py`, and `src/inventory/cvar_policy.py`.
+- Updated `src/inventory/simulator.py` to record policy diagnostics including target inventory position, selected quantile, safety stock, and tail shortage risk.
+- Updated `src/inventory/cost_model.py` summaries to include `tail_shortage_risk`.
+- Updated `configs/inventory_policies.yaml` with the implemented policy families.
+- Added `tests/test_newsvendor_policy.py` covering point+safety-stock, newsvendor, service-level, CVaR-style robust policy, and multi-policy simulator comparison.
+- Updated `README.md`, `ROADMAP.md`, `RUNBOOK.md`, and `VALIDATION.md` for Phase 4 status and checks.
+
+Validation:
+
+- 2026-04-30: TDD red run failed as expected because `CvarRobustPolicy` did not exist yet.
+- 2026-04-30: `python3 -W error::FutureWarning -m pytest tests/test_newsvendor_policy.py -q` passed with 5 tests.
+- 2026-04-30: `python3 -m pytest -q` passed with 24 tests.
+- 2026-04-30: `python3 -m src.inventory.policies --help` exited 0.
+- 2026-04-30: `python3 -m src.inventory.policies --list` exited 0 and listed all four policy families.
+- 2026-04-30: `python3 -m src.inventory.simulator --help` exited 0.
+- 2026-04-30: Data and forecasting CLI smoke checks exited 0.
+- 2026-04-30: `python3 -m ruff check .` passed.
+- 2026-04-30: `git diff --check -- inventory` passed.
+- 2026-04-30: Markdown and source trailing-whitespace scan returned no findings.
+
+Known limitations:
+
+- Quantile-based policies require forecast tables with quantile columns such as `q_0.80`, `q_0.90`, and `q_0.95`.
+- The CVaR-style policy is a transparent tail-buffer approximation, not a full stochastic optimization solver.
+- Policy tests use synthetic demand and forecast fixtures because real M5 CSVs are not configured locally.
 
 ## Latest Strategic Decision
 
@@ -223,7 +259,7 @@ final report tables and plots
 - [x] Add `tests/test_no_forecast_leakage.py` before building modeling features.
 - [x] Implement naive, seasonal naive, and moving average forecasts before LightGBM.
 - [x] Implement the lost-sales simulator before adding backorders.
-- [ ] Implement newsvendor and point-plus-safety-stock policies before CVaR.
+- [x] Implement newsvendor and point-plus-safety-stock policies before CVaR.
 
 ## First Milestone Definition
 

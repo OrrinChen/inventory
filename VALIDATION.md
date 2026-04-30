@@ -97,12 +97,15 @@ Run these once Phase 4 policy modules exist:
 
 ```bash
 python3 -m pytest tests/test_newsvendor_policy.py -v
+python3 -m src.inventory.policies --help
+python3 -m src.inventory.policies --list
 ```
 
 Expected result:
 
 ```text
 newsvendor critical-ratio policy returns a valid order-up-to quantity
+point+safety-stock, service-level, and CVaR-style policies expose comparable simulator outputs
 ```
 
 ## Report Validation
