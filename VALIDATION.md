@@ -1,0 +1,104 @@
+# VALIDATION.md
+
+This file defines the validation commands for O1.
+
+## Current Docs-Only Validation
+
+The repository currently contains planning and workflow files only. Until the Python scaffold exists, every documentation or planning change must pass:
+
+```bash
+git status --short
+git diff --check
+for f in AGENTS.md ROADMAP.md TASK_MEMORY.md VALIDATION.md RUNBOOK.md; do test -s "$f" || exit 1; done
+```
+
+Expected result:
+
+```text
+git diff --check exits 0
+all required workflow files exist and are non-empty
+```
+
+## After Python Scaffold Exists
+
+Run these after `pyproject.toml`, `src/`, and `tests/` exist:
+
+```bash
+python3 -m pytest
+python3 -m ruff check .
+git diff --check
+```
+
+If a formatter is configured:
+
+```bash
+python3 -m ruff format --check .
+```
+
+## Data Pipeline Smoke Checks
+
+Run these once the matching scripts or modules exist:
+
+```bash
+python3 -m src.data.m5_loader --help
+python3 -m src.data.split --help
+```
+
+Expected result:
+
+```text
+commands exit 0
+no future-leakage warnings are ignored
+subset config can be loaded
+```
+
+## Forecasting Smoke Checks
+
+Run these once forecast modules exist:
+
+```bash
+python3 -m pytest tests/test_no_forecast_leakage.py -v
+python3 -m pytest tests/test_forecast_baselines.py -v
+```
+
+Expected result:
+
+```text
+forecast outputs have the configured horizon
+forecast features do not use future demand
+```
+
+## Inventory Simulator Smoke Checks
+
+Run these once simulator modules exist:
+
+```bash
+python3 -m pytest tests/test_inventory_simulator.py -v
+python3 -m pytest tests/test_cost_model.py -v
+python3 -m pytest tests/test_newsvendor_policy.py -v
+```
+
+Expected result:
+
+```text
+lost-sales accounting is correct
+lead-time arrivals are correct
+cost components sum to total cost
+newsvendor critical-ratio policy returns a valid order-up-to quantity
+```
+
+## Report Validation
+
+Before claiming a phase report is complete:
+
+```bash
+git diff --check
+```
+
+Also verify that the report includes:
+
+- Forecast metrics and decision metrics.
+- Simulation assumptions.
+- Cost scenarios.
+- Known limitations.
+- Reproducibility instructions.

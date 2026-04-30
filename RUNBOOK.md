@@ -1,0 +1,130 @@
+# RUNBOOK.md
+
+Operational notes for O1.
+
+## Start a Work Session
+
+Run from the project root:
+
+```bash
+pwd
+git status --short
+sed -n '1,220p' AGENTS.md
+sed -n '1,220p' ROADMAP.md
+sed -n '1,220p' TASK_MEMORY.md
+sed -n '1,220p' VALIDATION.md
+```
+
+Then identify the next incomplete phase in `ROADMAP.md`.
+
+## Validate Current Docs-Only State
+
+```bash
+git diff --check
+for f in AGENTS.md ROADMAP.md TASK_MEMORY.md VALIDATION.md RUNBOOK.md; do test -s "$f" || exit 1; done
+```
+
+## Expected Local Data Layout
+
+When M5 data is added locally, keep it out of git unless explicitly approved.
+
+Suggested layout:
+
+```text
+data/
+  raw/
+    m5/
+      calendar.csv
+      sell_prices.csv
+      sales_train_validation.csv
+      sales_train_evaluation.csv
+  processed/
+  interim/
+```
+
+Recommended rule:
+
+```text
+raw data is local input
+processed feature tables are reproducible outputs
+reports should describe data source and assumptions
+```
+
+## First Implementation Command Sequence
+
+Once implementation begins, the first useful sequence is:
+
+```bash
+mkdir -p configs src/data src/forecasting src/inventory src/evaluation src/reports tests notebooks
+```
+
+Then create:
+
+```text
+pyproject.toml
+configs/data_subset.yaml
+src/data/m5_loader.py
+src/data/split.py
+tests/test_no_forecast_leakage.py
+```
+
+Use `apply_patch` for file edits.
+
+## Phase 1 Validation
+
+After the data foundation scaffold exists, run:
+
+```bash
+python3 -m pytest tests/test_no_forecast_leakage.py -v
+python3 -m src.data.m5_loader --help
+python3 -m src.data.split --help
+python3 -m ruff check .
+git diff --check
+```
+
+## Common Failure Handling
+
+### M5 Files Are Missing
+
+Stop and report:
+
+```text
+M5 files are not present under data/raw/m5.
+No data-dependent code path was executed.
+Next step: add the M5 CSV files locally or provide a configured data path.
+```
+
+### Forecast Metrics Improve But Decision Cost Worsens
+
+Do not treat this as a bug by default. This is the central project hypothesis. Record:
+
+- Forecast model.
+- Policy.
+- Cost scenario.
+- Lead time.
+- RMSE / WAPE.
+- Total cost.
+- Holding cost.
+- Stockout cost.
+- Fill rate.
+
+### Simulator Results Look Too Good
+
+Check:
+
+- Initial inventory assumptions.
+- Whether demand is being fulfilled before arrivals are processed.
+- Whether lead-time orders arrive on the correct day.
+- Whether future actual demand leaked into order quantities.
+- Whether stockout and holding costs are both counted.
+
+## Updating Task Memory
+
+After any meaningful work, update `TASK_MEMORY.md` with:
+
+- Current branch.
+- Current phase.
+- What changed.
+- Validation commands and results.
+- Known limitations.
+- Next recommended action.

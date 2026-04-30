@@ -1,0 +1,45 @@
+# Decision-Focused Inventory Optimization under Uncertainty
+
+O1 is a decision-focused OR/ML project built around one question:
+
+```text
+Does the lowest-error demand forecast produce the lowest inventory cost?
+```
+
+The project uses M5 retail demand data as the demand source and evaluates inventory policies under explicit simulation assumptions for lead time, holding cost, stockout cost, and service levels. M5 does not provide real inventory logs, real replenishment lead times, or true stockout penalties, so inventory outcomes in this repo are simulated and must be reported as scenario-based results.
+
+## Current Phase
+
+Current phase: Phase 1 - Data Foundation.
+
+Phase 1 builds:
+
+- M5 CSV loading.
+- Item-store daily demand tables.
+- Leakage-safe calendar and price features.
+- Intermittent-demand features based only on past demand.
+- Rolling train / validation / test splits.
+- Aggregation by item, store, department, and category.
+
+## Local Data
+
+Keep raw M5 files out of git.
+
+Expected local layout:
+
+```text
+data/raw/m5/
+  calendar.csv
+  sell_prices.csv
+  sales_train_validation.csv
+```
+
+## Validation
+
+Run:
+
+```bash
+python3 -m pytest
+python3 -m ruff check .
+git diff --check
+```

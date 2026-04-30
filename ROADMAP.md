@@ -1,0 +1,414 @@
+# Decision-Focused Inventory Optimization under Uncertainty Roadmap
+
+## Current State
+
+Completed:
+
+- Phase 0: Project direction, roadmap, task memory, and Codex workflow skeleton.
+- Phase 1: Data foundation scaffold, M5 loader, leakage-safe features, rolling splits, and tests.
+
+Current phase:
+
+- Phase 2: Forecast Baselines.
+
+Deferred:
+
+- Full M5 scale.
+- Backorder mode.
+- CVaR-style robust policy.
+- Decision-focused hyperparameter tuning.
+- Generated static report.
+- Cloud deployment.
+
+Next autonomous action:
+
+```text
+Implement naive, seasonal naive, and moving-average forecast baselines that consume the Phase 1 demand table and produce 28-day forecast outputs.
+```
+
+## Project Positioning
+
+**Project ID:** O1 Inventory
+**Project name:** Decision-Focused Inventory Optimization under Uncertainty
+**Core question:** Does the lowest-error demand forecast produce the lowest inventory cost?
+
+This is not a forecasting leaderboard project. The project is a decision-focused OR/ML system that connects demand forecasts to inventory policies and evaluates the downstream business cost under uncertainty, lead times, asymmetric costs, and demand shocks.
+
+Main thesis:
+
+```text
+forecast accuracy != decision quality
+```
+
+Resume-level story:
+
+> Built an inventory decision simulator showing why lowest-RMSE demand forecasts can lose to calibrated quantile policies under stockout, holding-cost, lead-time, and demand-shock constraints.
+
+## Dataset and Scope
+
+Primary dataset:
+
+```text
+M5 retail demand data
+```
+
+Important framing:
+
+```text
+M5 has retail demand, calendar, prices, and hierarchy.
+M5 does not have real inventory logs, real replenishment lead times, or true stockout penalties.
+```
+
+Therefore the honest project scope is:
+
+> Use M5 demand data to simulate inventory policies under configurable lead-time, cost, and service-level assumptions.
+
+MVP scope:
+
+```text
+level: item-store demand series
+scope: 1 department or 1 category
+stores: 3-10 stores
+items: 100-500 SKUs
+forecast horizon: 28 days
+review policy: daily first, weekly optional
+lead times: 1, 3, 7 days
+inventory mode: lost sales first, backorders later
+```
+
+## Target System
+
+End-to-end pipeline:
+
+```text
+demand data
+-> point / probabilistic forecast
+-> inventory policy
+-> inventory simulator
+-> cost / service-level / risk evaluation
+-> stress tests
+```
+
+The central experiment is:
+
+```text
+RMSE rank vs inventory cost rank
+```
+
+Expected comparison table:
+
+| Model | RMSE Rank | Inventory Cost Rank | Fill Rate | Stockout Cost | Holding Cost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Seasonal naive | | | | | |
+| LightGBM point | | | | | |
+| LightGBM quantile | | | | | |
+| Calibrated quantile | | | | | |
+
+## Intended Repository Structure
+
+```text
+inventory/
+  README.md
+  pyproject.toml
+  ROADMAP.md
+  TASK_MEMORY.md
+
+  configs/
+    data_subset.yaml
+    forecast_models.yaml
+    inventory_policies.yaml
+    cost_scenarios.yaml
+    stress_tests.yaml
+
+  src/
+    data/
+      m5_loader.py
+      calendar_features.py
+      price_features.py
+      hierarchy.py
+      split.py
+
+    forecasting/
+      naive.py
+      seasonal_naive.py
+      moving_average.py
+      lightgbm_point.py
+      lightgbm_quantile.py
+      conformal_intervals.py
+      calibration.py
+
+    inventory/
+      simulator.py
+      cost_model.py
+      lead_time.py
+      policies.py
+      newsvendor.py
+      service_level.py
+      cvar_policy.py
+
+    evaluation/
+      forecast_metrics.py
+      decision_metrics.py
+      stress_tests.py
+      ablations.py
+      policy_comparison.py
+
+    reports/
+      plots.py
+      tables.py
+      report_builder.py
+
+  notebooks/
+    01_data_exploration.ipynb
+    02_forecast_baselines.ipynb
+    03_inventory_simulator.ipynb
+    04_policy_comparison.ipynb
+    05_stress_tests.ipynb
+    06_final_report.ipynb
+
+  tests/
+    test_no_forecast_leakage.py
+    test_inventory_simulator.py
+    test_newsvendor_policy.py
+    test_cost_model.py
+```
+
+## Phase 1: Data Foundation
+
+Goal: build a leakage-safe retail demand dataset.
+
+Deliverables:
+
+- [x] Load M5 sales, calendar, and prices.
+- [x] Build item-store level daily demand series.
+- [x] Generate calendar features that are available at prediction time.
+- [x] Generate price features without future leakage.
+- [x] Handle intermittent demand explicitly.
+- [x] Build rolling train, validation, and test splits.
+- [x] Support aggregation by item, store, department, and category.
+
+Acceptance criteria:
+
+- Every SKU-store has a complete daily time index.
+- Future sales are never used in feature construction.
+- Future prices and event information are only used if they are realistically known before the forecast date.
+- Splits are reproducible from config.
+
+## Phase 2: Forecast Baselines
+
+Goal: produce forecasting inputs for inventory decisions, while making clear that forecasting is not the endpoint.
+
+Models:
+
+- [ ] Naive forecast.
+- [ ] Seasonal naive forecast.
+- [ ] Moving average forecast.
+- [ ] LightGBM point forecast.
+- [ ] LightGBM quantile forecast.
+- [ ] Conformalized quantile intervals.
+- [ ] Calibration layer for probabilistic forecasts.
+
+Forecast metrics:
+
+- [ ] RMSE.
+- [ ] MAE.
+- [ ] WAPE.
+- [ ] sMAPE.
+- [ ] Pinball loss.
+- [ ] Prediction interval coverage.
+- [ ] Calibration error.
+
+Acceptance criteria:
+
+- Each model can produce a 28-day forecast.
+- Each model output can be passed into the inventory simulator.
+- Forecast metrics are computed on the same held-out periods used for decision evaluation.
+
+## Phase 3: Inventory Simulator
+
+Goal: create a reproducible inventory environment.
+
+State variables:
+
+- [ ] `on_hand_inventory`.
+- [ ] `incoming_orders`.
+- [ ] `lead_time`.
+- [ ] `daily_demand`.
+- [ ] `lost_sales`.
+- [ ] `backorders` after the lost-sales MVP works.
+- [ ] `holding_cost`.
+- [ ] `stockout_cost`.
+- [ ] `ordering_cost`.
+- [ ] `total_cost`.
+
+MVP behavior:
+
+```python
+if demand > on_hand:
+    lost_sales = demand - on_hand
+    stockout_cost = lost_sales * stockout_cost_per_unit
+```
+
+Acceptance criteria:
+
+- A SKU-store-policy simulation can run for 28 days and 90 days.
+- Daily inventory state is inspectable.
+- Each cost component is separately reported.
+- The same forecast can be evaluated under multiple policies.
+
+## Phase 4: Inventory Policies
+
+Goal: move from prediction into decisions.
+
+Policies:
+
+- [ ] Point forecast plus safety stock.
+- [ ] Newsvendor quantile policy.
+- [ ] Service-level policy.
+- [ ] CVaR-style robust policy.
+
+Policy formulas:
+
+```text
+point + safety stock:
+  order_up_to = forecast_over_lead_time + z * forecast_std
+
+newsvendor:
+  critical_ratio = stockout_cost / (stockout_cost + holding_cost)
+  order_up_to = demand_quantile(critical_ratio)
+
+service level:
+  choose order quantity to satisfy target fill rate
+
+CVaR / robust:
+  minimize expected cost + lambda * tail_shortage_risk
+```
+
+Acceptance criteria:
+
+- Policies can be compared under identical forecasts and cost scenarios.
+- Outputs include total cost, holding cost, stockout cost, fill rate, service level, and tail shortage risk.
+
+## Phase 5: Cost Scenarios and Stress Tests
+
+Goal: make the absence of real M5 cost logs explicit and turn it into a controlled scenario analysis.
+
+Scenarios:
+
+- [ ] Balanced: `holding_cost = 1`, `stockout_cost = 3`.
+- [ ] High stockout penalty: `holding_cost = 1`, `stockout_cost = 10`.
+- [ ] High overstock penalty: `holding_cost = 3`, `stockout_cost = 2`.
+- [ ] Long lead time: `lead_time = 7` and optionally `14`.
+- [ ] Demand shock: holiday spike, sudden drop, or promotion-like spike.
+
+Acceptance criteria:
+
+- Cost-ratio sensitivity can be plotted.
+- Lead-time sensitivity can be plotted.
+- Demand shock robustness can be compared across policies.
+- The report explains when lower RMSE produces higher inventory cost.
+
+## Phase 6: Main Experiment
+
+Forecast models:
+
+- [ ] Seasonal naive.
+- [ ] LightGBM point.
+- [ ] LightGBM quantile.
+- [ ] Calibrated quantile.
+
+Policies:
+
+- [ ] Point forecast plus safety stock.
+- [ ] Newsvendor.
+- [ ] Service-level.
+- [ ] CVaR-style robust.
+
+Cost scenarios:
+
+- [ ] Balanced.
+- [ ] High stockout penalty.
+- [ ] High holding penalty.
+- [ ] Long lead time.
+- [ ] Demand shock.
+
+Metrics:
+
+- [ ] RMSE.
+- [ ] WAPE.
+- [ ] Pinball loss.
+- [ ] Interval coverage.
+- [ ] Total inventory cost.
+- [ ] Holding cost.
+- [ ] Stockout cost.
+- [ ] Fill rate.
+- [ ] Service level.
+- [ ] CVaR shortage cost.
+- [ ] Policy stability.
+
+Target claims:
+
+```text
+1. Lowest-RMSE forecasts do not necessarily minimize inventory cost.
+2. Calibrated quantile forecasts are more stable in high-stockout scenarios.
+3. Robust policies can reduce tail risk while sacrificing some average cost.
+4. Longer lead times increase the value of uncertainty modeling.
+```
+
+## Phase 7: Decision-Focused Learning
+
+Goal: upgrade from forecast-then-optimize to decision-focused model selection.
+
+Practical first version:
+
+- [ ] Select model hyperparameters based on validation inventory cost.
+- [ ] Select quantile levels based on cost ratio.
+- [ ] Tune policy parameters against downstream cost.
+- [ ] Compare RMSE-selected models against decision-cost-selected models.
+
+Target resume claim:
+
+> Selected and calibrated forecasting models based on downstream inventory cost rather than forecast error alone.
+
+## Final Report Outline
+
+- [ ] Problem framing: forecast accuracy vs decision cost.
+- [ ] Dataset and simulation assumptions.
+- [ ] Forecasting baselines.
+- [ ] Probabilistic forecast calibration.
+- [ ] Inventory simulator.
+- [ ] Inventory policies.
+- [ ] Cost scenarios.
+- [ ] Main experiment.
+- [ ] Stress tests.
+- [ ] Decision-focused tuning.
+- [ ] Failure analysis.
+- [ ] Reproducibility guide.
+
+Required figures:
+
+- [ ] RMSE rank vs inventory cost rank.
+- [ ] Total cost by model-policy pair.
+- [ ] Stockout vs holding cost frontier.
+- [ ] Fill rate vs total cost frontier.
+- [ ] Lead-time sensitivity curve.
+- [ ] Cost-ratio sensitivity heatmap.
+- [ ] Demand-shock robustness chart.
+- [ ] Forecast calibration curve.
+
+## Execution Priority
+
+Recommended order:
+
+```text
+1. Data foundation.
+2. Forecast baselines.
+3. Inventory simulator.
+4. Newsvendor and safety-stock policies.
+5. Cost scenarios.
+6. RMSE vs inventory cost main experiment.
+7. Final report.
+8. CVaR and decision-focused tuning.
+```
+
+O1 should reach a complete A+ version before O2 depends on heavy experimentation.

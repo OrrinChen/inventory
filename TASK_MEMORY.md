@@ -1,0 +1,190 @@
+# O1 Task Memory
+
+## Latest Status
+
+Current branch: `codex/ashare-radar-phase1a`
+Latest commit: `feat: scaffold O1 data foundation`
+Current phase: Phase 2 - Forecast Baselines
+Main blocker: local M5 data path is not configured yet; Phase 1 is validated with synthetic M5-shaped fixtures
+Next recommended action: implement naive, seasonal naive, and moving-average forecast baselines with tests that consume the Phase 1 demand table
+
+## Current Project State
+
+Date initialized: 2026-04-30
+Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
+Project identity: O1 Inventory
+Project name: Decision-Focused Inventory Optimization under Uncertainty
+
+This folder is the O1 project root. It now contains the Codex workflow skeleton and the Phase 1 data foundation scaffold.
+
+## Completed Phases
+
+### Phase 0: Planning and Workflow Skeleton
+
+Commit: not committed yet
+What changed:
+
+- Created `ROADMAP.md`.
+- Created `TASK_MEMORY.md`.
+- Created `AGENTS.md`.
+- Created `VALIDATION.md`.
+- Created `RUNBOOK.md`.
+
+Validation:
+
+- 2026-04-30: docs-only workflow validation passed.
+- Ran `git diff --check`.
+- Confirmed `AGENTS.md`, `ROADMAP.md`, `TASK_MEMORY.md`, `VALIDATION.md`, and `RUNBOOK.md` are present and non-empty.
+- Confirmed no trailing whitespace in project Markdown files.
+
+Known limitations:
+
+- No M5 data path is configured yet.
+- No forecasting baselines exist yet.
+
+### Phase 1: Data Foundation
+
+Commit: `feat: scaffold O1 data foundation`
+What changed:
+
+- Created `pyproject.toml` with runtime, dev, forecast, and reporting dependency groups.
+- Created `.gitignore` to keep raw data, generated data, and Python caches out of git.
+- Created `README.md` with project framing, local M5 data layout, and validation commands.
+- Created `configs/data_subset.yaml` for the first M5 subset and rolling split defaults.
+- Created `src/data/m5_loader.py` for M5 CSV loading, YAML config parsing, item-store long demand construction, and CLI preview.
+- Created `src/data/calendar_features.py` for safe current-date calendar features.
+- Created `src/data/price_features.py` for current and lagged price features without future backfill.
+- Created `src/data/hierarchy.py` for deterministic subset filtering and aggregation.
+- Created `src/data/split.py` for reproducible rolling train / validation / test windows and CLI preview.
+- Created `tests/test_no_forecast_leakage.py` with synthetic M5-shaped fixtures.
+
+Validation:
+
+- 2026-04-30: TDD red run failed as expected because `src.data.m5_loader` did not exist yet.
+- 2026-04-30: `python3 -m pytest tests/test_no_forecast_leakage.py -q` passed with 5 tests.
+- 2026-04-30: `python3 -m pytest -q` passed with 5 tests.
+- 2026-04-30: `python3 -m src.data.m5_loader --help` exited 0.
+- 2026-04-30: `python3 -m src.data.split --help` exited 0.
+- 2026-04-30: `python3 -m ruff check .` passed.
+- 2026-04-30: `git diff --check` passed before staging.
+- 2026-04-30: Markdown and source trailing-whitespace scan returned no findings.
+
+Known limitations:
+
+- Real M5 CSVs are not present under `data/raw/m5`, so Phase 1 has not been smoke-tested against the full dataset.
+- The loader intentionally does not backfill missing prices from future weeks.
+- Demand-derived intermittent features are lagged rolling features only; full-series sparsity labels are intentionally not used as model features.
+
+## Latest Strategic Decision
+
+The OR roadmap has been rewritten:
+
+```text
+O1: Decision-Focused Inventory Optimization under Uncertainty
+O2: LLM-Driven Program Search for OR Heuristics
+```
+
+O1 keeps the pragmatic, landable inventory optimization project. It should not become a generic forecasting project. Its central value is showing how forecast uncertainty changes downstream inventory decisions and business costs.
+
+## Core Thesis
+
+```text
+forecast accuracy != decision quality
+```
+
+The killer experiment is:
+
+```text
+RMSE rank vs inventory cost rank
+```
+
+The project should prove that the lowest-RMSE demand forecast can produce worse stockout, holding, or total inventory cost than a better-calibrated probabilistic forecast under asymmetric costs and lead times.
+
+## Scope Rules
+
+Use M5 demand data, but be explicit about simulation assumptions:
+
+- M5 has demand, calendar, prices, and hierarchy.
+- M5 does not have true replenishment logs, true inventory states, true lead times, or true stockout penalties.
+- Inventory costs, lead times, and service-level targets must be configurable scenario assumptions.
+
+Start narrow:
+
+```text
+level: item-store
+scope: 1 department or 1 category
+stores: 3-10
+items: 100-500 SKUs
+horizon: 28 days
+lead times: 1, 3, 7 days
+inventory mode: lost sales first
+```
+
+## Do Not Drift Into
+
+- Do not chase M5 leaderboard performance.
+- Do not make LightGBM point forecasting the main story.
+- Do not use future demand, future unknown price information, or future event information in features.
+- Do not report inventory cost as if it came from Walmart logs.
+- Do not start with full M5 scale before the decision loop works on a subset.
+
+## Main Components To Build
+
+```text
+data loader
+leakage-safe splits
+forecast baselines
+probabilistic forecast calibration
+inventory simulator
+inventory policies
+cost scenarios
+stress tests
+decision metrics
+final report tables and plots
+```
+
+## Highest-Priority Next Tasks
+
+- [x] Create `pyproject.toml` with dependencies for pandas, numpy, PyYAML, pytest, and ruff, with optional forecast/report extras.
+- [x] Create `configs/data_subset.yaml` for the first M5 subset.
+- [x] Create `src/data/m5_loader.py` to load sales, calendar, and prices.
+- [x] Create `src/data/split.py` for rolling train, validation, and test windows.
+- [x] Add `tests/test_no_forecast_leakage.py` before building modeling features.
+- [ ] Implement naive, seasonal naive, and moving average forecasts before LightGBM.
+- [ ] Implement the lost-sales simulator before adding backorders.
+- [ ] Implement newsvendor and point-plus-safety-stock policies before CVaR.
+
+## First Milestone Definition
+
+Milestone 1 is complete when:
+
+```text
+1. A small M5 subset loads reproducibly.
+2. Naive / seasonal naive forecasts produce 28-day outputs.
+3. A lost-sales inventory simulator consumes those forecasts.
+4. Two policies can be compared on total cost, holding cost, stockout cost, and fill rate.
+5. A first RMSE-vs-cost table can be generated.
+```
+
+## Report Claims To Protect
+
+Strong claim:
+
+> Lower forecast error can produce higher inventory cost under asymmetric costs, lead times, and demand shocks.
+
+Conservative claim:
+
+> In simulated inventory settings based on M5 demand, forecast model rankings can change materially when evaluated by downstream decision cost instead of forecast error.
+
+Use the conservative claim until experiments support the strong claim.
+
+## Open Questions
+
+- Which M5 department or category should be the first subset?
+- Should the first simulator use daily review only, or include weekly periodic review immediately?
+- Should initial demand shocks be synthetic perturbations or extracted from known holiday periods?
+- Should the final report prioritize plots in notebooks or a generated static report?
+
+## Resume Bullet Draft
+
+> Built a decision-focused inventory optimization system on M5 retail demand data, converting point and probabilistic forecasts into newsvendor, service-level, and CVaR-style ordering policies, and showing that lower forecast error can produce higher stockout/holding cost under asymmetric costs, lead times, and demand shocks.
