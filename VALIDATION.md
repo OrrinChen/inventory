@@ -127,6 +127,26 @@ demand-shock robustness is compared against baseline demand
 cost-ratio sensitivity records critical ratio and total cost
 ```
 
+## Main Experiment Smoke Checks
+
+Run these once Phase 6 main experiment modules exist:
+
+```bash
+python3 -m pytest tests/test_main_experiment.py -v
+python3 -m src.evaluation.main_experiment --help
+python3 -m src.evaluation.main_experiment --demo
+```
+
+Expected result:
+
+```text
+forecast metrics and decision metrics are joined by model
+RMSE rank is computed across forecast models
+inventory cost rank is computed within identical scenario/policy settings
+the synthetic demo runs without local M5 files
+heuristic quantile envelopes are labelled as assumptions, not calibrated intervals
+```
+
 ## Report Validation
 
 Before claiming a phase report is complete:

@@ -131,6 +131,21 @@ python3 -m ruff check .
 git diff --check
 ```
 
+## Phase 6 Validation
+
+After the main experiment runner exists, run:
+
+```bash
+python3 -m pytest tests/test_main_experiment.py -v
+python3 -m src.evaluation.main_experiment --help
+python3 -m src.evaluation.main_experiment --demo
+python3 -m ruff check .
+git diff --check
+```
+
+The demo uses synthetic demand and does not require local M5 files. Treat generated quantile
+columns as heuristic policy-support envelopes until calibrated probabilistic forecasts are added.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

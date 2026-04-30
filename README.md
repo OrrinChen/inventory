@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 6 - Main Experiment.
+Current phase: Phase 7 - Decision-Focused Learning.
 
 Completed foundations:
 
@@ -29,6 +29,13 @@ Completed foundations:
 - Policy comparison summaries include total cost, holding cost, stockout cost, fill rate, service level, and tail shortage risk.
 - Cost scenario, lead-time sensitivity, demand-shock, and cost-ratio stress-test runners.
 - Plot-ready stress-test tables for cost frontier and robustness analysis.
+- Main experiment runner that joins forecast metrics and inventory decision metrics.
+- RMSE rank vs inventory cost rank table across models, policies, and cost scenarios.
+- Synthetic no-data demo for the main experiment CLI.
+
+Phase 6 uses a transparent heuristic uncertainty envelope around deterministic point forecasts when
+quantile columns are missing. Those columns make newsvendor, service-level, and CVaR-style policies
+comparable before true quantile calibration exists; they are not calibrated probabilistic forecasts.
 
 ## Local Data
 
@@ -51,4 +58,11 @@ Run:
 python3 -m pytest
 python3 -m ruff check .
 git diff --check
+```
+
+Main experiment smoke:
+
+```bash
+python3 -m src.evaluation.main_experiment --help
+python3 -m src.evaluation.main_experiment --demo
 ```

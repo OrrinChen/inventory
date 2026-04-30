@@ -75,10 +75,13 @@ def test_run_cost_scenarios_compares_policies_under_identical_forecasts() -> Non
 
     assert set(result.summary["scenario"]) == {"balanced", "high_stockout_penalty"}
     assert set(result.summary["policy"]) == {"low_stock", "service_90"}
-    assert summary.loc[("high_stockout_penalty", "low_stock"), "total_cost"] > summary.loc[
-        ("balanced", "low_stock"),
-        "total_cost",
-    ]
+    assert (
+        summary.loc[("high_stockout_penalty", "low_stock"), "total_cost"]
+        > summary.loc[
+            ("balanced", "low_stock"),
+            "total_cost",
+        ]
+    )
     assert set(result.summary.columns) >= {
         "scenario",
         "policy",

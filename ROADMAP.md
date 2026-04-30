@@ -10,10 +10,11 @@ Completed:
 - Phase 3: Lost-sales inventory simulator, lead-time pipeline, cost model, and policy-set comparison.
 - Phase 4: Point+safety-stock, newsvendor, service-level, and CVaR-style robust policies.
 - Phase 5: Cost scenario, lead-time sensitivity, demand-shock, and cost-ratio stress-test runners.
+- Phase 6: Main experiment runner joining forecast metrics, policy simulations, scenarios, and RMSE-vs-cost ranks.
 
 Current phase:
 
-- Phase 6: Main Experiment.
+- Phase 7: Decision-Focused Learning.
 
 Deferred:
 
@@ -30,7 +31,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-Build the main experiment runner that compares forecast models, inventory policies, and cost scenarios in one RMSE-vs-inventory-cost table.
+Add decision-focused model and policy selection based on downstream inventory cost.
 ```
 
 ## Project Positioning
@@ -320,47 +321,58 @@ Acceptance criteria:
 
 Forecast models:
 
-- [ ] Seasonal naive.
-- [ ] LightGBM point.
-- [ ] LightGBM quantile.
-- [ ] Calibrated quantile.
+- [x] Naive.
+- [x] Seasonal naive.
+- [x] Moving average.
+- [ ] LightGBM point. Deferred until after the deterministic main experiment works.
+- [ ] LightGBM quantile. Deferred until probabilistic forecasting is added.
+- [ ] Calibrated quantile. Deferred until Phase 7 decision-focused calibration.
 
 Policies:
 
-- [ ] Point forecast plus safety stock.
-- [ ] Newsvendor.
-- [ ] Service-level.
-- [ ] CVaR-style robust.
+- [x] Point forecast plus safety stock.
+- [x] Newsvendor.
+- [x] Service-level.
+- [x] CVaR-style robust.
 
 Cost scenarios:
 
-- [ ] Balanced.
-- [ ] High stockout penalty.
-- [ ] High holding penalty.
-- [ ] Long lead time.
-- [ ] Demand shock.
+- [x] Balanced.
+- [x] High stockout penalty.
+- [x] High holding penalty.
+- [x] Long lead time through the `lead_time_days` experiment parameter.
+- [ ] Integrated demand-shock rows in the main table. Phase 5 has a separate demand-shock runner.
 
 Metrics:
 
-- [ ] RMSE.
-- [ ] WAPE.
-- [ ] Pinball loss.
-- [ ] Interval coverage.
-- [ ] Total inventory cost.
-- [ ] Holding cost.
-- [ ] Stockout cost.
-- [ ] Fill rate.
-- [ ] Service level.
-- [ ] CVaR shortage cost.
-- [ ] Policy stability.
+- [x] RMSE.
+- [x] WAPE.
+- [x] Pinball loss.
+- [ ] Interval coverage. Deferred until true interval forecasts exist.
+- [x] Total inventory cost.
+- [x] Holding cost.
+- [x] Stockout cost.
+- [x] Fill rate.
+- [x] Service level.
+- [x] CVaR shortage cost proxy from tail shortage risk and stockout cost.
+- [x] Policy stability as cross-scenario total-cost standard deviation.
 
 Target claims:
 
 ```text
-1. Lowest-RMSE forecasts do not necessarily minimize inventory cost.
-2. Calibrated quantile forecasts are more stable in high-stockout scenarios.
-3. Robust policies can reduce tail risk while sacrificing some average cost.
-4. Longer lead times increase the value of uncertainty modeling.
+1. [x] Lowest-RMSE deterministic forecasts do not necessarily minimize inventory cost.
+2. [ ] Calibrated quantile forecasts are more stable in high-stockout scenarios. Deferred until calibrated quantile forecasts exist.
+3. [x] Robust policies expose tail-risk trade-offs through CVaR-style diagnostics.
+4. [x] Longer lead times can be evaluated with the shared experiment and stress-test runners.
+
+Acceptance criteria:
+
+- [x] Forecast metrics and inventory decision metrics are joined in one table.
+- [x] RMSE rank is computed by model.
+- [x] Inventory cost rank is computed within identical scenario and policy settings.
+- [x] The runner supports multiple cost scenarios and all implemented policy families.
+- [x] A synthetic CLI demo can run without local M5 files.
+- [x] Limitations distinguish heuristic quantile envelopes from calibrated probabilistic forecasts.
 ```
 
 ## Phase 7: Decision-Focused Learning

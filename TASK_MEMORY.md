@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add O1 stress tests`
-Current phase: Phase 6 - Main Experiment
-Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 5 are validated with synthetic M5-shaped fixtures
-Next recommended action: build the main experiment runner that compares forecast models, inventory policies, and cost scenarios in one RMSE-vs-inventory-cost table
+Latest commit: `feat: add O1 main experiment runner`
+Current phase: Phase 7 - Decision-Focused Learning
+Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 6 are validated with synthetic M5-shaped fixtures
+Next recommended action: add decision-focused model and policy selection based on downstream validation inventory cost
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, initial inventory policy layer, and stress-test runners.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, initial inventory policy layer, stress-test runners, and the main RMSE-vs-inventory-cost experiment runner.
 
 ## Completed Phases
 
@@ -213,6 +213,39 @@ Known limitations:
 - Plotting is currently represented by plot-ready summary tables; actual chart rendering belongs in the reporting phase.
 - The main experiment table that joins forecast metrics and inventory decision metrics remains Phase 6 work.
 
+### Phase 6: Main Experiment
+
+Commit: `feat: add O1 main experiment runner`
+What changed:
+
+- Created `src/evaluation/main_experiment.py` with `run_main_experiment`, `build_baseline_forecast_set`, `evaluate_forecast_models`, and RMSE-vs-inventory-cost rank table helpers.
+- Added `MainExperimentResult` so daily traces, decision summaries, forecast metrics, and the final main table move together.
+- Added default policy construction for point+safety-stock, newsvendor, service-level, and CVaR-style robust policies under each cost scenario.
+- Added heuristic uncertainty envelope generation for deterministic point forecasts so quantile-based policies can run before calibrated probabilistic forecasts exist.
+- Added a synthetic `python3 -m src.evaluation.main_experiment --demo` smoke path that does not require local M5 files.
+- Added `tests/test_main_experiment.py` covering rank disagreement, default policy-family comparison, baseline forecast generation, and direct `CostConfig` scenario injection.
+- Updated `README.md`, `ROADMAP.md`, `RUNBOOK.md`, and `VALIDATION.md` for Phase 6 status and checks.
+
+Validation:
+
+- 2026-04-30: TDD red run failed as expected because `src.evaluation.main_experiment` did not exist yet.
+- 2026-04-30: `python3 -m pytest tests/test_main_experiment.py -q` passed with 4 tests.
+- 2026-04-30: `python3 -m pytest tests/test_main_experiment.py -v` passed with 4 tests.
+- 2026-04-30: `python3 -m pytest -q` passed with 33 tests.
+- 2026-04-30: `python3 -m src.evaluation.main_experiment --help` exited 0.
+- 2026-04-30: `python3 -m src.evaluation.main_experiment --demo` exited 0 and printed the synthetic RMSE-vs-cost table.
+- 2026-04-30: Data, forecasting, inventory policy, simulator, and stress-test CLI smoke checks exited 0.
+- 2026-04-30: `python3 -m ruff check .` passed after implementation.
+- 2026-04-30: `python3 -m ruff format --check .` passed after formatting.
+- 2026-04-30: `git diff --check -- inventory` passed.
+
+Known limitations:
+
+- The generated `q_0.50`, `q_0.80`, `q_0.90`, and `q_0.95` columns are heuristic point-forecast envelopes, not calibrated probabilistic forecasts.
+- LightGBM point, LightGBM quantile, conformal intervals, and calibration remain deferred.
+- Demand-shock rows are still handled through the Phase 5 stress-test runner rather than integrated into the main experiment table.
+- Real M5 CSVs are not configured locally, so Phase 6 tests and demo use synthetic demand fixtures.
+
 ## Latest Strategic Decision
 
 The OR roadmap has been rewritten:
@@ -291,6 +324,7 @@ final report tables and plots
 - [x] Implement naive, seasonal naive, and moving average forecasts before LightGBM.
 - [x] Implement the lost-sales simulator before adding backorders.
 - [x] Implement newsvendor and point-plus-safety-stock policies before CVaR.
+- [x] Build the first RMSE-vs-inventory-cost main experiment table before adding LightGBM.
 
 ## First Milestone Definition
 
@@ -303,6 +337,8 @@ Milestone 1 is complete when:
 4. Two policies can be compared on total cost, holding cost, stockout cost, and fill rate.
 5. A first RMSE-vs-cost table can be generated.
 ```
+
+Milestone 1 is complete for synthetic fixtures. It still needs a real M5 subset smoke run after local CSV paths are configured.
 
 ## Report Claims To Protect
 
