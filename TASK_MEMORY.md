@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add O1 main experiment runner`
-Current phase: Phase 7 - Decision-Focused Learning
-Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 6 are validated with synthetic M5-shaped fixtures
-Next recommended action: add decision-focused model and policy selection based on downstream validation inventory cost
+Latest commit: `feat: add O1 decision-focused selection`
+Current phase: Final Report
+Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 7 are validated with synthetic M5-shaped fixtures
+Next recommended action: build the final report tables and narrative around forecast error vs downstream decision cost
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, initial inventory policy layer, stress-test runners, and the main RMSE-vs-inventory-cost experiment runner.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, and decision-focused selection utilities.
 
 ## Completed Phases
 
@@ -246,6 +246,37 @@ Known limitations:
 - Demand-shock rows are still handled through the Phase 5 stress-test runner rather than integrated into the main experiment table.
 - Real M5 CSVs are not configured locally, so Phase 6 tests and demo use synthetic demand fixtures.
 
+### Phase 7: Decision-Focused Learning
+
+Commit: `feat: add O1 decision-focused selection`
+What changed:
+
+- Created `src/evaluation/decision_focused_learning.py` with utilities to compare RMSE-selected models against downstream-cost-selected models.
+- Added cost-ratio quantile selection using the newsvendor critical ratio implied by holding and stockout costs.
+- Added generic policy-parameter grid tuning based on validation inventory cost.
+- Added a synthetic `python3 -m src.evaluation.decision_focused_learning --demo` smoke path that does not require local M5 files.
+- Added `tests/test_decision_focused_learning.py` covering model-selection disagreement, quantile selection, and policy-parameter tuning.
+- Updated `README.md`, `ROADMAP.md`, `RUNBOOK.md`, and `VALIDATION.md` for Phase 7 status and checks.
+
+Validation:
+
+- 2026-04-30: TDD red run failed as expected because `src.evaluation.decision_focused_learning` did not exist yet.
+- 2026-04-30: `python3 -m pytest tests/test_decision_focused_learning.py -q` passed with 3 tests.
+- 2026-04-30: `python3 -m src.evaluation.decision_focused_learning --help` exited 0.
+- 2026-04-30: `python3 -m src.evaluation.decision_focused_learning --demo` exited 0 and printed model-selection and quantile-selection tables.
+- 2026-04-30: `python3 -m ruff check .` passed after fixing long assertions.
+- 2026-04-30: `python3 -m pytest tests/test_decision_focused_learning.py -v` passed with 3 tests.
+- 2026-04-30: `python3 -m pytest -q` passed with 36 tests.
+- 2026-04-30: `python3 -m ruff format --check .` passed.
+- 2026-04-30: Data, forecasting, inventory policy, simulator, stress-test, main-experiment, and decision-focused-learning CLI smoke checks exited 0.
+- 2026-04-30: `git diff --check -- inventory` passed.
+
+Known limitations:
+
+- Phase 7 performs decision-focused selection and tuning over supplied validation-result tables; it does not train LightGBM models yet.
+- Quantile selection chooses among available forecast quantile columns and does not create calibrated quantile forecasts.
+- Real M5 CSVs are not configured locally, so Phase 7 tests and demo use synthetic fixtures.
+
 ## Latest Strategic Decision
 
 The OR roadmap has been rewritten:
@@ -325,6 +356,7 @@ final report tables and plots
 - [x] Implement the lost-sales simulator before adding backorders.
 - [x] Implement newsvendor and point-plus-safety-stock policies before CVaR.
 - [x] Build the first RMSE-vs-inventory-cost main experiment table before adding LightGBM.
+- [x] Add decision-focused selection before adding heavier forecast model dependencies.
 
 ## First Milestone Definition
 

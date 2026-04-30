@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 7 - Decision-Focused Learning.
+Current phase: Final Report.
 
 Completed foundations:
 
@@ -32,6 +32,8 @@ Completed foundations:
 - Main experiment runner that joins forecast metrics and inventory decision metrics.
 - RMSE rank vs inventory cost rank table across models, policies, and cost scenarios.
 - Synthetic no-data demo for the main experiment CLI.
+- Decision-focused selection utilities that compare RMSE-selected models against downstream-cost-selected models.
+- Cost-ratio quantile selection and policy-parameter grid tuning based on validation inventory cost.
 
 Phase 6 uses a transparent heuristic uncertainty envelope around deterministic point forecasts when
 quantile columns are missing. Those columns make newsvendor, service-level, and CVaR-style policies
@@ -65,4 +67,11 @@ Main experiment smoke:
 ```bash
 python3 -m src.evaluation.main_experiment --help
 python3 -m src.evaluation.main_experiment --demo
+```
+
+Decision-focused learning smoke:
+
+```bash
+python3 -m src.evaluation.decision_focused_learning --help
+python3 -m src.evaluation.decision_focused_learning --demo
 ```

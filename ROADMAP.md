@@ -11,16 +11,16 @@ Completed:
 - Phase 4: Point+safety-stock, newsvendor, service-level, and CVaR-style robust policies.
 - Phase 5: Cost scenario, lead-time sensitivity, demand-shock, and cost-ratio stress-test runners.
 - Phase 6: Main experiment runner joining forecast metrics, policy simulations, scenarios, and RMSE-vs-cost ranks.
+- Phase 7: Decision-focused model selection, cost-ratio quantile selection, and policy-parameter tuning utilities.
 
 Current phase:
 
-- Phase 7: Decision-Focused Learning.
+- Final Report.
 
 Deferred:
 
 - Full M5 scale.
 - Backorder mode.
-- Decision-focused hyperparameter tuning.
 - LightGBM point forecast.
 - LightGBM quantile forecast.
 - Conformalized quantile intervals.
@@ -31,7 +31,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-Add decision-focused model and policy selection based on downstream inventory cost.
+Build the final report tables and narrative around forecast error vs downstream decision cost.
 ```
 
 ## Project Positioning
@@ -381,10 +381,18 @@ Goal: upgrade from forecast-then-optimize to decision-focused model selection.
 
 Practical first version:
 
-- [ ] Select model hyperparameters based on validation inventory cost.
-- [ ] Select quantile levels based on cost ratio.
-- [ ] Tune policy parameters against downstream cost.
-- [ ] Compare RMSE-selected models against decision-cost-selected models.
+- [x] Select model candidates based on validation inventory cost.
+- [x] Select quantile levels based on cost ratio and available forecast quantiles.
+- [x] Tune policy parameters against downstream cost.
+- [x] Compare RMSE-selected models against decision-cost-selected models.
+
+Acceptance criteria:
+
+- [x] A selection report shows RMSE-selected model vs decision-cost-selected model.
+- [x] Cost savings from decision-cost selection are explicit.
+- [x] Quantile selection uses the newsvendor critical ratio from holding and stockout costs.
+- [x] Policy parameter grid tuning chooses lowest validation total cost per scenario/model/policy family.
+- [x] A synthetic CLI demo can run without local M5 files.
 
 Target resume claim:
 

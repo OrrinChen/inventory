@@ -146,6 +146,21 @@ git diff --check
 The demo uses synthetic demand and does not require local M5 files. Treat generated quantile
 columns as heuristic policy-support envelopes until calibrated probabilistic forecasts are added.
 
+## Phase 7 Validation
+
+After decision-focused selection utilities exist, run:
+
+```bash
+python3 -m pytest tests/test_decision_focused_learning.py -v
+python3 -m src.evaluation.decision_focused_learning --help
+python3 -m src.evaluation.decision_focused_learning --demo
+python3 -m ruff check .
+git diff --check
+```
+
+Use the selection report to compare the lowest-RMSE forecast against the forecast or parameter
+candidate that minimizes downstream validation inventory cost.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

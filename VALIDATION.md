@@ -147,6 +147,26 @@ the synthetic demo runs without local M5 files
 heuristic quantile envelopes are labelled as assumptions, not calibrated intervals
 ```
 
+## Decision-Focused Learning Smoke Checks
+
+Run these once Phase 7 decision-focused selection modules exist:
+
+```bash
+python3 -m pytest tests/test_decision_focused_learning.py -v
+python3 -m src.evaluation.decision_focused_learning --help
+python3 -m src.evaluation.decision_focused_learning --demo
+```
+
+Expected result:
+
+```text
+RMSE-selected and decision-cost-selected model choices are compared
+decision-cost savings are reported explicitly
+cost-ratio quantile selection uses holding and stockout costs
+policy parameter tuning selects the lowest validation total cost
+the synthetic demo runs without local M5 files
+```
+
 ## Report Validation
 
 Before claiming a phase report is complete:
