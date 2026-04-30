@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 3 - Inventory Simulator.
+Current phase: Phase 4 - Inventory Policies.
 
 Completed foundations:
 
@@ -22,6 +22,9 @@ Completed foundations:
 - Aggregation by item, store, department, and category.
 - Naive, seasonal naive, and moving-average forecast baselines.
 - Point forecast metrics aligned by `id/date`.
+- Lost-sales inventory simulator with lead-time order pipeline.
+- Daily inventory state, cost components, fill rate, and service-level summaries.
+- Multi-policy comparison against the same forecast table.
 
 ## Local Data
 

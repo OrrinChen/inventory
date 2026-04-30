@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: scaffold O1 data foundation`
-Current phase: Phase 3 - Inventory Simulator
-Main blocker: local M5 data path is not configured yet; Phase 1 and Phase 2 are validated with synthetic M5-shaped fixtures
-Next recommended action: implement a lost-sales inventory simulator that consumes demand and forecast tables and reports daily inventory state plus cost components
+Latest commit: `feat: add O1 inventory simulator`
+Current phase: Phase 4 - Inventory Policies
+Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 3 are validated with synthetic M5-shaped fixtures
+Next recommended action: implement explicit point forecast plus safety stock and newsvendor-style policy modules on top of the lost-sales simulator
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton and the Phase 1 data foundation scaffold.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, and lost-sales simulator.
 
 ## Completed Phases
 
@@ -40,7 +40,7 @@ Validation:
 Known limitations:
 
 - No M5 data path is configured yet.
-- No inventory simulator exists yet.
+- Advanced inventory policies do not exist yet.
 
 ### Phase 1: Data Foundation
 
@@ -109,6 +109,42 @@ Known limitations:
 - LightGBM point and quantile forecasts are intentionally deferred until after the simulator MVP.
 - Prediction interval coverage and calibration error are deferred until interval or quantile forecasts exist.
 - Forecast tests use synthetic M5-shaped demand fixtures because real M5 CSVs are not configured locally.
+
+### Phase 3: Lost-Sales Inventory Simulator
+
+Commit: `feat: add O1 inventory simulator`
+What changed:
+
+- Created `configs/cost_scenarios.yaml` for balanced, high-stockout, and high-overstock simulated cost scenarios.
+- Created `configs/inventory_policies.yaml` for initial simulator policy settings and lead-time scenarios.
+- Created `src/inventory/cost_model.py` with `CostConfig` and simulation summary metrics.
+- Created `src/inventory/lead_time.py` with an order pipeline for lead-time arrivals.
+- Created `src/inventory/policies.py` with a minimal forecast order-up-to policy for simulator evaluation.
+- Created `src/inventory/simulator.py` with lost-sales daily simulation, daily state trace, and multi-policy comparison.
+- Created `src/evaluation/decision_metrics.py` as a decision-metric wrapper around inventory trace summaries.
+- Created `tests/test_cost_model.py` and `tests/test_inventory_simulator.py`.
+- Updated `README.md`, `ROADMAP.md`, `RUNBOOK.md`, and `VALIDATION.md` for Phase 3 status and checks.
+
+Validation:
+
+- 2026-04-30: TDD red run failed as expected because `src.inventory.cost_model` did not exist yet.
+- 2026-04-30: `python3 -m pytest tests/test_cost_model.py tests/test_inventory_simulator.py -q` passed with 6 tests.
+- 2026-04-30: `python3 -m pytest -q` passed with 19 tests.
+- 2026-04-30: `python3 -m src.data.m5_loader --help` exited 0.
+- 2026-04-30: `python3 -m src.data.split --help` exited 0.
+- 2026-04-30: `python3 -m src.forecasting.naive --help` exited 0.
+- 2026-04-30: `python3 -m src.forecasting.seasonal_naive --help` exited 0.
+- 2026-04-30: `python3 -m src.forecasting.moving_average --help` exited 0.
+- 2026-04-30: `python3 -m src.inventory.simulator --help` exited 0.
+- 2026-04-30: `python3 -m ruff check .` passed.
+- 2026-04-30: `git diff --check -- inventory` passed.
+- 2026-04-30: Markdown and source trailing-whitespace scan returned no findings.
+
+Known limitations:
+
+- Backorders are intentionally deferred; the simulator currently uses lost sales only.
+- The policy in `src/inventory/policies.py` is a minimal forecast order-up-to policy for simulator evaluation; full point+safety-stock, service-level, newsvendor, and CVaR policies remain Phase 4 work.
+- Simulator tests use synthetic demand and forecast fixtures because real M5 CSVs are not configured locally.
 
 ## Latest Strategic Decision
 
@@ -186,7 +222,7 @@ final report tables and plots
 - [x] Create `src/data/split.py` for rolling train, validation, and test windows.
 - [x] Add `tests/test_no_forecast_leakage.py` before building modeling features.
 - [x] Implement naive, seasonal naive, and moving average forecasts before LightGBM.
-- [ ] Implement the lost-sales simulator before adding backorders.
+- [x] Implement the lost-sales simulator before adding backorders.
 - [ ] Implement newsvendor and point-plus-safety-stock policies before CVaR.
 
 ## First Milestone Definition

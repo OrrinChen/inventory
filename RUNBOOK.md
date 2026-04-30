@@ -95,6 +95,18 @@ python3 -m ruff check .
 git diff --check
 ```
 
+## Phase 3 Validation
+
+After the lost-sales inventory simulator exists, run:
+
+```bash
+python3 -m pytest tests/test_cost_model.py -v
+python3 -m pytest tests/test_inventory_simulator.py -v
+python3 -m src.inventory.simulator --help
+python3 -m ruff check .
+git diff --check
+```
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

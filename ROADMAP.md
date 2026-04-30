@@ -7,10 +7,11 @@ Completed:
 - Phase 0: Project direction, roadmap, task memory, and Codex workflow skeleton.
 - Phase 1: Data foundation scaffold, M5 loader, leakage-safe features, rolling splits, and tests.
 - Phase 2: Deterministic forecast baselines and aligned point forecast metrics.
+- Phase 3: Lost-sales inventory simulator, lead-time pipeline, cost model, and policy-set comparison.
 
 Current phase:
 
-- Phase 3: Inventory Simulator.
+- Phase 4: Inventory Policies.
 
 Deferred:
 
@@ -28,7 +29,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-Implement a lost-sales inventory simulator that consumes a demand table and forecast table, then reports daily state, holding cost, stockout cost, total cost, and fill rate.
+Implement explicit point forecast plus safety stock and newsvendor-style policy modules on top of the simulator.
 ```
 
 ## Project Positioning
@@ -236,16 +237,16 @@ Goal: create a reproducible inventory environment.
 
 State variables:
 
-- [ ] `on_hand_inventory`.
-- [ ] `incoming_orders`.
-- [ ] `lead_time`.
-- [ ] `daily_demand`.
-- [ ] `lost_sales`.
+- [x] `on_hand_inventory`.
+- [x] `incoming_orders`.
+- [x] `lead_time`.
+- [x] `daily_demand`.
+- [x] `lost_sales`.
 - [ ] `backorders` after the lost-sales MVP works.
-- [ ] `holding_cost`.
-- [ ] `stockout_cost`.
-- [ ] `ordering_cost`.
-- [ ] `total_cost`.
+- [x] `holding_cost`.
+- [x] `stockout_cost`.
+- [x] `ordering_cost`.
+- [x] `total_cost`.
 
 MVP behavior:
 

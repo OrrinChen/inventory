@@ -79,7 +79,7 @@ Run these once simulator modules exist:
 ```bash
 python3 -m pytest tests/test_inventory_simulator.py -v
 python3 -m pytest tests/test_cost_model.py -v
-python3 -m pytest tests/test_newsvendor_policy.py -v
+python3 -m src.inventory.simulator --help
 ```
 
 Expected result:
@@ -88,6 +88,20 @@ Expected result:
 lost-sales accounting is correct
 lead-time arrivals are correct
 cost components sum to total cost
+same forecast table can be evaluated under multiple policy settings
+```
+
+## Inventory Policy Smoke Checks
+
+Run these once Phase 4 policy modules exist:
+
+```bash
+python3 -m pytest tests/test_newsvendor_policy.py -v
+```
+
+Expected result:
+
+```text
 newsvendor critical-ratio policy returns a valid order-up-to quantity
 ```
 
