@@ -9,10 +9,11 @@ Completed:
 - Phase 2: Deterministic forecast baselines and aligned point forecast metrics.
 - Phase 3: Lost-sales inventory simulator, lead-time pipeline, cost model, and policy-set comparison.
 - Phase 4: Point+safety-stock, newsvendor, service-level, and CVaR-style robust policies.
+- Phase 5: Cost scenario, lead-time sensitivity, demand-shock, and cost-ratio stress-test runners.
 
 Current phase:
 
-- Phase 5: Cost Scenarios and Stress Tests.
+- Phase 6: Main Experiment.
 
 Deferred:
 
@@ -29,7 +30,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-Implement cost scenario and stress-test runners for balanced, high-stockout, high-overstock, long-lead-time, and demand-shock settings.
+Build the main experiment runner that compares forecast models, inventory policies, and cost scenarios in one RMSE-vs-inventory-cost table.
 ```
 
 ## Project Positioning
@@ -302,11 +303,11 @@ Goal: make the absence of real M5 cost logs explicit and turn it into a controll
 
 Scenarios:
 
-- [ ] Balanced: `holding_cost = 1`, `stockout_cost = 3`.
-- [ ] High stockout penalty: `holding_cost = 1`, `stockout_cost = 10`.
-- [ ] High overstock penalty: `holding_cost = 3`, `stockout_cost = 2`.
-- [ ] Long lead time: `lead_time = 7` and optionally `14`.
-- [ ] Demand shock: holiday spike, sudden drop, or promotion-like spike.
+- [x] Balanced: `holding_cost = 1`, `stockout_cost = 3`.
+- [x] High stockout penalty: `holding_cost = 1`, `stockout_cost = 10`.
+- [x] High overstock penalty: `holding_cost = 3`, `stockout_cost = 2`.
+- [x] Long lead time: `lead_time = 7` and optionally `14`.
+- [x] Demand shock: holiday spike, sudden drop, or promotion-like spike.
 
 Acceptance criteria:
 

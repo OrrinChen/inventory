@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add O1 inventory policies`
-Current phase: Phase 5 - Cost Scenarios and Stress Tests
-Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 4 are validated with synthetic M5-shaped fixtures
-Next recommended action: implement cost scenario and stress-test runners for balanced, high-stockout, high-overstock, long-lead-time, and demand-shock settings
+Latest commit: `feat: add O1 stress tests`
+Current phase: Phase 6 - Main Experiment
+Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 5 are validated with synthetic M5-shaped fixtures
+Next recommended action: build the main experiment runner that compares forecast models, inventory policies, and cost scenarios in one RMSE-vs-inventory-cost table
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, and initial inventory policy layer.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, initial inventory policy layer, and stress-test runners.
 
 ## Completed Phases
 
@@ -40,7 +40,7 @@ Validation:
 Known limitations:
 
 - No M5 data path is configured yet.
-- Cost scenario and stress-test runners do not exist yet.
+- The main experiment runner does not exist yet.
 
 ### Phase 1: Data Foundation
 
@@ -181,6 +181,37 @@ Known limitations:
 - Quantile-based policies require forecast tables with quantile columns such as `q_0.80`, `q_0.90`, and `q_0.95`.
 - The CVaR-style policy is a transparent tail-buffer approximation, not a full stochastic optimization solver.
 - Policy tests use synthetic demand and forecast fixtures because real M5 CSVs are not configured locally.
+
+### Phase 5: Cost Scenarios and Stress Tests
+
+Commit: `feat: add O1 stress tests`
+What changed:
+
+- Created `configs/stress_tests.yaml` with lead-time, demand-shock, and cost-ratio stress-test defaults.
+- Created `src/evaluation/stress_tests.py` with cost scenario loading, cost scenario comparison, lead-time sensitivity, demand-shock testing, and cost-ratio sensitivity runners.
+- Created `src/evaluation/policy_comparison.py` with policy ranking helper for plot/report tables.
+- Created `src/reports/plots.py` and `src/reports/__init__.py` for lightweight plot-ready table preparation.
+- Created `tests/test_stress_tests.py` covering named cost scenario loading, policy comparison under identical forecasts, lead-time sensitivity, demand-shock robustness, and cost-ratio sensitivity.
+- Updated `README.md`, `ROADMAP.md`, `RUNBOOK.md`, and `VALIDATION.md` for Phase 5 status and checks.
+
+Validation:
+
+- 2026-04-30: TDD red run failed as expected because `src.evaluation.stress_tests` did not exist yet.
+- 2026-04-30: `python3 -m pytest tests/test_stress_tests.py -q` passed with 5 tests.
+- 2026-04-30: `python3 -m pytest tests/test_stress_tests.py -v` passed with 5 tests.
+- 2026-04-30: `python3 -m pytest -q` passed with 29 tests.
+- 2026-04-30: `python3 -m src.evaluation.stress_tests --help` exited 0.
+- 2026-04-30: `python3 -m src.evaluation.stress_tests` exited 0 and printed configured cost scenarios.
+- 2026-04-30: Data, forecasting, inventory policy, and simulator CLI smoke checks exited 0.
+- 2026-04-30: `python3 -m ruff check .` passed.
+- 2026-04-30: `git diff --check -- inventory` passed.
+- 2026-04-30: Markdown and source trailing-whitespace scan returned no findings.
+
+Known limitations:
+
+- Stress tests use synthetic demand and forecast fixtures because real M5 CSVs are not configured locally.
+- Plotting is currently represented by plot-ready summary tables; actual chart rendering belongs in the reporting phase.
+- The main experiment table that joins forecast metrics and inventory decision metrics remains Phase 6 work.
 
 ## Latest Strategic Decision
 

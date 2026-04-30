@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 5 - Cost Scenarios and Stress Tests.
+Current phase: Phase 6 - Main Experiment.
 
 Completed foundations:
 
@@ -27,6 +27,8 @@ Completed foundations:
 - Multi-policy comparison against the same forecast table.
 - Point forecast plus safety stock, newsvendor quantile, service-level, and CVaR-style robust policies.
 - Policy comparison summaries include total cost, holding cost, stockout cost, fill rate, service level, and tail shortage risk.
+- Cost scenario, lead-time sensitivity, demand-shock, and cost-ratio stress-test runners.
+- Plot-ready stress-test tables for cost frontier and robustness analysis.
 
 ## Local Data
 

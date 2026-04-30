@@ -108,6 +108,25 @@ newsvendor critical-ratio policy returns a valid order-up-to quantity
 point+safety-stock, service-level, and CVaR-style policies expose comparable simulator outputs
 ```
 
+## Stress Test Smoke Checks
+
+Run these once Phase 5 stress-test modules exist:
+
+```bash
+python3 -m pytest tests/test_stress_tests.py -v
+python3 -m src.evaluation.stress_tests --help
+python3 -m src.evaluation.stress_tests
+```
+
+Expected result:
+
+```text
+cost scenarios load from config
+lead-time sensitivity outputs plot-ready summary tables
+demand-shock robustness is compared against baseline demand
+cost-ratio sensitivity records critical ratio and total cost
+```
+
 ## Report Validation
 
 Before claiming a phase report is complete:

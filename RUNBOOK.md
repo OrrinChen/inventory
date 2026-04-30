@@ -119,6 +119,18 @@ python3 -m ruff check .
 git diff --check
 ```
 
+## Phase 5 Validation
+
+After cost scenario and stress-test runners exist, run:
+
+```bash
+python3 -m pytest tests/test_stress_tests.py -v
+python3 -m src.evaluation.stress_tests --help
+python3 -m src.evaluation.stress_tests
+python3 -m ruff check .
+git diff --check
+```
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing
