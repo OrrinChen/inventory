@@ -193,3 +193,22 @@ final-report tables include forecast metrics and inventory decision metrics
 the Markdown report includes assumptions, cost scenarios, limitations, and reproducibility commands
 the synthetic demo report path runs without local M5 files
 ```
+
+## Real M5 Report Validation
+
+Run this only when local M5 CSVs are present under `data/raw/m5/`:
+
+```bash
+python3 -m src.data.m5_loader --preview-rows 5
+python3 -m src.reports.report_builder --real-m5 --max-items 20 --output reports/m5_subset_report.md
+```
+
+Expected result:
+
+```text
+the loader prints real item-store rows with calendar and price features
+the report writes reports/m5_subset_report.md
+the report states that inventory costs are simulated assumptions
+the report includes rank-disagreement examples for RMSE rank vs inventory-cost rank
+raw M5 CSVs remain untracked
+```

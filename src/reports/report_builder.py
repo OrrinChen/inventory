@@ -7,6 +7,13 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.data.m5_loader import (
+    DataSubsetConfig,
+    build_item_store_demand,
+    data_paths_from_config,
+    load_m5_frames,
+    load_subset_config,
+)
 from src.evaluation.decision_focused_learning import (
     build_quantile_selection_table,
     compare_model_selection_strategies,
@@ -34,6 +41,24 @@ class ReportArtifact:
 
     markdown: str
     tables: dict[str, pd.DataFrame]
+
+
+@dataclass(frozen=True)
+class RealM5ReportConfig:
+    """Configuration for a small empirical M5 subset report."""
+
+    data_config_path: Path = Path("configs/data_subset.yaml")
+    cost_scenario_path: Path = Path("configs/cost_scenarios.yaml")
+    categories: tuple[str, ...] = ("FOODS",)
+    departments: tuple[str, ...] = ("FOODS_1",)
+    stores: tuple[str, ...] = ("CA_1", "CA_2", "CA_3")
+    max_items: int = 20
+    horizon_days: int = 28
+    scenario_names: tuple[str, ...] = ("balanced", "high_stockout_penalty")
+    lead_time_days: int = 1
+    initial_inventory: float = 0.0
+    moving_average_window: int = 28
+    seasonal_period: int = 7
 
 
 def build_markdown_report(
@@ -85,6 +110,75 @@ def build_demo_report() -> ReportArtifact:
 def write_demo_report(output_path: Path) -> ReportArtifact:
     """Write the synthetic final-report demo to disk and return the report artifact."""
     artifact = build_demo_report()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(artifact.markdown, encoding="utf-8")
+    return artifact
+
+
+def build_real_m5_report(config: RealM5ReportConfig | None = None) -> ReportArtifact:
+    """Build an empirical report from a small local M5 item-store subset."""
+    config = config or RealM5ReportConfig()
+    _validate_real_m5_report_config(config)
+
+    subset_config = load_subset_config(config.data_config_path)
+    paths = data_paths_from_config(subset_config)
+    frames = load_m5_frames(paths)
+    demand = build_item_store_demand(
+        sales=frames.sales,
+        calendar=frames.calendar,
+        prices=frames.prices,
+        subset=DataSubsetConfig(
+            categories=config.categories,
+            departments=config.departments,
+            stores=config.stores,
+            max_items=config.max_items,
+        ),
+        intermittent_lookback_days=_intermittent_lookback_days(subset_config),
+    )
+    demand["date"] = pd.to_datetime(demand["date"])
+    last_date = pd.Timestamp(demand["date"].max())
+    cutoff = last_date - pd.Timedelta(days=config.horizon_days)
+    evaluation_demand = demand[(demand["date"] > cutoff) & (demand["date"] <= last_date)].copy()
+
+    forecasts = build_baseline_forecast_set(
+        demand=demand,
+        cutoff_date=cutoff,
+        horizon=config.horizon_days,
+        seasonal_period=config.seasonal_period,
+        moving_average_window=config.moving_average_window,
+    )
+    result = run_main_experiment(
+        demand=evaluation_demand,
+        forecasts=forecasts,
+        scenario_path=config.cost_scenario_path,
+        scenario_names=config.scenario_names,
+        initial_inventory=config.initial_inventory,
+        lead_time_days=config.lead_time_days,
+    )
+    scenarios = load_cost_scenarios(config.cost_scenario_path)
+    selected_scenarios = {name: scenarios[name] for name in config.scenario_names}
+    selection = compare_model_selection_strategies(result.main_table)
+    quantiles = build_quantile_selection_table(
+        selected_scenarios,
+        available_quantiles=[0.50, 0.80, 0.90, 0.95],
+    )
+    tables = build_report_tables(result, selection, quantiles)
+    markdown = build_markdown_report(
+        tables=tables,
+        title=("Decision-Focused Inventory Optimization under Uncertainty: Real M5 Subset Report"),
+        assumptions=_real_m5_assumptions(demand, cutoff, last_date, config),
+        limitations=_real_m5_limitations(),
+        reproducibility_commands=_real_m5_repro_commands(config),
+    )
+    return ReportArtifact(markdown=markdown, tables=tables)
+
+
+def write_real_m5_report(
+    config: RealM5ReportConfig | None,
+    output_path: Path,
+) -> ReportArtifact:
+    """Write an empirical local-M5 subset report to disk."""
+    artifact = build_real_m5_report(config)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(artifact.markdown, encoding="utf-8")
     return artifact
@@ -166,6 +260,7 @@ def _cost_scenarios_section(quantile_selection: pd.DataFrame) -> str:
 
 
 def _main_experiment_section(rmse_vs_cost: pd.DataFrame) -> str:
+    rank_disagreement = _rank_disagreement_rows(rmse_vs_cost)
     return "\n".join(
         [
             "## Main Experiment",
@@ -174,6 +269,12 @@ def _main_experiment_section(rmse_vs_cost: pd.DataFrame) -> str:
             "forecast-error rankings can be compared with inventory-cost rankings.",
             "",
             _markdown_table(rmse_vs_cost.head(12)),
+            "",
+            "### Rank Disagreement Examples",
+            "",
+            "Rows below show cases where the inventory-cost rank differs from the RMSE rank.",
+            "",
+            _markdown_table(rank_disagreement.head(12)),
         ]
     )
 
@@ -184,7 +285,7 @@ def _stress_tests_section(cost_frontier: pd.DataFrame) -> str:
             "## Stress Tests",
             "",
             "Stress-test tables support lead-time, cost-ratio, and demand-shock analysis. "
-            "The synthetic demo report shows the cost frontier fields used for these plots.",
+            "The table below shows the cost frontier fields used for these plots.",
             "",
             _markdown_table(cost_frontier.head(12)),
         ]
@@ -212,7 +313,7 @@ def _failure_analysis_section() -> str:
             "- Lower RMSE can still understock when stockout penalties dominate.",
             "- Heuristic quantile envelopes are useful for policy plumbing but are not calibrated.",
             "- Simulated costs must not be described as real Walmart or M5 inventory outcomes.",
-            "- Full-data conclusions remain blocked until local M5 CSVs are configured and run.",
+            "- Full-data conclusions remain blocked until the subset is scaled and validated.",
         ]
     )
 
@@ -272,6 +373,103 @@ def _default_repro_commands() -> list[str]:
     ]
 
 
+def _real_m5_assumptions(
+    demand: pd.DataFrame,
+    cutoff: pd.Timestamp,
+    last_date: pd.Timestamp,
+    config: RealM5ReportConfig,
+) -> list[str]:
+    item_store_count = demand["id"].nunique()
+    item_count = demand["item_id"].nunique() if "item_id" in demand.columns else "unknown"
+    store_count = demand["store_id"].nunique() if "store_id" in demand.columns else "unknown"
+    date_min = pd.Timestamp(demand["date"].min()).date()
+    date_max = pd.Timestamp(last_date).date()
+    return [
+        "This report uses local M5 CSVs as the demand, calendar, and price source.",
+        (
+            f"Real M5 subset: {item_store_count} item-store series, {item_count} items, "
+            f"{store_count} stores, {len(demand)} daily rows, {date_min} to {date_max}."
+        ),
+        (
+            f"Forecast cutoff is {cutoff.date()} with a {config.horizon_days}-day horizon; "
+            "future demand is used only as held-out evaluation demand."
+        ),
+        (
+            f"Subset filters: categories={list(config.categories)}, "
+            f"departments={list(config.departments)}, stores={list(config.stores)}, "
+            f"max_items={config.max_items}."
+        ),
+        "M5 does not provide real inventory logs, true replenishment lead times, or "
+        "stockout penalties.",
+        (
+            "Inventory costs, lead time, initial inventory, and service-level targets are "
+            "simulation assumptions, not Walmart operational records."
+        ),
+        (
+            "Quantile columns in this report are heuristic_point_envelope policy-support "
+            "features, not calibrated probabilistic forecasts."
+        ),
+    ]
+
+
+def _real_m5_limitations() -> list[str]:
+    return [
+        "This is a small local M5 subset report, not a full-scale M5 empirical study.",
+        "Raw M5 CSV files are local ignored inputs and are not committed to the repository.",
+        "The current forecast set is deterministic: naive, seasonal naive, and moving average.",
+        "The quantile columns are heuristic envelopes around point forecasts, not calibrated.",
+        "Backorder simulation, LightGBM, conformal intervals, and true calibration remain "
+        "deferred.",
+    ]
+
+
+def _real_m5_repro_commands(config: RealM5ReportConfig) -> list[str]:
+    stores = _repeat_cli_arg("--store", config.stores)
+    categories = _repeat_cli_arg("--category", config.categories)
+    departments = _repeat_cli_arg("--department", config.departments)
+    scenarios = _repeat_cli_arg("--scenario", config.scenario_names)
+    return [
+        "python3 -m pytest",
+        "python3 -m ruff check .",
+        "python3 -m ruff format --check .",
+        (
+            "python3 -m src.reports.report_builder --real-m5 "
+            f"--config {config.data_config_path} "
+            f"--cost-scenarios {config.cost_scenario_path} "
+            f"--max-items {config.max_items} --horizon-days {config.horizon_days} "
+            f"--lead-time-days {config.lead_time_days} "
+            f"{categories} {departments} {stores} {scenarios} "
+            "--output reports/m5_subset_report.md"
+        ),
+    ]
+
+
+def _repeat_cli_arg(flag: str, values: Sequence[str]) -> str:
+    return " ".join(f"{flag} {value}" for value in values)
+
+
+def _intermittent_lookback_days(config: Mapping[str, object]) -> int:
+    feature_policy = config.get("feature_policy", {})
+    if not isinstance(feature_policy, Mapping):
+        return 28
+    return int(feature_policy.get("intermittent_lookback_days", 28))
+
+
+def _validate_real_m5_report_config(config: RealM5ReportConfig) -> None:
+    if config.max_items <= 0:
+        raise ValueError("max_items must be positive")
+    if config.horizon_days <= 0:
+        raise ValueError("horizon_days must be positive")
+    if config.lead_time_days <= 0:
+        raise ValueError("lead_time_days must be positive")
+    if config.moving_average_window <= 0:
+        raise ValueError("moving_average_window must be positive")
+    if config.seasonal_period <= 0:
+        raise ValueError("seasonal_period must be positive")
+    if not config.scenario_names:
+        raise ValueError("scenario_names must not be empty")
+
+
 def _demo_main_result():
     dates = pd.date_range("2020-01-01", periods=14, freq="D")
     demand = pd.DataFrame(
@@ -318,6 +516,20 @@ def _markdown_table(frame: pd.DataFrame) -> str:
     return "\n".join([header, separator, *body])
 
 
+def _rank_disagreement_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    if "rank_gap" not in frame.columns:
+        return frame.head(0).copy()
+    disagreement = frame[frame["rank_gap"].astype(float).abs() > 0].copy()
+    if disagreement.empty:
+        return disagreement
+    sort_columns = [
+        column
+        for column in ["scenario", "policy", "inventory_cost_rank", "rmse_rank", "model"]
+        if column in disagreement.columns
+    ]
+    return disagreement.sort_values(sort_columns).reset_index(drop=True)
+
+
 def _validate_tables(tables: Mapping[str, pd.DataFrame]) -> None:
     missing = REQUIRED_REPORT_TABLES - set(tables)
     if missing:
@@ -330,11 +542,22 @@ def _validate_tables(tables: Mapping[str, pd.DataFrame]) -> None:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Build the O1 final Markdown report.")
     parser.add_argument("--demo", action="store_true", help="Render a synthetic demo report.")
+    parser.add_argument("--real-m5", action="store_true", help="Render a local M5 subset report.")
+    parser.add_argument("--config", type=Path, default=Path("configs/data_subset.yaml"))
+    parser.add_argument("--cost-scenarios", type=Path, default=Path("configs/cost_scenarios.yaml"))
+    parser.add_argument("--category", action="append", dest="categories", default=None)
+    parser.add_argument("--department", action="append", dest="departments", default=None)
+    parser.add_argument("--store", action="append", dest="stores", default=None)
+    parser.add_argument("--scenario", action="append", dest="scenarios", default=None)
+    parser.add_argument("--max-items", type=int, default=20)
+    parser.add_argument("--horizon-days", type=int, default=28)
+    parser.add_argument("--lead-time-days", type=int, default=1)
+    parser.add_argument("--initial-inventory", type=float, default=0.0)
     parser.add_argument(
         "--output",
         type=Path,
         default=None,
-        help="Optional path for writing the rendered demo report.",
+        help="Optional path for writing the rendered report.",
     )
     return parser
 
@@ -342,16 +565,41 @@ def _build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
-    if not args.demo:
+    if args.demo and args.real_m5:
+        parser.error("choose only one of --demo or --real-m5")
+    if not args.demo and not args.real_m5:
         parser.print_help()
         return
 
-    if args.output is None:
-        print(build_demo_report().markdown)
+    if args.real_m5:
+        config = RealM5ReportConfig(
+            data_config_path=args.config,
+            cost_scenario_path=args.cost_scenarios,
+            categories=tuple(args.categories or ("FOODS",)),
+            departments=tuple(args.departments or ("FOODS_1",)),
+            stores=tuple(args.stores or ("CA_1", "CA_2", "CA_3")),
+            max_items=args.max_items,
+            horizon_days=args.horizon_days,
+            scenario_names=tuple(args.scenarios or ("balanced", "high_stockout_penalty")),
+            lead_time_days=args.lead_time_days,
+            initial_inventory=args.initial_inventory,
+        )
+        artifact = (
+            build_real_m5_report(config)
+            if args.output is None
+            else write_real_m5_report(config, args.output)
+        )
+        if args.output is None:
+            print(artifact.markdown)
+        else:
+            print(args.output)
         return
 
-    write_demo_report(args.output)
-    print(args.output)
+    artifact = build_demo_report() if args.output is None else write_demo_report(args.output)
+    if args.output is None:
+        print(artifact.markdown)
+    else:
+        print(args.output)
 
 
 if __name__ == "__main__":

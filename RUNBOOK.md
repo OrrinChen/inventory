@@ -196,6 +196,23 @@ git diff --check
 The committed `reports/final_report_demo.md` is a synthetic no-data report. Do not describe it as
 an empirical M5 result until local M5 CSVs are configured and the pipeline is rerun on a real subset.
 
+## Real M5 Report Generation
+
+After local M5 CSVs are configured, generate the small empirical subset report with:
+
+```bash
+python3 -m src.reports.report_builder --real-m5 --max-items 20 --output reports/m5_subset_report.md
+```
+
+The generated report should:
+
+- State that it uses local M5 CSVs.
+- State the item-store subset size and date range.
+- Keep inventory costs framed as simulation assumptions.
+- Include rank-disagreement examples where RMSE rank and inventory-cost rank diverge.
+
+Do not describe `reports/m5_subset_report.md` as a full M5 result. It is a small subset artifact.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

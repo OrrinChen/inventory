@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `docs: record real M5 subset smoke`
-Current phase: MVP complete; Post-MVP Real M5 Subset Smoke completed
-Main blocker: none for the MVP; raw M5 CSVs are local ignored inputs, and the committed report artifact is still synthetic
-Next recommended action: choose whether to scale the real M5 subset into a saved empirical report artifact or add true probabilistic forecasting and calibration
+Latest commit: `feat: add real M5 report builder`
+Current phase: MVP complete; Real-M5 Static Report Artifact completed
+Main blocker: none for the MVP; raw M5 CSVs are local ignored inputs
+Next recommended action: add true probabilistic forecasting and calibration, then compare calibrated quantile policies against the current heuristic point-forecast envelopes
 
 ## Current Project State
 
@@ -333,6 +333,43 @@ Known limitations:
 - The real smoke is intentionally small and should not be described as a full M5 empirical result.
 - `reports/final_report_demo.md` remains a synthetic artifact; a separate saved empirical report is still deferred.
 - The current quantile columns are heuristic point-forecast envelopes, not calibrated probabilistic forecasts.
+
+### Real-M5 Static Report Artifact
+
+Commit: `feat: add real M5 report builder`
+What changed:
+
+- Added `RealM5ReportConfig`, `build_real_m5_report`, and `write_real_m5_report` to the report builder.
+- Added a `python3 -m src.reports.report_builder --real-m5` CLI path for small local M5 subset reports.
+- Added fixture-backed tests proving the real-M5 report path works without committing raw data.
+- Generated `reports/m5_subset_report.md` from local ignored M5 CSVs.
+- Updated the report renderer to show explicit rank-disagreement examples where RMSE rank differs from inventory-cost rank.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with the real-M5 report workflow.
+
+Validation:
+
+- 2026-05-01: TDD red run failed as expected because `RealM5ReportConfig` did not exist.
+- 2026-05-01: `python3 -m pytest tests/test_final_report.py::test_real_m5_report_builds_empirical_subset_from_local_csvs -q` passed.
+- 2026-05-01: TDD red run failed as expected when requiring `Rank Disagreement Examples` in report output.
+- 2026-05-01: `python3 -m pytest tests/test_final_report.py -q` passed with 4 tests after adding rank-disagreement rendering.
+- 2026-05-01: TDD red run failed as expected when requiring real-M5 report output not to contain `synthetic demo`.
+- 2026-05-01: `python3 -m src.reports.report_builder --real-m5 --max-items 20 --output reports/m5_subset_report.md` exited 0 and wrote the real subset report.
+- 2026-05-01: `reports/m5_subset_report.md` includes a 60 item-store / 20 item / 3 store M5 subset, explicit simulation assumptions, and high-stockout rank-disagreement examples.
+- 2026-05-01: `python3 -m pytest -q` passed with 40 tests.
+- 2026-05-01: `python3 -m ruff check .` passed.
+- 2026-05-01: `python3 -m ruff format --check .` passed.
+- 2026-05-01: `python3 -m src.data.m5_loader --preview-rows 5` exited 0 on local M5 CSVs.
+- 2026-05-01: `python3 -m src.reports.report_builder --help` exited 0.
+- 2026-05-01: `python3 -m src.reports.report_builder --demo > /tmp/o1_report_demo_smoke.md` exited 0.
+- 2026-05-01: `git diff --check -- inventory` passed.
+- 2026-05-01: `git status --short -- inventory/data/raw/m5` returned no tracked raw data.
+
+Known limitations:
+
+- The real-M5 report is a small subset artifact, not a full M5 empirical study.
+- Raw M5 CSVs remain local ignored inputs and are not committed.
+- The report still uses deterministic baselines and heuristic quantile envelopes rather than calibrated probabilistic forecasts.
+- LightGBM, conformal intervals, calibration, and backorders remain deferred.
 
 ## Latest Strategic Decision
 
