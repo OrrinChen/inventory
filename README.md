@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Post-MVP Real M5 Subset Smoke.
+Current phase: MVP complete. The post-MVP real M5 subset smoke has been run locally.
 
 Completed foundations:
 
@@ -36,6 +36,7 @@ Completed foundations:
 - Cost-ratio quantile selection and policy-parameter grid tuning based on validation inventory cost.
 - Final report table builders and Markdown report renderer.
 - Synthetic final report artifact at `reports/final_report_demo.md`.
+- Real M5 local CSV smoke covering a 20-item / 3-store `FOODS_1` subset through loader, deterministic baselines, inventory policies, and the RMSE-vs-cost main table.
 
 Phase 6 uses a transparent heuristic uncertainty envelope around deterministic point forecasts when
 quantile columns are missing. Those columns make newsvendor, service-level, and CVaR-style policies
@@ -53,6 +54,14 @@ data/raw/m5/
   sell_prices.csv
   sales_train_validation.csv
 ```
+
+The local smoke run used these ignored files under `data/raw/m5/`:
+
+- `calendar.csv`
+- `sell_prices.csv`
+- `sales_train_validation.csv`
+
+Do not commit raw M5 data. The committed report artifact is still synthetic; generate a separate empirical artifact before making real-M5 result claims in a portfolio write-up.
 
 ## Validation
 

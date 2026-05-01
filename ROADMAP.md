@@ -13,10 +13,11 @@ Completed:
 - Phase 6: Main experiment runner joining forecast metrics, policy simulations, scenarios, and RMSE-vs-cost ranks.
 - Phase 7: Decision-focused model selection, cost-ratio quantile selection, and policy-parameter tuning utilities.
 - Final Report: Markdown report builder, canonical report tables, and synthetic demo report artifact.
+- Post-MVP Real M5 Subset Smoke: local M5 CSVs loaded and a real 20-item / 3-store item-store subset ran through the forecast-to-inventory main experiment.
 
 Current phase:
 
-- Post-MVP Real M5 Subset Smoke.
+- MVP complete. No required active phase.
 
 Deferred:
 
@@ -26,13 +27,13 @@ Deferred:
 - LightGBM quantile forecast.
 - Conformalized quantile intervals.
 - Probabilistic forecast calibration.
-- Generated static report.
+- Real-M5 static report artifact.
 - Cloud deployment.
 
 Next autonomous action:
 
 ```text
-Configure or provide local M5 CSVs, then run the O1 pipeline on a small real item-store subset.
+If extending O1, either scale the real M5 subset into a saved empirical report artifact or add true probabilistic forecasting and calibration.
 ```
 
 ## Project Positioning

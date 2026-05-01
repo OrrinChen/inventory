@@ -50,6 +50,25 @@ processed feature tables are reproducible outputs
 reports should describe data source and assumptions
 ```
 
+## Download M5 Locally
+
+One working source is the public Zenodo record at `https://zenodo.org/records/10203108`.
+Place these files under `data/raw/m5/`:
+
+```text
+calendar.csv
+sell_prices.csv
+sales_train_validation.csv
+```
+
+Then verify the loader from the `inventory/` project root:
+
+```bash
+python3 -m src.data.m5_loader --preview-rows 5
+```
+
+The raw files are ignored by git. Do not commit them.
+
 ## First Implementation Command Sequence
 
 Once implementation begins, the first useful sequence is:

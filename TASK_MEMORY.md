@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add O1 final report builder`
-Current phase: Post-MVP Real M5 Subset Smoke
-Main blocker: local M5 data path is not configured yet; Phase 1 through Final Report are validated with synthetic M5-shaped fixtures
-Next recommended action: configure local M5 CSVs and rerun the O1 pipeline on a small real item-store subset
+Latest commit: `docs: record real M5 subset smoke`
+Current phase: MVP complete; Post-MVP Real M5 Subset Smoke completed
+Main blocker: none for the MVP; raw M5 CSVs are local ignored inputs, and the committed report artifact is still synthetic
+Next recommended action: choose whether to scale the real M5 subset into a saved empirical report artifact or add true probabilistic forecasting and calibration
 
 ## Current Project State
 
@@ -304,8 +304,35 @@ Validation:
 Known limitations:
 
 - `reports/final_report_demo.md` is a synthetic demo report, not an empirical M5 result.
-- Real M5 CSVs are not configured locally, so the final-report path has not been run on a real item-store subset.
+- Real M5 CSVs are now configured locally, but the final-report path has not been regenerated as a saved empirical M5 artifact.
 - Forecast calibration plots remain deferred until true calibrated probabilistic forecasts exist.
+
+### Post-MVP Real M5 Subset Smoke
+
+Commit: `docs: record real M5 subset smoke`
+What changed:
+
+- Downloaded local M5 CSVs under ignored path `data/raw/m5/`.
+- Confirmed `calendar.csv`, `sell_prices.csv`, and `sales_train_validation.csv` are present and not tracked by git.
+- Ran the M5 loader preview on the configured `FOODS_1` / `CA_1-CA_3` subset.
+- Ran a real M5 end-to-end smoke on the first 20 `FOODS_1` items across `CA_1`, `CA_2`, and `CA_3`.
+- Built 28-day naive, seasonal naive, and moving-average forecasts from real demand history.
+- Evaluated point+safety-stock, newsvendor, service-level, and CVaR-style policies under balanced and high-stockout simulated cost scenarios.
+
+Validation:
+
+- 2026-05-01: `python3 -m src.data.m5_loader --preview-rows 5` exited 0 and printed real M5 item-store demand rows with calendar, price, and lagged intermittent-demand features.
+- 2026-05-01: Real smoke subset produced `114780` demand rows, `60` item-store series, `20` items, `3` stores, date range `2011-01-29` to `2016-04-24`.
+- 2026-05-01: Real smoke used cutoff `2016-03-27`, horizon `28`, `1680` actual rows, and `5040` forecast rows.
+- 2026-05-01: Forecast RMSE ranks on the real smoke subset were moving average first (`3.0216`), naive second (`4.0387`), and seasonal naive third (`4.3842`).
+- 2026-05-01: In the high-stockout scenario, cost ranks diverged from RMSE ranks for several policies: seasonal naive ranked below naive by RMSE but above naive by inventory cost, illustrating the project thesis on a real M5 subset.
+
+Known limitations:
+
+- Raw M5 CSVs remain local ignored inputs and are not committed.
+- The real smoke is intentionally small and should not be described as a full M5 empirical result.
+- `reports/final_report_demo.md` remains a synthetic artifact; a separate saved empirical report is still deferred.
+- The current quantile columns are heuristic point-forecast envelopes, not calibrated probabilistic forecasts.
 
 ## Latest Strategic Decision
 
