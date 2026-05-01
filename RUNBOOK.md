@@ -161,6 +161,22 @@ git diff --check
 Use the selection report to compare the lowest-RMSE forecast against the forecast or parameter
 candidate that minimizes downstream validation inventory cost.
 
+## Final Report Validation
+
+After report builders exist, run:
+
+```bash
+python3 -m pytest tests/test_final_report.py -v
+python3 -m src.reports.report_builder --help
+python3 -m src.reports.report_builder --demo
+python3 -m src.reports.report_builder --demo --output reports/final_report_demo.md
+python3 -m ruff check .
+git diff --check
+```
+
+The committed `reports/final_report_demo.md` is a synthetic no-data report. Do not describe it as
+an empirical M5 result until local M5 CSVs are configured and the pipeline is rerun on a real subset.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

@@ -172,6 +172,9 @@ the synthetic demo runs without local M5 files
 Before claiming a phase report is complete:
 
 ```bash
+python3 -m pytest tests/test_final_report.py -v
+python3 -m src.reports.report_builder --help
+python3 -m src.reports.report_builder --demo
 git diff --check
 ```
 
@@ -182,3 +185,11 @@ Also verify that the report includes:
 - Cost scenarios.
 - Known limitations.
 - Reproducibility instructions.
+
+Expected result:
+
+```text
+final-report tables include forecast metrics and inventory decision metrics
+the Markdown report includes assumptions, cost scenarios, limitations, and reproducibility commands
+the synthetic demo report path runs without local M5 files
+```

@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add O1 decision-focused selection`
-Current phase: Final Report
-Main blocker: local M5 data path is not configured yet; Phase 1 through Phase 7 are validated with synthetic M5-shaped fixtures
-Next recommended action: build the final report tables and narrative around forecast error vs downstream decision cost
+Latest commit: `feat: add O1 final report builder`
+Current phase: Post-MVP Real M5 Subset Smoke
+Main blocker: local M5 data path is not configured yet; Phase 1 through Final Report are validated with synthetic M5-shaped fixtures
+Next recommended action: configure local M5 CSVs and rerun the O1 pipeline on a small real item-store subset
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, and decision-focused selection utilities.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, and a final report builder.
 
 ## Completed Phases
 
@@ -277,6 +277,36 @@ Known limitations:
 - Quantile selection chooses among available forecast quantile columns and does not create calibrated quantile forecasts.
 - Real M5 CSVs are not configured locally, so Phase 7 tests and demo use synthetic fixtures.
 
+### Final Report
+
+Commit: `feat: add O1 final report builder`
+What changed:
+
+- Created `src/reports/tables.py` to build canonical report tables from forecast metrics, inventory decision metrics, decision-focused selection outputs, and quantile-selection outputs.
+- Created `src/reports/report_builder.py` to render the final Markdown report from prepared tables.
+- Added `tests/test_final_report.py` covering required report tables, required Markdown sections, known limitations, and reproducibility instructions.
+- Generated `reports/final_report_demo.md` from the synthetic no-data report CLI.
+- Updated `README.md`, `ROADMAP.md`, `RUNBOOK.md`, and `VALIDATION.md` for final-report status and checks.
+
+Validation:
+
+- 2026-05-01: TDD red run failed as expected because `src.reports.report_builder` did not exist yet.
+- 2026-05-01: `python3 -m pytest tests/test_final_report.py -q` passed with 3 tests.
+- 2026-05-01: `python3 -m src.reports.report_builder --help` exited 0.
+- 2026-05-01: `python3 -m src.reports.report_builder --demo` exited 0 and printed the synthetic Markdown report.
+- 2026-05-01: `python3 -m src.reports.report_builder --demo --output reports/final_report_demo.md` exited 0 and wrote the demo report.
+- 2026-05-01: `python3 -m pytest tests/test_final_report.py -v` passed with 3 tests.
+- 2026-05-01: `python3 -m pytest -q` passed with 39 tests.
+- 2026-05-01: Data, forecasting, inventory policy, simulator, stress-test, main-experiment, decision-focused-learning, and report-builder CLI smoke checks exited 0.
+- 2026-05-01: `python3 -m ruff check .` passed after formatting the report modules.
+- 2026-05-01: `python3 -m ruff format --check .` passed.
+
+Known limitations:
+
+- `reports/final_report_demo.md` is a synthetic demo report, not an empirical M5 result.
+- Real M5 CSVs are not configured locally, so the final-report path has not been run on a real item-store subset.
+- Forecast calibration plots remain deferred until true calibrated probabilistic forecasts exist.
+
 ## Latest Strategic Decision
 
 The OR roadmap has been rewritten:
@@ -357,6 +387,7 @@ final report tables and plots
 - [x] Implement newsvendor and point-plus-safety-stock policies before CVaR.
 - [x] Build the first RMSE-vs-inventory-cost main experiment table before adding LightGBM.
 - [x] Add decision-focused selection before adding heavier forecast model dependencies.
+- [x] Add a final report builder and synthetic no-data report artifact.
 
 ## First Milestone Definition
 

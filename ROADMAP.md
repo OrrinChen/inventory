@@ -12,10 +12,11 @@ Completed:
 - Phase 5: Cost scenario, lead-time sensitivity, demand-shock, and cost-ratio stress-test runners.
 - Phase 6: Main experiment runner joining forecast metrics, policy simulations, scenarios, and RMSE-vs-cost ranks.
 - Phase 7: Decision-focused model selection, cost-ratio quantile selection, and policy-parameter tuning utilities.
+- Final Report: Markdown report builder, canonical report tables, and synthetic demo report artifact.
 
 Current phase:
 
-- Final Report.
+- Post-MVP Real M5 Subset Smoke.
 
 Deferred:
 
@@ -31,7 +32,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-Build the final report tables and narrative around forecast error vs downstream decision cost.
+Configure or provide local M5 CSVs, then run the O1 pipeline on a small real item-store subset.
 ```
 
 ## Project Positioning
@@ -400,29 +401,44 @@ Target resume claim:
 
 ## Final Report Outline
 
-- [ ] Problem framing: forecast accuracy vs decision cost.
-- [ ] Dataset and simulation assumptions.
-- [ ] Forecasting baselines.
-- [ ] Probabilistic forecast calibration.
-- [ ] Inventory simulator.
-- [ ] Inventory policies.
-- [ ] Cost scenarios.
-- [ ] Main experiment.
-- [ ] Stress tests.
-- [ ] Decision-focused tuning.
-- [ ] Failure analysis.
-- [ ] Reproducibility guide.
+- [x] Problem framing: forecast accuracy vs decision cost.
+- [x] Dataset and simulation assumptions.
+- [x] Forecasting baselines.
+- [x] Probabilistic forecast calibration limitations and deferred status.
+- [x] Inventory simulator.
+- [x] Inventory policies.
+- [x] Cost scenarios.
+- [x] Main experiment.
+- [x] Stress tests.
+- [x] Decision-focused tuning.
+- [x] Failure analysis.
+- [x] Reproducibility guide.
+
+Report artifacts:
+
+- [x] `src/reports/tables.py` builds canonical report tables.
+- [x] `src/reports/report_builder.py` renders Markdown from report tables.
+- [x] `reports/final_report_demo.md` records the synthetic no-data report output.
+- [x] Report validation checks required sections, assumptions, limitations, and reproducibility commands.
 
 Required figures:
 
-- [ ] RMSE rank vs inventory cost rank.
-- [ ] Total cost by model-policy pair.
-- [ ] Stockout vs holding cost frontier.
-- [ ] Fill rate vs total cost frontier.
-- [ ] Lead-time sensitivity curve.
-- [ ] Cost-ratio sensitivity heatmap.
-- [ ] Demand-shock robustness chart.
-- [ ] Forecast calibration curve.
+- [x] RMSE rank vs inventory cost rank table.
+- [x] Total cost by model-policy pair table.
+- [x] Stockout vs holding cost frontier table.
+- [x] Fill rate vs total cost frontier fields.
+- [x] Lead-time sensitivity table support from Phase 5.
+- [x] Cost-ratio sensitivity table support from Phase 5.
+- [x] Demand-shock robustness table support from Phase 5.
+- [ ] Forecast calibration curve. Deferred until calibrated probabilistic forecasts exist.
+
+Acceptance criteria:
+
+- [x] The report includes forecast metrics and downstream decision metrics.
+- [x] The report states simulation assumptions and M5 inventory-data limitations.
+- [x] The report includes cost scenarios and decision-focused selection outputs.
+- [x] The report includes known limitations and reproducibility instructions.
+- [x] The report can be rendered from a CLI smoke path without local M5 files.
 
 ## Execution Priority
 

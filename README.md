@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Final Report.
+Current phase: Post-MVP Real M5 Subset Smoke.
 
 Completed foundations:
 
@@ -34,6 +34,8 @@ Completed foundations:
 - Synthetic no-data demo for the main experiment CLI.
 - Decision-focused selection utilities that compare RMSE-selected models against downstream-cost-selected models.
 - Cost-ratio quantile selection and policy-parameter grid tuning based on validation inventory cost.
+- Final report table builders and Markdown report renderer.
+- Synthetic final report artifact at `reports/final_report_demo.md`.
 
 Phase 6 uses a transparent heuristic uncertainty envelope around deterministic point forecasts when
 quantile columns are missing. Those columns make newsvendor, service-level, and CVaR-style policies
@@ -74,4 +76,11 @@ Decision-focused learning smoke:
 ```bash
 python3 -m src.evaluation.decision_focused_learning --help
 python3 -m src.evaluation.decision_focused_learning --demo
+```
+
+Final report smoke:
+
+```bash
+python3 -m src.reports.report_builder --help
+python3 -m src.reports.report_builder --demo
 ```
