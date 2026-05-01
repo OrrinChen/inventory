@@ -21,6 +21,7 @@ from src.evaluation.decision_focused_learning import (
 from src.evaluation.main_experiment import (
     build_baseline_forecast_set,
     build_calibrated_baseline_forecast_set,
+    build_conformal_baseline_forecast_set,
     run_main_experiment,
 )
 from src.evaluation.stress_tests import load_cost_scenarios
@@ -61,6 +62,7 @@ class RealM5ReportConfig:
     moving_average_window: int = 28
     seasonal_period: int = 7
     calibration_window_days: int = 28
+    conformal_confidence_levels: tuple[float, ...] = (0.50, 0.80, 0.90, 0.95)
 
 
 def build_markdown_report(
@@ -157,7 +159,19 @@ def build_real_m5_report(config: RealM5ReportConfig | None = None) -> ReportArti
         seasonal_period=config.seasonal_period,
         moving_average_window=config.moving_average_window,
     )
-    forecasts = pd.concat([heuristic_forecasts, calibrated_forecasts], ignore_index=True)
+    conformal_forecasts = build_conformal_baseline_forecast_set(
+        demand=demand,
+        cutoff_date=cutoff,
+        horizon=config.horizon_days,
+        calibration_window_days=config.calibration_window_days,
+        confidence_levels=config.conformal_confidence_levels,
+        seasonal_period=config.seasonal_period,
+        moving_average_window=config.moving_average_window,
+    )
+    forecasts = pd.concat(
+        [heuristic_forecasts, calibrated_forecasts, conformal_forecasts],
+        ignore_index=True,
+    )
     result = run_main_experiment(
         demand=evaluation_demand,
         forecasts=forecasts,
@@ -224,10 +238,11 @@ def _forecasting_section(forecast_metrics: pd.DataFrame) -> str:
         [
             "## Forecasting Baselines",
             "",
-            "The current report path compares deterministic point baselines, heuristic "
-            "point-forecast envelopes, and residual-calibrated quantile forecasts.",
+            "The report path supports deterministic point baselines, heuristic point-forecast "
+            "envelopes, residual-calibrated quantile forecasts, and split conformal prediction "
+            "intervals. Rows shown reflect the forecast set supplied to this report.",
             "",
-            _markdown_table(forecast_metrics.head(8)),
+            _markdown_table(forecast_metrics.head(12)),
         ]
     )
 
@@ -420,6 +435,10 @@ def _real_m5_assumptions(
             "Quantile columns include heuristic_point_envelope policy-support features and "
             "residual_calibrated_quantile forecasts calibrated on pre-cutoff residuals."
         ),
+        (
+            "Split conformal interval forecasts use pre-cutoff absolute residuals and expose "
+            "their upper interval bounds as decision-compatible quantile columns."
+        ),
     ]
 
 
@@ -428,9 +447,11 @@ def _real_m5_limitations() -> list[str]:
         "This is a small local M5 subset report, not a full-scale M5 empirical study.",
         "Raw M5 CSV files are local ignored inputs and are not committed to the repository.",
         "Residual calibration is nonparametric and depends on a short pre-cutoff window.",
+        "Split conformal intervals are pooled by baseline model over the calibration window; "
+        "they are interval forecasts, not trained distributional demand models.",
         "The current point forecast set is deterministic: naive, seasonal naive, and "
         "moving average.",
-        "Backorder simulation, LightGBM, and conformal intervals remain deferred.",
+        "Backorder simulation and LightGBM remain deferred.",
     ]
 
 
@@ -439,6 +460,7 @@ def _real_m5_repro_commands(config: RealM5ReportConfig) -> list[str]:
     categories = _repeat_cli_arg("--category", config.categories)
     departments = _repeat_cli_arg("--department", config.departments)
     scenarios = _repeat_cli_arg("--scenario", config.scenario_names)
+    conformal_levels = _repeat_cli_arg("--conformal-level", config.conformal_confidence_levels)
     return [
         "python3 -m pytest",
         "python3 -m ruff check .",
@@ -450,13 +472,13 @@ def _real_m5_repro_commands(config: RealM5ReportConfig) -> list[str]:
             f"--max-items {config.max_items} --horizon-days {config.horizon_days} "
             f"--calibration-window-days {config.calibration_window_days} "
             f"--lead-time-days {config.lead_time_days} "
-            f"{categories} {departments} {stores} {scenarios} "
+            f"{categories} {departments} {stores} {scenarios} {conformal_levels} "
             "--output reports/m5_subset_report.md"
         ),
     ]
 
 
-def _repeat_cli_arg(flag: str, values: Sequence[str]) -> str:
+def _repeat_cli_arg(flag: str, values: Sequence[object]) -> str:
     return " ".join(f"{flag} {value}" for value in values)
 
 
@@ -482,6 +504,11 @@ def _validate_real_m5_report_config(config: RealM5ReportConfig) -> None:
         raise ValueError("calibration_window_days must be positive")
     if not config.scenario_names:
         raise ValueError("scenario_names must not be empty")
+    if not config.conformal_confidence_levels:
+        raise ValueError("conformal_confidence_levels must not be empty")
+    for level in config.conformal_confidence_levels:
+        if level <= 0 or level >= 1:
+            raise ValueError("conformal confidence levels must be between 0 and 1")
 
 
 def _demo_main_result():
@@ -518,10 +545,12 @@ def _markdown_table(frame: pd.DataFrame) -> str:
         return "_No rows._"
     formatted = frame.copy()
     for column in formatted.select_dtypes(include="number").columns:
-        formatted[column] = formatted[column].map(lambda value: f"{value:.3f}")
+        formatted[column] = formatted[column].map(
+            lambda value: "NA" if pd.isna(value) else f"{value:.3f}"
+        )
     columns = [str(column) for column in formatted.columns]
     rows = [
-        [str(value) for value in row]
+        ["NA" if pd.isna(value) else str(value) for value in row]
         for row in formatted.astype(object).itertuples(index=False, name=None)
     ]
     header = "| " + " | ".join(columns) + " |"
@@ -566,6 +595,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-items", type=int, default=20)
     parser.add_argument("--horizon-days", type=int, default=28)
     parser.add_argument("--calibration-window-days", type=int, default=28)
+    parser.add_argument("--conformal-level", action="append", type=float, dest="conformal_levels")
     parser.add_argument("--lead-time-days", type=int, default=1)
     parser.add_argument("--initial-inventory", type=float, default=0.0)
     parser.add_argument(
@@ -596,6 +626,7 @@ def main() -> None:
             max_items=args.max_items,
             horizon_days=args.horizon_days,
             calibration_window_days=args.calibration_window_days,
+            conformal_confidence_levels=tuple(args.conformal_levels or (0.50, 0.80, 0.90, 0.95)),
             scenario_names=tuple(args.scenarios or ("balanced", "high_stockout_penalty")),
             lead_time_days=args.lead_time_days,
             initial_inventory=args.initial_inventory,

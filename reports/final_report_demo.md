@@ -17,7 +17,7 @@ Primary comparison: RMSE rank vs inventory cost rank.
 
 ## Forecasting Baselines
 
-The current report path compares deterministic point baselines, heuristic point-forecast envelopes, and residual-calibrated quantile forecasts.
+The report path supports deterministic point baselines, heuristic point-forecast envelopes, residual-calibrated quantile forecasts, and split conformal prediction intervals. Rows shown reflect the forecast set supplied to this report.
 
 | model | rmse | rmse_rank | wape | mae | smape | pinball_loss_q_0.50 | pinball_loss_q_0.80 | pinball_loss_q_0.90 | pinball_loss_q_0.95 | coverage_q_0.50 | coverage_q_0.80 | coverage_q_0.90 | coverage_q_0.95 | calibration_error_q_0.50 | calibration_error_q_0.80 | calibration_error_q_0.90 | calibration_error_q_0.95 | forecast_uncertainty_source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -10,12 +10,15 @@ import pandas as pd
 
 from src.evaluation.forecast_metrics import (
     evaluate_point_forecast,
+    interval_coverage,
+    mean_interval_width,
     pinball_loss,
     quantile_calibration_error,
     quantile_coverage,
 )
 from src.evaluation.stress_tests import load_cost_scenarios
 from src.forecasting.calibration import calibrate_quantile_forecasts
+from src.forecasting.conformal_intervals import build_split_conformal_intervals
 from src.forecasting.moving_average import moving_average_forecast
 from src.forecasting.naive import naive_forecast
 from src.forecasting.seasonal_naive import seasonal_naive_forecast
@@ -255,6 +258,55 @@ def build_calibrated_baseline_forecast_set(
     )
 
 
+def build_conformal_baseline_forecast_set(
+    demand: pd.DataFrame,
+    cutoff_date: str | pd.Timestamp,
+    horizon: int,
+    calibration_window_days: int = 28,
+    confidence_levels: Iterable[float] = tuple(QUANTILE_Z_SCORES),
+    seasonal_period: int = 7,
+    moving_average_window: int = 28,
+    group_column: str = "id",
+    date_column: str = "date",
+    value_column: str = "demand",
+) -> pd.DataFrame:
+    """Create split-conformal interval versions of deterministic baseline forecasts."""
+    if calibration_window_days <= 0:
+        raise ValueError("calibration_window_days must be positive")
+
+    cutoff = pd.Timestamp(cutoff_date)
+    calibration_cutoff = cutoff - pd.Timedelta(days=calibration_window_days)
+    calibration_forecasts = build_point_baseline_forecast_set(
+        demand=demand,
+        cutoff_date=calibration_cutoff,
+        horizon=calibration_window_days,
+        seasonal_period=seasonal_period,
+        moving_average_window=moving_average_window,
+        group_column=group_column,
+        date_column=date_column,
+        value_column=value_column,
+    )
+    target_forecasts = build_point_baseline_forecast_set(
+        demand=demand,
+        cutoff_date=cutoff,
+        horizon=horizon,
+        seasonal_period=seasonal_period,
+        moving_average_window=moving_average_window,
+        group_column=group_column,
+        date_column=date_column,
+        value_column=value_column,
+    )
+    return build_split_conformal_intervals(
+        forecasts=target_forecasts,
+        calibration_actuals=demand,
+        calibration_forecasts=calibration_forecasts,
+        confidence_levels=confidence_levels,
+        group_column=group_column,
+        date_column=date_column,
+        actual_column=value_column,
+    )
+
+
 def add_heuristic_uncertainty_columns(
     forecasts: pd.DataFrame,
     forecast_column: str = "forecast",
@@ -341,6 +393,22 @@ def evaluate_forecast_models(
                     joined[demand_column],
                     joined[column],
                     quantile=quantile,
+                )
+            lower_column = f"interval_{quantile:.2f}_lower"
+            upper_column = f"interval_{quantile:.2f}_upper"
+            if (
+                lower_column in joined.columns
+                and upper_column in joined.columns
+                and not joined[[lower_column, upper_column]].isna().any().any()
+            ):
+                record[f"interval_coverage_{quantile:.2f}"] = interval_coverage(
+                    joined[demand_column],
+                    joined[lower_column],
+                    joined[upper_column],
+                )
+                record[f"interval_width_{quantile:.2f}"] = mean_interval_width(
+                    joined[lower_column],
+                    joined[upper_column],
                 )
         metrics.append(record)
 

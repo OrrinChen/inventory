@@ -169,19 +169,23 @@ the synthetic demo runs without local M5 files
 
 ## Probabilistic Forecast Smoke Checks
 
-Run these once residual-calibrated quantile forecasts exist:
+Run these once residual-calibrated quantile forecasts and split conformal intervals exist:
 
 ```bash
 python3 -m pytest tests/test_probabilistic_forecasts.py -v
 python3 -m src.forecasting.calibration --help
+python3 -m src.forecasting.conformal_intervals --help
 ```
 
 Expected result:
 
 ```text
 residual-calibrated quantile forecasts use only pre-cutoff calibration residuals
+split conformal intervals use only pre-cutoff absolute residuals
 forecast metrics include pinball loss, quantile coverage, and calibration error
+forecast metrics include two-sided interval coverage and mean interval width
 calibrated forecast rows are labelled residual_calibrated_quantile
+conformal forecast rows are labelled split_conformal_interval
 ```
 
 ## Report Validation
@@ -217,7 +221,7 @@ Run this only when local M5 CSVs are present under `data/raw/m5/`:
 
 ```bash
 python3 -m src.data.m5_loader --preview-rows 5
-python3 -m src.reports.report_builder --real-m5 --max-items 20 --output reports/m5_subset_report.md
+python3 -m src.reports.report_builder --real-m5 --max-items 20 --conformal-level 0.50 --conformal-level 0.80 --conformal-level 0.90 --conformal-level 0.95 --output reports/m5_subset_report.md
 ```
 
 Expected result:
@@ -227,5 +231,6 @@ the loader prints real item-store rows with calendar and price features
 the report writes reports/m5_subset_report.md
 the report states that inventory costs are simulated assumptions
 the report includes rank-disagreement examples for RMSE rank vs inventory-cost rank
+the report includes split_conformal_interval rows and interval coverage metrics
 raw M5 CSVs remain untracked
 ```

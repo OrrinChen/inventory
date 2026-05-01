@@ -16,10 +16,11 @@ Completed:
 - Post-MVP Real M5 Subset Smoke: local M5 CSVs loaded and a real 20-item / 3-store item-store subset ran through the forecast-to-inventory main experiment.
 - Real-M5 Static Report Artifact: generated `reports/m5_subset_report.md` from local M5 CSVs with explicit simulation assumptions and rank-disagreement examples.
 - Residual-Calibrated Quantile Forecasts: nonparametric pre-cutoff residual calibration, coverage metrics, and report comparison against heuristic point-forecast envelopes.
+- Split-Conformal Interval Forecasts: two-sided interval forecasts from pre-cutoff absolute residuals, interval coverage/width metrics, and report comparison against residual calibration.
 
 Current phase:
 
-- MVP complete. No required active phase.
+- MVP complete. Phase 8 conformal uncertainty integration is complete; larger real-M5 evidence remains the next optional extension.
 
 Deferred:
 
@@ -27,13 +28,12 @@ Deferred:
 - Backorder mode.
 - LightGBM point forecast.
 - LightGBM quantile forecast.
-- Conformalized quantile intervals.
 - Cloud deployment.
 
 Next autonomous action:
 
 ```text
-If extending O1, add conformal intervals or LightGBM quantile baselines, then compare them against the residual-calibrated quantile baseline.
+If extending O1, scale the real M5 subset to 100-500 SKUs and rerun the same conformal/residual-calibrated report before adding LightGBM.
 ```
 
 ## Project Positioning
@@ -216,7 +216,7 @@ Models:
 - [ ] LightGBM point forecast. Deferred until after simulator MVP.
 - [x] Residual-calibrated quantile forecast.
 - [ ] LightGBM quantile forecast. Deferred until after residual calibration.
-- [ ] Conformalized quantile intervals. Deferred until quantile forecasts exist.
+- [x] Split conformal interval forecasts.
 - [x] Calibration layer for probabilistic forecasts.
 
 Forecast metrics:
@@ -228,13 +228,15 @@ Forecast metrics:
 - [x] Pinball loss.
 - [x] Quantile coverage.
 - [x] Quantile calibration error.
+- [x] Two-sided interval coverage.
+- [x] Mean interval width.
 
 Acceptance criteria:
 
 - Each deterministic baseline can produce a 28-day forecast.
 - Each deterministic baseline uses the shared `id/date/horizon/forecast/model` output schema intended for the inventory simulator.
 - Forecast metrics are computed after joining forecast and actual rows on the same `id/date` held-out rows.
-- Probabilistic metrics are available for quantile forecasts; two-sided interval coverage remains deferred until interval forecasts exist.
+- Probabilistic metrics are available for quantile forecasts and two-sided interval forecasts.
 
 ## Phase 3: Inventory Simulator
 
@@ -352,7 +354,8 @@ Metrics:
 - [x] WAPE.
 - [x] Pinball loss.
 - [x] Quantile coverage and calibration error.
-- [ ] Two-sided interval coverage. Deferred until interval forecasts exist.
+- [x] Two-sided interval coverage.
+- [x] Mean interval width.
 - [x] Total inventory cost.
 - [x] Holding cost.
 - [x] Stockout cost.
@@ -368,6 +371,7 @@ Target claims:
 2. [x] Residual-calibrated quantile forecasts can be compared against heuristic envelopes under high-stockout scenarios.
 3. [x] Robust policies expose tail-risk trade-offs through CVaR-style diagnostics.
 4. [x] Longer lead times can be evaluated with the shared experiment and stress-test runners.
+5. [x] Split conformal intervals can be compared against residual calibration under identical inventory policies.
 
 Acceptance criteria:
 
@@ -402,6 +406,31 @@ Target resume claim:
 
 > Selected and calibrated forecasting models based on downstream inventory cost rather than forecast error alone.
 
+## Phase 8: Conformal Uncertainty Integration
+
+Goal: add uncertainty-aware interval forecasts without changing the project into a forecasting leaderboard.
+
+Completed:
+
+- [x] Implement split conformal interval generation from pre-cutoff absolute residuals.
+- [x] Expose conformal upper interval bounds as policy-ready `q_*` columns.
+- [x] Add interval coverage and interval width forecast metrics.
+- [x] Include `split_conformal_interval` rows in the real M5 report alongside heuristic envelopes and residual-calibrated quantiles.
+- [x] Keep inventory-cost, fill-rate, and rank-disagreement comparisons under identical policy and cost-scenario assumptions.
+
+Acceptance criteria:
+
+- [x] Conformal calibration uses only pre-cutoff rows.
+- [x] Forecast metrics include two-sided interval coverage and width.
+- [x] The real-M5 report states that conformal intervals are empirical uncertainty baselines, not real inventory logs or LightGBM quantile models.
+- [x] The report can still run on a bounded local M5 subset.
+
+Next extension:
+
+```text
+Run the same report at 100-500 SKU scale, then summarize rank-disagreement stability across subsets, cost scenarios, and lead times.
+```
+
 ## Final Report Outline
 
 - [x] Problem framing: forecast accuracy vs decision cost.
@@ -434,6 +463,7 @@ Required figures:
 - [x] Cost-ratio sensitivity table support from Phase 5.
 - [x] Demand-shock robustness table support from Phase 5.
 - [x] Forecast calibration table fields.
+- [x] Forecast interval coverage and width table fields.
 - [ ] Forecast calibration curve rendering. Deferred until chart rendering exists.
 
 Acceptance criteria:
@@ -457,6 +487,7 @@ Recommended order:
 6. RMSE vs inventory cost main experiment.
 7. Final report.
 8. CVaR and decision-focused tuning.
+9. Conformal uncertainty and larger real-M5 evidence.
 ```
 
 O1 should reach a complete A+ version before O2 depends on heavy experimentation.

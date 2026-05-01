@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add residual calibrated quantile forecasts`
-Current phase: MVP complete; Residual-Calibrated Quantile Forecasts completed
+Latest commit: `feat: add split conformal inventory forecasts`
+Current phase: MVP complete; Split-Conformal Interval Forecasts completed
 Main blocker: none for the MVP; raw M5 CSVs are local ignored inputs
-Next recommended action: add conformal intervals or LightGBM quantile baselines, then compare them against the residual-calibrated quantile baseline
+Next recommended action: scale the real M5 report to a bounded 100-500 SKU subset and summarize rank-disagreement stability before adding LightGBM baselines
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, and a final report builder.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, and a final report builder.
 
 ## Completed Phases
 
@@ -406,6 +406,44 @@ Known limitations:
 - The calibrated quantile baseline is not a LightGBM quantile model.
 - Two-sided conformal intervals and interval coverage remain deferred.
 - Backorder simulation remains deferred.
+
+### Split-Conformal Interval Forecasts
+
+Commit: `feat: add split conformal inventory forecasts`
+What changed:
+
+- Added `src/forecasting/conformal_intervals.py` with split conformal interval utilities based on pre-cutoff absolute residuals.
+- Added two-sided `interval_*_lower` / `interval_*_upper` forecast columns plus policy-ready `q_*` upper-bound columns.
+- Added interval coverage and mean interval width metrics to forecast evaluation.
+- Added `build_conformal_baseline_forecast_set` to create conformal versions of naive, seasonal-naive, and moving-average baselines.
+- Updated the real M5 report path to compare `heuristic_point_envelope`, `residual_calibrated_quantile`, and `split_conformal_interval` uncertainty sources under identical inventory policies.
+- Updated report tables, README, ROADMAP, RUNBOOK, VALIDATION, and `configs/forecast_models.yaml`.
+- Regenerated `reports/final_report_demo.md` and `reports/m5_subset_report.md`.
+
+Validation:
+
+- 2026-05-01: TDD red run failed as expected because `interval_coverage` did not exist.
+- 2026-05-01: `python3 -m pytest tests/test_probabilistic_forecasts.py -q` passed with 8 tests after implementation.
+- 2026-05-01: TDD red run failed as expected because the real-M5 report did not include `split_conformal_interval`.
+- 2026-05-01: `python3 -m pytest tests/test_final_report.py::test_real_m5_report_builds_empirical_subset_from_local_csvs -q` passed.
+- 2026-05-01: `python3 -m pytest tests/test_probabilistic_forecasts.py tests/test_final_report.py -q` passed with 12 tests.
+- 2026-05-01: `python3 -m src.reports.report_builder --demo --output reports/final_report_demo.md` exited 0.
+- 2026-05-01: `python3 -m src.reports.report_builder --real-m5 --max-items 20 --conformal-level 0.50 --conformal-level 0.80 --conformal-level 0.90 --conformal-level 0.95 --output reports/m5_subset_report.md` exited 0.
+- 2026-05-01: `reports/m5_subset_report.md` includes `split_conformal_interval`, `interval_coverage_*`, `interval_width_*`, and rank-disagreement examples.
+- 2026-05-01: `python3 -m pytest -q` passed with 48 tests.
+- 2026-05-01: `python3 -m ruff check .` passed.
+- 2026-05-01: `python3 -m ruff format --check .` passed.
+- 2026-05-01: `python3 -m src.forecasting.conformal_intervals --help` exited 0.
+- 2026-05-01: `python3 -m src.reports.report_builder --help` exited 0 and listed `--conformal-level`.
+- 2026-05-01: `python3 -m src.data.m5_loader --preview-rows 5` exited 0 on local M5 CSVs.
+- 2026-05-01: `git diff --check -- .` passed.
+- 2026-05-01: `git status --short -- data/raw/m5` returned no tracked raw data.
+
+Known limitations:
+
+- Split conformal intervals are pooled by baseline model over the calibration window; they are not trained distributional demand models.
+- The committed real-M5 report is still a 20-item / 3-store bounded subset, not a full-scale empirical M5 study.
+- Larger 100-500 SKU evidence, multi-lead-time report comparison, LightGBM baselines, and backorder simulation remain future work.
 
 ## Latest Strategic Decision
 

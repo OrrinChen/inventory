@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: MVP complete. Residual-calibrated quantile forecasts and the real M5 subset report have been run locally.
+Current phase: MVP complete. Residual-calibrated quantile forecasts, split conformal intervals, and the real M5 subset report have been run locally.
 
 Completed foundations:
 
@@ -22,8 +22,10 @@ Completed foundations:
 - Aggregation by item, store, department, and category.
 - Naive, seasonal naive, and moving-average forecast baselines.
 - Residual-calibrated quantile forecasts based on pre-cutoff forecast residuals.
+- Split conformal prediction intervals based on pre-cutoff absolute forecast residuals.
 - Point forecast metrics aligned by `id/date`.
 - Pinball loss, quantile coverage, and quantile calibration error.
+- Two-sided interval coverage and mean interval width.
 - Lost-sales inventory simulator with lead-time order pipeline.
 - Daily inventory state, cost components, fill rate, and service-level summaries.
 - Multi-policy comparison against the same forecast table.
@@ -41,11 +43,13 @@ Completed foundations:
 - Real M5 local CSV smoke covering a 20-item / 3-store `FOODS_1` subset through loader, deterministic baselines, inventory policies, and the RMSE-vs-cost main table.
 - Real M5 static report artifact at `reports/m5_subset_report.md`, including rank-disagreement examples where RMSE rank and inventory-cost rank diverge under high-stockout costs.
 - Real M5 report comparison between `heuristic_point_envelope` and `residual_calibrated_quantile` uncertainty sources.
+- Real M5 report comparison now also includes `split_conformal_interval` forecasts, with conformal upper bounds exposed as policy-ready `q_*` columns.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
 `residual_calibrated_quantile` forecasts, calibrated from pre-cutoff residuals, so the heuristic
-envelope can be compared against an empirical probabilistic baseline.
+envelope can be compared against empirical probabilistic baselines. Split conformal interval rows
+use pre-cutoff absolute residuals and report interval coverage/width alongside decision cost.
 
 ## Local Data
 
@@ -96,6 +100,7 @@ Probabilistic forecast smoke:
 
 ```bash
 python3 -m src.forecasting.calibration --help
+python3 -m src.forecasting.conformal_intervals --help
 python3 -m pytest tests/test_probabilistic_forecasts.py -v
 ```
 
@@ -109,5 +114,5 @@ python3 -m src.reports.report_builder --demo
 Real M5 report smoke:
 
 ```bash
-python3 -m src.reports.report_builder --real-m5 --max-items 20 --output reports/m5_subset_report.md
+python3 -m src.reports.report_builder --real-m5 --max-items 20 --conformal-level 0.50 --conformal-level 0.80 --conformal-level 0.90 --conformal-level 0.95 --output reports/m5_subset_report.md
 ```

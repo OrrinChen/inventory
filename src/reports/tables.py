@@ -43,6 +43,14 @@ def _forecast_metrics_table(metrics: pd.DataFrame) -> pd.DataFrame:
         "calibration_error_q_0.80",
         "calibration_error_q_0.90",
         "calibration_error_q_0.95",
+        "interval_coverage_0.50",
+        "interval_coverage_0.80",
+        "interval_coverage_0.90",
+        "interval_coverage_0.95",
+        "interval_width_0.50",
+        "interval_width_0.80",
+        "interval_width_0.90",
+        "interval_width_0.95",
         "forecast_uncertainty_source",
     ]
     return (

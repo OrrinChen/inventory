@@ -65,6 +65,21 @@ def quantile_calibration_error(
     return float(round(abs(quantile_coverage(actual, forecast_quantile) - quantile), 12))
 
 
+def interval_coverage(actual: pd.Series, lower: pd.Series, upper: pd.Series) -> float:
+    """Empirical two-sided coverage for a prediction interval."""
+    actual_array, lower_array, upper_array = _aligned_interval_arrays(actual, lower, upper)
+    return float(np.mean((actual_array >= lower_array) & (actual_array <= upper_array)))
+
+
+def mean_interval_width(lower: pd.Series, upper: pd.Series) -> float:
+    """Mean prediction interval width."""
+    lower_array, upper_array = _aligned_arrays(lower, upper)
+    width = upper_array - lower_array
+    if (width < 0).any():
+        raise ValueError("interval upper bound must be greater than or equal to lower bound")
+    return float(np.mean(width))
+
+
 def point_forecast_metrics(actual: pd.Series, forecast: pd.Series) -> dict[str, float]:
     """Return the standard point forecast metric bundle for baseline comparisons."""
     return {
@@ -121,3 +136,20 @@ def _aligned_arrays(actual: pd.Series, forecast: pd.Series) -> tuple[np.ndarray,
     if np.isnan(actual_array).any() or np.isnan(forecast_array).any():
         raise ValueError("actual and forecast must not contain NaN values")
     return actual_array, forecast_array
+
+
+def _aligned_interval_arrays(
+    actual: pd.Series,
+    lower: pd.Series,
+    upper: pd.Series,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    actual_array = pd.Series(actual).astype(float).to_numpy()
+    lower_array = pd.Series(lower).astype(float).to_numpy()
+    upper_array = pd.Series(upper).astype(float).to_numpy()
+    if actual_array.shape != lower_array.shape or actual_array.shape != upper_array.shape:
+        raise ValueError("actual, lower, and upper interval values must have the same shape")
+    if np.isnan(actual_array).any() or np.isnan(lower_array).any() or np.isnan(upper_array).any():
+        raise ValueError("actual, lower, and upper interval values must not contain NaN values")
+    if (upper_array < lower_array).any():
+        raise ValueError("interval upper bound must be greater than or equal to lower bound")
+    return actual_array, lower_array, upper_array

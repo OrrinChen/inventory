@@ -182,17 +182,20 @@ candidate that minimizes downstream validation inventory cost.
 
 ## Probabilistic Forecast Validation
 
-After residual-calibrated quantile forecasts exist, run:
+After residual-calibrated quantile forecasts and split conformal intervals exist, run:
 
 ```bash
 python3 -m pytest tests/test_probabilistic_forecasts.py -v
 python3 -m src.forecasting.calibration --help
+python3 -m src.forecasting.conformal_intervals --help
 python3 -m ruff check .
 git diff --check
 ```
 
 The residual-calibrated quantile baseline uses historical forecast residuals from a pre-cutoff
-calibration window. Do not describe it as a trained LightGBM quantile model or conformal interval.
+calibration window. Split conformal intervals use absolute residual scores from that same
+pre-cutoff window and expose upper interval bounds as policy-ready quantile columns. Do not
+describe either baseline as a trained LightGBM quantile model.
 
 ## Final Report Validation
 
@@ -215,7 +218,7 @@ an empirical M5 result until local M5 CSVs are configured and the pipeline is re
 After local M5 CSVs are configured, generate the small empirical subset report with:
 
 ```bash
-python3 -m src.reports.report_builder --real-m5 --max-items 20 --output reports/m5_subset_report.md
+python3 -m src.reports.report_builder --real-m5 --max-items 20 --conformal-level 0.50 --conformal-level 0.80 --conformal-level 0.90 --conformal-level 0.95 --output reports/m5_subset_report.md
 ```
 
 The generated report should:
@@ -224,9 +227,12 @@ The generated report should:
 - State the item-store subset size and date range.
 - Keep inventory costs framed as simulation assumptions.
 - Include both `heuristic_point_envelope` and `residual_calibrated_quantile` uncertainty sources.
+- Include `split_conformal_interval` uncertainty rows with interval coverage and width metrics.
 - Include rank-disagreement examples where RMSE rank and inventory-cost rank diverge.
 
 Do not describe `reports/m5_subset_report.md` as a full M5 result. It is a small subset artifact.
+For scaled evidence, rerun the same command with a larger bounded subset such as
+`--max-items 100`; keep the same simulation assumptions and report the subset size explicitly.
 
 ## Common Failure Handling
 

@@ -162,9 +162,12 @@ def test_real_m5_report_builds_empirical_subset_from_local_csvs(tmp_path: Path) 
     assert "M5 does not provide real inventory logs" in report.markdown
     assert "heuristic_point_envelope" in report.markdown
     assert "residual_calibrated_quantile" in report.markdown
+    assert "split_conformal_interval" in report.markdown
     assert "moving_average_3_residual_calibrated" in report.markdown
+    assert "moving_average_3_split_conformal" in report.markdown
     assert "synthetic demo" not in report.markdown
     assert not report.tables["rmse_vs_inventory_cost"].empty
+    assert "interval_coverage_0.80" in report.tables["forecast_metrics"].columns
 
     output_path = tmp_path / "reports" / "m5_subset_report.md"
     written = write_real_m5_report(report_config, output_path)
