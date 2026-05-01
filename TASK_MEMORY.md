@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add real M5 report builder`
-Current phase: MVP complete; Real-M5 Static Report Artifact completed
+Latest commit: `feat: add residual calibrated quantile forecasts`
+Current phase: MVP complete; Residual-Calibrated Quantile Forecasts completed
 Main blocker: none for the MVP; raw M5 CSVs are local ignored inputs
-Next recommended action: add true probabilistic forecasting and calibration, then compare calibrated quantile policies against the current heuristic point-forecast envelopes
+Next recommended action: add conformal intervals or LightGBM quantile baselines, then compare them against the residual-calibrated quantile baseline
 
 ## Current Project State
 
@@ -368,8 +368,44 @@ Known limitations:
 
 - The real-M5 report is a small subset artifact, not a full M5 empirical study.
 - Raw M5 CSVs remain local ignored inputs and are not committed.
-- The report still uses deterministic baselines and heuristic quantile envelopes rather than calibrated probabilistic forecasts.
-- LightGBM, conformal intervals, calibration, and backorders remain deferred.
+- The original static report used deterministic baselines and heuristic quantile envelopes; the next phase adds residual-calibrated quantiles.
+- LightGBM, conformal intervals, and backorders remain deferred.
+
+### Residual-Calibrated Quantile Forecasts
+
+Commit: `feat: add residual calibrated quantile forecasts`
+What changed:
+
+- Added `src/forecasting/calibration.py` with residual-calibrated quantile forecast utilities.
+- Added `quantile_coverage` and `quantile_calibration_error` metrics.
+- Added `build_point_baseline_forecast_set` and `build_calibrated_baseline_forecast_set`.
+- Updated forecast-model evaluation to report pinball loss, quantile coverage, and calibration error.
+- Updated report tables to display coverage and calibration-error columns.
+- Updated the real M5 report path to compare `heuristic_point_envelope` and `residual_calibrated_quantile` uncertainty sources.
+- Regenerated `reports/final_report_demo.md` and `reports/m5_subset_report.md`.
+- Added `tests/test_probabilistic_forecasts.py`.
+- Updated README, ROADMAP, RUNBOOK, VALIDATION, and `configs/forecast_models.yaml`.
+
+Validation:
+
+- 2026-05-01: TDD red run failed as expected because `quantile_calibration_error` did not exist.
+- 2026-05-01: `python3 -m pytest tests/test_probabilistic_forecasts.py -q` passed with 4 tests.
+- 2026-05-01: TDD red run failed as expected because the real M5 report did not include `residual_calibrated_quantile`.
+- 2026-05-01: `python3 -m pytest tests/test_final_report.py tests/test_probabilistic_forecasts.py -q` passed with 8 tests.
+- 2026-05-01: `python3 -m pytest -q` passed with 44 tests.
+- 2026-05-01: `python3 -m src.forecasting.calibration --help` exited 0.
+- 2026-05-01: `python3 -m ruff check .` passed.
+- 2026-05-01: `python3 -m ruff format --check .` passed.
+- 2026-05-01: `python3 -m src.reports.report_builder --demo --output reports/final_report_demo.md` exited 0.
+- 2026-05-01: `python3 -m src.reports.report_builder --real-m5 --max-items 20 --output reports/m5_subset_report.md` exited 0.
+- 2026-05-01: `reports/m5_subset_report.md` now includes `heuristic_point_envelope`, `residual_calibrated_quantile`, quantile coverage, calibration error, and rank-disagreement examples.
+
+Known limitations:
+
+- Residual calibration is nonparametric and uses a short pre-cutoff residual window.
+- The calibrated quantile baseline is not a LightGBM quantile model.
+- Two-sided conformal intervals and interval coverage remain deferred.
+- Backorder simulation remains deferred.
 
 ## Latest Strategic Decision
 

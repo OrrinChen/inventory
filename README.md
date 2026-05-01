@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: MVP complete. The post-MVP real M5 subset smoke has been run locally.
+Current phase: MVP complete. Residual-calibrated quantile forecasts and the real M5 subset report have been run locally.
 
 Completed foundations:
 
@@ -21,7 +21,9 @@ Completed foundations:
 - Rolling train / validation / test splits.
 - Aggregation by item, store, department, and category.
 - Naive, seasonal naive, and moving-average forecast baselines.
+- Residual-calibrated quantile forecasts based on pre-cutoff forecast residuals.
 - Point forecast metrics aligned by `id/date`.
+- Pinball loss, quantile coverage, and quantile calibration error.
 - Lost-sales inventory simulator with lead-time order pipeline.
 - Daily inventory state, cost components, fill rate, and service-level summaries.
 - Multi-policy comparison against the same forecast table.
@@ -38,10 +40,12 @@ Completed foundations:
 - Synthetic final report artifact at `reports/final_report_demo.md`.
 - Real M5 local CSV smoke covering a 20-item / 3-store `FOODS_1` subset through loader, deterministic baselines, inventory policies, and the RMSE-vs-cost main table.
 - Real M5 static report artifact at `reports/m5_subset_report.md`, including rank-disagreement examples where RMSE rank and inventory-cost rank diverge under high-stockout costs.
+- Real M5 report comparison between `heuristic_point_envelope` and `residual_calibrated_quantile` uncertainty sources.
 
-Phase 6 uses a transparent heuristic uncertainty envelope around deterministic point forecasts when
-quantile columns are missing. Those columns make newsvendor, service-level, and CVaR-style policies
-comparable before true quantile calibration exists; they are not calibrated probabilistic forecasts.
+Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
+forecasts when quantile columns are missing. The real M5 report now also includes
+`residual_calibrated_quantile` forecasts, calibrated from pre-cutoff residuals, so the heuristic
+envelope can be compared against an empirical probabilistic baseline.
 
 ## Local Data
 
@@ -86,6 +90,13 @@ Decision-focused learning smoke:
 ```bash
 python3 -m src.evaluation.decision_focused_learning --help
 python3 -m src.evaluation.decision_focused_learning --demo
+```
+
+Probabilistic forecast smoke:
+
+```bash
+python3 -m src.forecasting.calibration --help
+python3 -m pytest tests/test_probabilistic_forecasts.py -v
 ```
 
 Final report smoke:

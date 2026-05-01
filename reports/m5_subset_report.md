@@ -15,17 +15,20 @@ Primary comparison: RMSE rank vs inventory cost rank.
 - Subset filters: categories=['FOODS'], departments=['FOODS_1'], stores=['CA_1', 'CA_2', 'CA_3'], max_items=20.
 - M5 does not provide real inventory logs, true replenishment lead times, or stockout penalties.
 - Inventory costs, lead time, initial inventory, and service-level targets are simulation assumptions, not Walmart operational records.
-- Quantile columns in this report are heuristic_point_envelope policy-support features, not calibrated probabilistic forecasts.
+- Quantile columns include heuristic_point_envelope policy-support features and residual_calibrated_quantile forecasts calibrated on pre-cutoff residuals.
 
 ## Forecasting Baselines
 
-The current report path uses deterministic baselines and labels heuristic uncertainty envelopes separately from calibrated probabilistic forecasts.
+The current report path compares deterministic point baselines, heuristic point-forecast envelopes, and residual-calibrated quantile forecasts.
 
-| model | rmse | rmse_rank | wape | mae | smape | pinball_loss_q_0.50 | pinball_loss_q_0.80 | pinball_loss_q_0.90 | pinball_loss_q_0.95 | forecast_uncertainty_source |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| moving_average_28 | 3.022 | 1.000 | 0.764 | 1.709 | 1.117 | 0.854 | 0.710 | 0.525 | 0.382 | heuristic_point_envelope |
-| naive | 4.039 | 2.000 | 0.987 | 2.208 | 0.905 | 1.104 | 0.955 | 0.752 | 0.601 | heuristic_point_envelope |
-| seasonal_naive_7 | 4.384 | 3.000 | 0.972 | 2.174 | 0.874 | 1.087 | 0.892 | 0.671 | 0.505 | heuristic_point_envelope |
+| model | rmse | rmse_rank | wape | mae | smape | pinball_loss_q_0.50 | pinball_loss_q_0.80 | pinball_loss_q_0.90 | pinball_loss_q_0.95 | coverage_q_0.50 | coverage_q_0.80 | coverage_q_0.90 | coverage_q_0.95 | calibration_error_q_0.50 | calibration_error_q_0.80 | calibration_error_q_0.90 | calibration_error_q_0.95 | forecast_uncertainty_source |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| moving_average_28 | 3.022 | 1.000 | 0.764 | 1.709 | 1.117 | 0.854 | 0.710 | 0.525 | 0.382 | 0.655 | 0.830 | 0.875 | 0.905 | 0.155 | 0.030 | 0.025 | 0.045 | heuristic_point_envelope |
+| moving_average_28_residual_calibrated | 3.022 | 1.000 | 0.764 | 1.709 | 1.117 | 0.829 | 0.752 | 0.593 | 0.434 | 0.598 | 0.821 | 0.917 | 0.959 | 0.098 | 0.021 | 0.017 | 0.009 | residual_calibrated_quantile |
+| naive | 4.039 | 2.000 | 0.987 | 2.208 | 0.905 | 1.104 | 0.955 | 0.752 | 0.601 | 0.734 | 0.751 | 0.856 | 0.862 | 0.234 | 0.049 | 0.044 | 0.088 | heuristic_point_envelope |
+| naive_residual_calibrated | 4.039 | 2.000 | 0.987 | 2.208 | 0.905 | 1.104 | 0.914 | 0.716 | 0.519 | 0.734 | 0.845 | 0.924 | 0.964 | 0.234 | 0.045 | 0.024 | 0.014 | residual_calibrated_quantile |
+| seasonal_naive_7 | 4.384 | 3.000 | 0.972 | 2.174 | 0.874 | 1.087 | 0.892 | 0.671 | 0.505 | 0.721 | 0.741 | 0.848 | 0.854 | 0.221 | 0.059 | 0.052 | 0.096 | heuristic_point_envelope |
+| seasonal_naive_7_residual_calibrated | 4.384 | 3.000 | 0.972 | 2.174 | 0.874 | 1.087 | 0.898 | 0.642 | 0.479 | 0.721 | 0.892 | 0.934 | 0.971 | 0.221 | 0.092 | 0.034 | 0.021 | residual_calibrated_quantile |
 
 ## Inventory Simulator
 
@@ -54,17 +57,17 @@ The main experiment joins forecast metrics to downstream decision metrics so for
 | scenario | policy | model | rmse | rmse_rank | total_cost | inventory_cost_rank | rank_gap | fill_rate | stockout_cost | holding_cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | balanced | cvar_robust | moving_average_28 | 3.022 | 1.000 | 5536.686 | 1.000 | 0.000 | 0.820 | 2026.893 | 3509.794 |
-| balanced | cvar_robust | naive | 4.039 | 2.000 | 7251.374 | 2.000 | 0.000 | 0.739 | 2940.004 | 4311.369 |
-| balanced | cvar_robust | seasonal_naive_7 | 4.384 | 3.000 | 8310.913 | 3.000 | 0.000 | 0.857 | 1616.024 | 6694.889 |
+| balanced | cvar_robust | moving_average_28_residual_calibrated | 3.022 | 1.000 | 6737.214 | 2.000 | 1.000 | 0.834 | 1871.290 | 4865.924 |
+| balanced | cvar_robust | naive | 4.039 | 2.000 | 7251.374 | 3.000 | 1.000 | 0.739 | 2940.004 | 4311.369 |
+| balanced | cvar_robust | naive_residual_calibrated | 4.039 | 2.000 | 7988.000 | 4.000 | 2.000 | 0.801 | 2249.250 | 5738.750 |
+| balanced | cvar_robust | seasonal_naive_7 | 4.384 | 3.000 | 8310.913 | 5.000 | 2.000 | 0.857 | 1616.024 | 6694.889 |
+| balanced | cvar_robust | seasonal_naive_7_residual_calibrated | 4.384 | 3.000 | 9802.000 | 6.000 | 3.000 | 0.897 | 1161.000 | 8641.000 |
 | balanced | newsvendor | moving_average_28 | 3.022 | 1.000 | 5342.143 | 1.000 | 0.000 | 0.785 | 2425.610 | 2916.532 |
-| balanced | newsvendor | naive | 4.039 | 2.000 | 7005.579 | 2.000 | 0.000 | 0.705 | 3321.469 | 3684.110 |
-| balanced | newsvendor | seasonal_naive_7 | 4.384 | 3.000 | 7781.605 | 3.000 | 0.000 | 0.827 | 1947.831 | 5833.774 |
-| balanced | point_safety_stock | moving_average_28 | 3.022 | 1.000 | 5430.183 | 1.000 | 0.000 | 0.804 | 2214.100 | 3216.083 |
-| balanced | point_safety_stock | naive | 4.039 | 2.000 | 7073.007 | 2.000 | 0.000 | 0.727 | 3083.703 | 3989.304 |
-| balanced | point_safety_stock | seasonal_naive_7 | 4.384 | 3.000 | 8022.114 | 3.000 | 0.000 | 0.844 | 1757.526 | 6264.588 |
-| balanced | service_level_90 | moving_average_28 | 3.022 | 1.000 | 5648.683 | 1.000 | 0.000 | 0.833 | 1884.588 | 3764.095 |
-| balanced | service_level_90 | naive | 4.039 | 2.000 | 7408.147 | 2.000 | 0.000 | 0.750 | 2822.479 | 4585.668 |
-| balanced | service_level_90 | seasonal_naive_7 | 4.384 | 3.000 | 8570.941 | 3.000 | 0.000 | 0.866 | 1507.346 | 7063.595 |
+| balanced | newsvendor | moving_average_28_residual_calibrated | 3.022 | 1.000 | 5582.393 | 2.000 | 1.000 | 0.757 | 2735.464 | 2846.929 |
+| balanced | newsvendor | naive_residual_calibrated | 4.039 | 2.000 | 6666.000 | 3.000 | 1.000 | 0.700 | 3384.000 | 3282.000 |
+| balanced | newsvendor | naive | 4.039 | 2.000 | 7005.579 | 4.000 | 2.000 | 0.705 | 3321.469 | 3684.110 |
+| balanced | newsvendor | seasonal_naive_7 | 4.384 | 3.000 | 7781.605 | 5.000 | 2.000 | 0.827 | 1947.831 | 5833.774 |
+| balanced | newsvendor | seasonal_naive_7_residual_calibrated | 4.384 | 3.000 | 8040.000 | 6.000 | 3.000 | 0.853 | 1662.000 | 6378.000 |
 
 ### Rank Disagreement Examples
 
@@ -72,14 +75,18 @@ Rows below show cases where the inventory-cost rank differs from the RMSE rank.
 
 | scenario | policy | model | rmse | rmse_rank | total_cost | inventory_cost_rank | rank_gap | fill_rate | stockout_cost | holding_cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| high_stockout_penalty | cvar_robust | seasonal_naive_7 | 4.384 | 3.000 | 12081.637 | 2.000 | -1.000 | 0.857 | 5386.748 | 6694.889 |
-| high_stockout_penalty | cvar_robust | naive | 4.039 | 2.000 | 14111.383 | 3.000 | 1.000 | 0.739 | 9800.014 | 4311.369 |
-| high_stockout_penalty | newsvendor | seasonal_naive_7 | 4.384 | 3.000 | 12235.513 | 2.000 | -1.000 | 0.891 | 4113.754 | 8121.759 |
-| high_stockout_penalty | newsvendor | naive | 4.039 | 2.000 | 13760.637 | 3.000 | 1.000 | 0.777 | 8394.468 | 5366.169 |
-| high_stockout_penalty | point_safety_stock | seasonal_naive_7 | 4.384 | 3.000 | 12123.007 | 2.000 | -1.000 | 0.844 | 5858.419 | 6264.588 |
-| high_stockout_penalty | point_safety_stock | naive | 4.039 | 2.000 | 14268.314 | 3.000 | 1.000 | 0.727 | 10279.010 | 3989.304 |
-| high_stockout_penalty | service_level_90 | seasonal_naive_7 | 4.384 | 3.000 | 12088.082 | 2.000 | -1.000 | 0.866 | 5024.486 | 7063.595 |
-| high_stockout_penalty | service_level_90 | naive | 4.039 | 2.000 | 13993.930 | 3.000 | 1.000 | 0.750 | 9408.262 | 4585.668 |
+| balanced | cvar_robust | moving_average_28_residual_calibrated | 3.022 | 1.000 | 6737.214 | 2.000 | 1.000 | 0.834 | 1871.290 | 4865.924 |
+| balanced | cvar_robust | naive | 4.039 | 2.000 | 7251.374 | 3.000 | 1.000 | 0.739 | 2940.004 | 4311.369 |
+| balanced | cvar_robust | naive_residual_calibrated | 4.039 | 2.000 | 7988.000 | 4.000 | 2.000 | 0.801 | 2249.250 | 5738.750 |
+| balanced | cvar_robust | seasonal_naive_7 | 4.384 | 3.000 | 8310.913 | 5.000 | 2.000 | 0.857 | 1616.024 | 6694.889 |
+| balanced | cvar_robust | seasonal_naive_7_residual_calibrated | 4.384 | 3.000 | 9802.000 | 6.000 | 3.000 | 0.897 | 1161.000 | 8641.000 |
+| balanced | newsvendor | moving_average_28_residual_calibrated | 3.022 | 1.000 | 5582.393 | 2.000 | 1.000 | 0.757 | 2735.464 | 2846.929 |
+| balanced | newsvendor | naive_residual_calibrated | 4.039 | 2.000 | 6666.000 | 3.000 | 1.000 | 0.700 | 3384.000 | 3282.000 |
+| balanced | newsvendor | naive | 4.039 | 2.000 | 7005.579 | 4.000 | 2.000 | 0.705 | 3321.469 | 3684.110 |
+| balanced | newsvendor | seasonal_naive_7 | 4.384 | 3.000 | 7781.605 | 5.000 | 2.000 | 0.827 | 1947.831 | 5833.774 |
+| balanced | newsvendor | seasonal_naive_7_residual_calibrated | 4.384 | 3.000 | 8040.000 | 6.000 | 3.000 | 0.853 | 1662.000 | 6378.000 |
+| balanced | point_safety_stock | moving_average_28_residual_calibrated | 3.022 | 1.000 | 5570.250 | 2.000 | 1.000 | 0.639 | 4071.536 | 1498.714 |
+| balanced | point_safety_stock | naive_residual_calibrated | 4.039 | 2.000 | 6798.000 | 3.000 | 1.000 | 0.583 | 4698.000 | 2100.000 |
 
 ## Stress Tests
 
@@ -88,17 +95,17 @@ Stress-test tables support lead-time, cost-ratio, and demand-shock analysis. The
 | scenario | policy | model | holding_cost | stockout_cost | total_cost | fill_rate | service_level | policy_stability |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | balanced | cvar_robust | moving_average_28 | 3509.794 | 2026.893 | 5536.686 | 0.820 | 0.846 | 2364.708 |
+| balanced | cvar_robust | moving_average_28_residual_calibrated | 4865.924 | 1871.290 | 6737.214 | 0.834 | 0.903 | 2183.172 |
 | balanced | cvar_robust | naive | 4311.369 | 2940.004 | 7251.374 | 0.739 | 0.843 | 3430.005 |
+| balanced | cvar_robust | naive_residual_calibrated | 5738.750 | 2249.250 | 7988.000 | 0.801 | 0.886 | 2624.125 |
 | balanced | cvar_robust | seasonal_naive_7 | 6694.889 | 1616.024 | 8310.913 | 0.857 | 0.883 | 1885.362 |
+| balanced | cvar_robust | seasonal_naive_7_residual_calibrated | 8641.000 | 1161.000 | 9802.000 | 0.897 | 0.940 | 1354.500 |
 | balanced | newsvendor | moving_average_28 | 2916.532 | 2425.610 | 5342.143 | 0.785 | 0.821 | 2158.497 |
+| balanced | newsvendor | moving_average_28_residual_calibrated | 2846.929 | 2735.464 | 5582.393 | 0.757 | 0.812 | 3534.929 |
+| balanced | newsvendor | naive_residual_calibrated | 3282.000 | 3384.000 | 6666.000 | 0.700 | 0.835 | 4093.000 |
 | balanced | newsvendor | naive | 3684.110 | 3321.469 | 7005.579 | 0.705 | 0.741 | 3377.529 |
 | balanced | newsvendor | seasonal_naive_7 | 5833.774 | 1947.831 | 7781.605 | 0.827 | 0.833 | 2226.954 |
-| balanced | point_safety_stock | moving_average_28 | 3216.083 | 2214.100 | 5430.183 | 0.804 | 0.833 | 2583.117 |
-| balanced | point_safety_stock | naive | 3989.304 | 3083.703 | 7073.007 | 0.727 | 0.841 | 3597.653 |
-| balanced | point_safety_stock | seasonal_naive_7 | 6264.588 | 1757.526 | 8022.114 | 0.844 | 0.882 | 2050.447 |
-| balanced | service_level_90 | moving_average_28 | 3764.095 | 1884.588 | 5648.683 | 0.833 | 0.864 | 2198.686 |
-| balanced | service_level_90 | naive | 4585.668 | 2822.479 | 7408.147 | 0.750 | 0.846 | 3292.892 |
-| balanced | service_level_90 | seasonal_naive_7 | 7063.595 | 1507.346 | 8570.941 | 0.866 | 0.891 | 1758.570 |
+| balanced | newsvendor | seasonal_naive_7_residual_calibrated | 6378.000 | 1662.000 | 8040.000 | 0.853 | 0.909 | 4058.500 |
 
 ## Decision-Focused Tuning
 
@@ -126,9 +133,9 @@ Decision-focused selection compares the model selected by forecast error against
 
 - This is a small local M5 subset report, not a full-scale M5 empirical study.
 - Raw M5 CSV files are local ignored inputs and are not committed to the repository.
-- The current forecast set is deterministic: naive, seasonal naive, and moving average.
-- The quantile columns are heuristic envelopes around point forecasts, not calibrated.
-- Backorder simulation, LightGBM, conformal intervals, and true calibration remain deferred.
+- Residual calibration is nonparametric and depends on a short pre-cutoff window.
+- The current point forecast set is deterministic: naive, seasonal naive, and moving average.
+- Backorder simulation, LightGBM, and conformal intervals remain deferred.
 
 ## Reproducibility Guide
 
@@ -138,5 +145,5 @@ Run the validation and report smoke checks from the `inventory/` project root.
 python3 -m pytest
 python3 -m ruff check .
 python3 -m ruff format --check .
-python3 -m src.reports.report_builder --real-m5 --config configs/data_subset.yaml --cost-scenarios configs/cost_scenarios.yaml --max-items 20 --horizon-days 28 --lead-time-days 1 --category FOODS --department FOODS_1 --store CA_1 --store CA_2 --store CA_3 --scenario balanced --scenario high_stockout_penalty --output reports/m5_subset_report.md
+python3 -m src.reports.report_builder --real-m5 --config configs/data_subset.yaml --cost-scenarios configs/cost_scenarios.yaml --max-items 20 --horizon-days 28 --calibration-window-days 28 --lead-time-days 1 --category FOODS --department FOODS_1 --store CA_1 --store CA_2 --store CA_3 --scenario balanced --scenario high_stockout_penalty --output reports/m5_subset_report.md
 ```

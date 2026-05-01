@@ -167,6 +167,23 @@ policy parameter tuning selects the lowest validation total cost
 the synthetic demo runs without local M5 files
 ```
 
+## Probabilistic Forecast Smoke Checks
+
+Run these once residual-calibrated quantile forecasts exist:
+
+```bash
+python3 -m pytest tests/test_probabilistic_forecasts.py -v
+python3 -m src.forecasting.calibration --help
+```
+
+Expected result:
+
+```text
+residual-calibrated quantile forecasts use only pre-cutoff calibration residuals
+forecast metrics include pinball loss, quantile coverage, and calibration error
+calibrated forecast rows are labelled residual_calibrated_quantile
+```
+
 ## Report Validation
 
 Before claiming a phase report is complete:

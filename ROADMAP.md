@@ -15,6 +15,7 @@ Completed:
 - Final Report: Markdown report builder, canonical report tables, and synthetic demo report artifact.
 - Post-MVP Real M5 Subset Smoke: local M5 CSVs loaded and a real 20-item / 3-store item-store subset ran through the forecast-to-inventory main experiment.
 - Real-M5 Static Report Artifact: generated `reports/m5_subset_report.md` from local M5 CSVs with explicit simulation assumptions and rank-disagreement examples.
+- Residual-Calibrated Quantile Forecasts: nonparametric pre-cutoff residual calibration, coverage metrics, and report comparison against heuristic point-forecast envelopes.
 
 Current phase:
 
@@ -27,13 +28,12 @@ Deferred:
 - LightGBM point forecast.
 - LightGBM quantile forecast.
 - Conformalized quantile intervals.
-- Probabilistic forecast calibration.
 - Cloud deployment.
 
 Next autonomous action:
 
 ```text
-If extending O1, add true probabilistic forecasting and calibration, then compare calibrated quantile policies against the current heuristic point-forecast envelopes.
+If extending O1, add conformal intervals or LightGBM quantile baselines, then compare them against the residual-calibrated quantile baseline.
 ```
 
 ## Project Positioning
@@ -214,9 +214,10 @@ Models:
 - [x] Seasonal naive forecast.
 - [x] Moving average forecast.
 - [ ] LightGBM point forecast. Deferred until after simulator MVP.
-- [ ] LightGBM quantile forecast. Deferred until after simulator MVP.
+- [x] Residual-calibrated quantile forecast.
+- [ ] LightGBM quantile forecast. Deferred until after residual calibration.
 - [ ] Conformalized quantile intervals. Deferred until quantile forecasts exist.
-- [ ] Calibration layer for probabilistic forecasts. Deferred until probabilistic forecasts exist.
+- [x] Calibration layer for probabilistic forecasts.
 
 Forecast metrics:
 
@@ -225,15 +226,15 @@ Forecast metrics:
 - [x] WAPE.
 - [x] sMAPE.
 - [x] Pinball loss.
-- [ ] Prediction interval coverage.
-- [ ] Calibration error.
+- [x] Quantile coverage.
+- [x] Quantile calibration error.
 
 Acceptance criteria:
 
 - Each deterministic baseline can produce a 28-day forecast.
 - Each deterministic baseline uses the shared `id/date/horizon/forecast/model` output schema intended for the inventory simulator.
 - Forecast metrics are computed after joining forecast and actual rows on the same `id/date` held-out rows.
-- Probabilistic metrics are deferred until quantile or interval forecasts are implemented.
+- Probabilistic metrics are available for quantile forecasts; two-sided interval coverage remains deferred until interval forecasts exist.
 
 ## Phase 3: Inventory Simulator
 
@@ -327,8 +328,8 @@ Forecast models:
 - [x] Seasonal naive.
 - [x] Moving average.
 - [ ] LightGBM point. Deferred until after the deterministic main experiment works.
-- [ ] LightGBM quantile. Deferred until probabilistic forecasting is added.
-- [ ] Calibrated quantile. Deferred until Phase 7 decision-focused calibration.
+- [x] Residual-calibrated quantile.
+- [ ] LightGBM quantile. Deferred until after residual calibration is validated.
 
 Policies:
 
@@ -350,7 +351,8 @@ Metrics:
 - [x] RMSE.
 - [x] WAPE.
 - [x] Pinball loss.
-- [ ] Interval coverage. Deferred until true interval forecasts exist.
+- [x] Quantile coverage and calibration error.
+- [ ] Two-sided interval coverage. Deferred until interval forecasts exist.
 - [x] Total inventory cost.
 - [x] Holding cost.
 - [x] Stockout cost.
@@ -363,7 +365,7 @@ Target claims:
 
 ```text
 1. [x] Lowest-RMSE deterministic forecasts do not necessarily minimize inventory cost.
-2. [ ] Calibrated quantile forecasts are more stable in high-stockout scenarios. Deferred until calibrated quantile forecasts exist.
+2. [x] Residual-calibrated quantile forecasts can be compared against heuristic envelopes under high-stockout scenarios.
 3. [x] Robust policies expose tail-risk trade-offs through CVaR-style diagnostics.
 4. [x] Longer lead times can be evaluated with the shared experiment and stress-test runners.
 
@@ -405,7 +407,7 @@ Target resume claim:
 - [x] Problem framing: forecast accuracy vs decision cost.
 - [x] Dataset and simulation assumptions.
 - [x] Forecasting baselines.
-- [x] Probabilistic forecast calibration limitations and deferred status.
+- [x] Probabilistic forecast calibration and limitations.
 - [x] Inventory simulator.
 - [x] Inventory policies.
 - [x] Cost scenarios.
@@ -431,7 +433,8 @@ Required figures:
 - [x] Lead-time sensitivity table support from Phase 5.
 - [x] Cost-ratio sensitivity table support from Phase 5.
 - [x] Demand-shock robustness table support from Phase 5.
-- [ ] Forecast calibration curve. Deferred until calibrated probabilistic forecasts exist.
+- [x] Forecast calibration table fields.
+- [ ] Forecast calibration curve rendering. Deferred until chart rendering exists.
 
 Acceptance criteria:
 

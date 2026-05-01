@@ -20,6 +20,7 @@ from src.evaluation.decision_focused_learning import (
 )
 from src.evaluation.main_experiment import (
     build_baseline_forecast_set,
+    build_calibrated_baseline_forecast_set,
     run_main_experiment,
 )
 from src.evaluation.stress_tests import load_cost_scenarios
@@ -59,6 +60,7 @@ class RealM5ReportConfig:
     initial_inventory: float = 0.0
     moving_average_window: int = 28
     seasonal_period: int = 7
+    calibration_window_days: int = 28
 
 
 def build_markdown_report(
@@ -140,13 +142,22 @@ def build_real_m5_report(config: RealM5ReportConfig | None = None) -> ReportArti
     cutoff = last_date - pd.Timedelta(days=config.horizon_days)
     evaluation_demand = demand[(demand["date"] > cutoff) & (demand["date"] <= last_date)].copy()
 
-    forecasts = build_baseline_forecast_set(
+    heuristic_forecasts = build_baseline_forecast_set(
         demand=demand,
         cutoff_date=cutoff,
         horizon=config.horizon_days,
         seasonal_period=config.seasonal_period,
         moving_average_window=config.moving_average_window,
     )
+    calibrated_forecasts = build_calibrated_baseline_forecast_set(
+        demand=demand,
+        cutoff_date=cutoff,
+        horizon=config.horizon_days,
+        calibration_window_days=config.calibration_window_days,
+        seasonal_period=config.seasonal_period,
+        moving_average_window=config.moving_average_window,
+    )
+    forecasts = pd.concat([heuristic_forecasts, calibrated_forecasts], ignore_index=True)
     result = run_main_experiment(
         demand=evaluation_demand,
         forecasts=forecasts,
@@ -213,8 +224,8 @@ def _forecasting_section(forecast_metrics: pd.DataFrame) -> str:
         [
             "## Forecasting Baselines",
             "",
-            "The current report path uses deterministic baselines and labels heuristic "
-            "uncertainty envelopes separately from calibrated probabilistic forecasts.",
+            "The current report path compares deterministic point baselines, heuristic "
+            "point-forecast envelopes, and residual-calibrated quantile forecasts.",
             "",
             _markdown_table(forecast_metrics.head(8)),
         ]
@@ -406,8 +417,8 @@ def _real_m5_assumptions(
             "simulation assumptions, not Walmart operational records."
         ),
         (
-            "Quantile columns in this report are heuristic_point_envelope policy-support "
-            "features, not calibrated probabilistic forecasts."
+            "Quantile columns include heuristic_point_envelope policy-support features and "
+            "residual_calibrated_quantile forecasts calibrated on pre-cutoff residuals."
         ),
     ]
 
@@ -416,10 +427,10 @@ def _real_m5_limitations() -> list[str]:
     return [
         "This is a small local M5 subset report, not a full-scale M5 empirical study.",
         "Raw M5 CSV files are local ignored inputs and are not committed to the repository.",
-        "The current forecast set is deterministic: naive, seasonal naive, and moving average.",
-        "The quantile columns are heuristic envelopes around point forecasts, not calibrated.",
-        "Backorder simulation, LightGBM, conformal intervals, and true calibration remain "
-        "deferred.",
+        "Residual calibration is nonparametric and depends on a short pre-cutoff window.",
+        "The current point forecast set is deterministic: naive, seasonal naive, and "
+        "moving average.",
+        "Backorder simulation, LightGBM, and conformal intervals remain deferred.",
     ]
 
 
@@ -437,6 +448,7 @@ def _real_m5_repro_commands(config: RealM5ReportConfig) -> list[str]:
             f"--config {config.data_config_path} "
             f"--cost-scenarios {config.cost_scenario_path} "
             f"--max-items {config.max_items} --horizon-days {config.horizon_days} "
+            f"--calibration-window-days {config.calibration_window_days} "
             f"--lead-time-days {config.lead_time_days} "
             f"{categories} {departments} {stores} {scenarios} "
             "--output reports/m5_subset_report.md"
@@ -466,6 +478,8 @@ def _validate_real_m5_report_config(config: RealM5ReportConfig) -> None:
         raise ValueError("moving_average_window must be positive")
     if config.seasonal_period <= 0:
         raise ValueError("seasonal_period must be positive")
+    if config.calibration_window_days <= 0:
+        raise ValueError("calibration_window_days must be positive")
     if not config.scenario_names:
         raise ValueError("scenario_names must not be empty")
 
@@ -551,6 +565,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--scenario", action="append", dest="scenarios", default=None)
     parser.add_argument("--max-items", type=int, default=20)
     parser.add_argument("--horizon-days", type=int, default=28)
+    parser.add_argument("--calibration-window-days", type=int, default=28)
     parser.add_argument("--lead-time-days", type=int, default=1)
     parser.add_argument("--initial-inventory", type=float, default=0.0)
     parser.add_argument(
@@ -580,6 +595,7 @@ def main() -> None:
             stores=tuple(args.stores or ("CA_1", "CA_2", "CA_3")),
             max_items=args.max_items,
             horizon_days=args.horizon_days,
+            calibration_window_days=args.calibration_window_days,
             scenario_names=tuple(args.scenarios or ("balanced", "high_stockout_penalty")),
             lead_time_days=args.lead_time_days,
             initial_inventory=args.initial_inventory,

@@ -13,12 +13,21 @@ baseline_models:
     window_days: 28
     horizon_days: 28
 
+probabilistic_models:
+  residual_calibrated_quantile:
+    enabled: true
+    calibration_window_days: 28
+    quantiles:
+      - 0.50
+      - 0.80
+      - 0.90
+      - 0.95
+    uncertainty_source: residual_calibrated_quantile
+
 deferred_models:
   lightgbm_point:
     reason: add after deterministic baselines and inventory simulator are stable
   lightgbm_quantile:
-    reason: add with probabilistic forecast calibration
+    reason: add after nonparametric residual calibration is validated
   conformal_intervals:
-    reason: add after validation forecast residuals are available
-  calibration:
-    reason: add after quantile or interval forecasts exist
+    reason: add after residual-calibrated quantile baselines are stable

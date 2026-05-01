@@ -8,8 +8,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.evaluation.forecast_metrics import evaluate_point_forecast, pinball_loss
+from src.evaluation.forecast_metrics import (
+    evaluate_point_forecast,
+    pinball_loss,
+    quantile_calibration_error,
+    quantile_coverage,
+)
 from src.evaluation.stress_tests import load_cost_scenarios
+from src.forecasting.calibration import calibrate_quantile_forecasts
 from src.forecasting.moving_average import moving_average_forecast
 from src.forecasting.naive import naive_forecast
 from src.forecasting.seasonal_naive import seasonal_naive_forecast
@@ -151,6 +157,31 @@ def build_baseline_forecast_set(
     value_column: str = "demand",
 ) -> pd.DataFrame:
     """Create policy-ready deterministic baseline forecasts for the main experiment."""
+    return add_heuristic_uncertainty_columns(
+        build_point_baseline_forecast_set(
+            demand=demand,
+            cutoff_date=cutoff_date,
+            horizon=horizon,
+            seasonal_period=seasonal_period,
+            moving_average_window=moving_average_window,
+            group_column=group_column,
+            date_column=date_column,
+            value_column=value_column,
+        )
+    )
+
+
+def build_point_baseline_forecast_set(
+    demand: pd.DataFrame,
+    cutoff_date: str | pd.Timestamp,
+    horizon: int,
+    seasonal_period: int = 7,
+    moving_average_window: int = 28,
+    group_column: str = "id",
+    date_column: str = "date",
+    value_column: str = "demand",
+) -> pd.DataFrame:
+    """Create deterministic point baseline forecasts without uncertainty columns."""
     forecasts = [
         naive_forecast(demand, cutoff_date, horizon, group_column, date_column, value_column),
         seasonal_naive_forecast(
@@ -172,7 +203,56 @@ def build_baseline_forecast_set(
             value_column,
         ),
     ]
-    return add_heuristic_uncertainty_columns(pd.concat(forecasts, ignore_index=True))
+    return pd.concat(forecasts, ignore_index=True)
+
+
+def build_calibrated_baseline_forecast_set(
+    demand: pd.DataFrame,
+    cutoff_date: str | pd.Timestamp,
+    horizon: int,
+    calibration_window_days: int = 28,
+    quantiles: Iterable[float] = tuple(QUANTILE_Z_SCORES),
+    seasonal_period: int = 7,
+    moving_average_window: int = 28,
+    group_column: str = "id",
+    date_column: str = "date",
+    value_column: str = "demand",
+) -> pd.DataFrame:
+    """Create residual-calibrated quantile versions of deterministic baseline forecasts."""
+    if calibration_window_days <= 0:
+        raise ValueError("calibration_window_days must be positive")
+
+    cutoff = pd.Timestamp(cutoff_date)
+    calibration_cutoff = cutoff - pd.Timedelta(days=calibration_window_days)
+    calibration_forecasts = build_point_baseline_forecast_set(
+        demand=demand,
+        cutoff_date=calibration_cutoff,
+        horizon=calibration_window_days,
+        seasonal_period=seasonal_period,
+        moving_average_window=moving_average_window,
+        group_column=group_column,
+        date_column=date_column,
+        value_column=value_column,
+    )
+    target_forecasts = build_point_baseline_forecast_set(
+        demand=demand,
+        cutoff_date=cutoff,
+        horizon=horizon,
+        seasonal_period=seasonal_period,
+        moving_average_window=moving_average_window,
+        group_column=group_column,
+        date_column=date_column,
+        value_column=value_column,
+    )
+    return calibrate_quantile_forecasts(
+        forecasts=target_forecasts,
+        calibration_actuals=demand,
+        calibration_forecasts=calibration_forecasts,
+        quantiles=quantiles,
+        group_column=group_column,
+        date_column=date_column,
+        actual_column=value_column,
+    )
 
 
 def add_heuristic_uncertainty_columns(
@@ -249,6 +329,15 @@ def evaluate_forecast_models(
             column = _quantile_column_name(quantile)
             if column in joined.columns:
                 record[f"pinball_loss_q_{quantile:.2f}"] = pinball_loss(
+                    joined[demand_column],
+                    joined[column],
+                    quantile=quantile,
+                )
+                record[f"coverage_q_{quantile:.2f}"] = quantile_coverage(
+                    joined[demand_column],
+                    joined[column],
+                )
+                record[f"calibration_error_q_{quantile:.2f}"] = quantile_calibration_error(
                     joined[demand_column],
                     joined[column],
                     quantile=quantile,

@@ -180,6 +180,20 @@ git diff --check
 Use the selection report to compare the lowest-RMSE forecast against the forecast or parameter
 candidate that minimizes downstream validation inventory cost.
 
+## Probabilistic Forecast Validation
+
+After residual-calibrated quantile forecasts exist, run:
+
+```bash
+python3 -m pytest tests/test_probabilistic_forecasts.py -v
+python3 -m src.forecasting.calibration --help
+python3 -m ruff check .
+git diff --check
+```
+
+The residual-calibrated quantile baseline uses historical forecast residuals from a pre-cutoff
+calibration window. Do not describe it as a trained LightGBM quantile model or conformal interval.
+
 ## Final Report Validation
 
 After report builders exist, run:
@@ -209,6 +223,7 @@ The generated report should:
 - State that it uses local M5 CSVs.
 - State the item-store subset size and date range.
 - Keep inventory costs framed as simulation assumptions.
+- Include both `heuristic_point_envelope` and `residual_calibrated_quantile` uncertainty sources.
 - Include rank-disagreement examples where RMSE rank and inventory-cost rank diverge.
 
 Do not describe `reports/m5_subset_report.md` as a full M5 result. It is a small subset artifact.

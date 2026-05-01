@@ -35,6 +35,14 @@ def _forecast_metrics_table(metrics: pd.DataFrame) -> pd.DataFrame:
         "pinball_loss_q_0.80",
         "pinball_loss_q_0.90",
         "pinball_loss_q_0.95",
+        "coverage_q_0.50",
+        "coverage_q_0.80",
+        "coverage_q_0.90",
+        "coverage_q_0.95",
+        "calibration_error_q_0.50",
+        "calibration_error_q_0.80",
+        "calibration_error_q_0.90",
+        "calibration_error_q_0.95",
         "forecast_uncertainty_source",
     ]
     return (

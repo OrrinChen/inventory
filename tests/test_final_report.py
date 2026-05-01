@@ -85,6 +85,10 @@ def test_report_tables_include_required_outputs_and_metrics() -> None:
         "fill_rate",
         "service_level",
     }
+    assert set(tables["forecast_metrics"].columns) >= {
+        "coverage_q_0.80",
+        "calibration_error_q_0.80",
+    }
 
 
 def test_markdown_report_contains_required_sections_and_reproducibility() -> None:
@@ -143,6 +147,8 @@ def test_real_m5_report_builds_empirical_subset_from_local_csvs(tmp_path: Path) 
         stores=("CA_1",),
         max_items=2,
         horizon_days=4,
+        calibration_window_days=4,
+        moving_average_window=3,
         scenario_names=("balanced", "high_stockout_penalty"),
         lead_time_days=1,
         initial_inventory=0.0,
@@ -155,6 +161,8 @@ def test_real_m5_report_builds_empirical_subset_from_local_csvs(tmp_path: Path) 
     assert "2 item-store series" in report.markdown
     assert "M5 does not provide real inventory logs" in report.markdown
     assert "heuristic_point_envelope" in report.markdown
+    assert "residual_calibrated_quantile" in report.markdown
+    assert "moving_average_3_residual_calibrated" in report.markdown
     assert "synthetic demo" not in report.markdown
     assert not report.tables["rmse_vs_inventory_cost"].empty
 

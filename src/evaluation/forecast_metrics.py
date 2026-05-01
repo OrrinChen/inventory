@@ -48,6 +48,23 @@ def pinball_loss(actual: pd.Series, forecast: pd.Series, quantile: float) -> flo
     return float(np.mean(np.maximum(quantile * error, (quantile - 1) * error)))
 
 
+def quantile_coverage(actual: pd.Series, forecast_quantile: pd.Series) -> float:
+    """Empirical one-sided coverage for a forecast quantile."""
+    actual_array, forecast_array = _aligned_arrays(actual, forecast_quantile)
+    return float(np.mean(actual_array <= forecast_array))
+
+
+def quantile_calibration_error(
+    actual: pd.Series,
+    forecast_quantile: pd.Series,
+    quantile: float,
+) -> float:
+    """Absolute gap between empirical coverage and target quantile level."""
+    if quantile <= 0 or quantile >= 1:
+        raise ValueError("quantile must be between 0 and 1")
+    return float(round(abs(quantile_coverage(actual, forecast_quantile) - quantile), 12))
+
+
 def point_forecast_metrics(actual: pd.Series, forecast: pd.Series) -> dict[str, float]:
     """Return the standard point forecast metric bundle for baseline comparisons."""
     return {

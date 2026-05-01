@@ -17,13 +17,13 @@ Primary comparison: RMSE rank vs inventory cost rank.
 
 ## Forecasting Baselines
 
-The current report path uses deterministic baselines and labels heuristic uncertainty envelopes separately from calibrated probabilistic forecasts.
+The current report path compares deterministic point baselines, heuristic point-forecast envelopes, and residual-calibrated quantile forecasts.
 
-| model | rmse | rmse_rank | wape | mae | smape | pinball_loss_q_0.50 | pinball_loss_q_0.80 | pinball_loss_q_0.90 | pinball_loss_q_0.95 | forecast_uncertainty_source |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| moving_average_3 | 3.270 | 1.000 | 0.152 | 2.917 | 0.161 | 1.458 | 0.480 | 0.226 | 0.187 | heuristic_point_envelope |
-| naive | 4.500 | 2.000 | 0.221 | 4.250 | 0.245 | 2.125 | 1.107 | 0.340 | 0.106 | heuristic_point_envelope |
-| seasonal_naive_7 | 7.036 | 3.000 | 0.338 | 6.500 | 0.416 | 3.250 | 2.844 | 2.198 | 1.751 | heuristic_point_envelope |
+| model | rmse | rmse_rank | wape | mae | smape | pinball_loss_q_0.50 | pinball_loss_q_0.80 | pinball_loss_q_0.90 | pinball_loss_q_0.95 | coverage_q_0.50 | coverage_q_0.80 | coverage_q_0.90 | coverage_q_0.95 | calibration_error_q_0.50 | calibration_error_q_0.80 | calibration_error_q_0.90 | calibration_error_q_0.95 | forecast_uncertainty_source |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| moving_average_3 | 3.270 | 1.000 | 0.152 | 2.917 | 0.161 | 1.458 | 0.480 | 0.226 | 0.187 | 0.000 | 0.500 | 1.000 | 1.000 | 0.500 | 0.300 | 0.100 | 0.050 | heuristic_point_envelope |
+| naive | 4.500 | 2.000 | 0.221 | 4.250 | 0.245 | 2.125 | 1.107 | 0.340 | 0.106 | 0.000 | 0.250 | 0.500 | 1.000 | 0.500 | 0.550 | 0.400 | 0.050 | heuristic_point_envelope |
+| seasonal_naive_7 | 7.036 | 3.000 | 0.338 | 6.500 | 0.416 | 3.250 | 2.844 | 2.198 | 1.751 | 0.000 | 0.250 | 0.250 | 0.500 | 0.500 | 0.550 | 0.650 | 0.450 | heuristic_point_envelope |
 
 ## Inventory Simulator
 
@@ -64,9 +64,20 @@ The main experiment joins forecast metrics to downstream decision metrics so for
 | balanced | service_level_90 | moving_average_3 | 3.270 | 1.000 | 7.538 | 2.000 | 1.000 | 1.000 | 0.000 | 7.538 |
 | balanced | service_level_90 | seasonal_naive_7 | 7.036 | 3.000 | 30.399 | 3.000 | 0.000 | 0.876 | 28.604 | 1.795 |
 
+### Rank Disagreement Examples
+
+Rows below show cases where the inventory-cost rank differs from the RMSE rank.
+
+| scenario | policy | model | rmse | rmse_rank | total_cost | inventory_cost_rank | rank_gap | fill_rate | stockout_cost | holding_cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| balanced | service_level_90 | naive | 4.500 | 2.000 | 7.037 | 1.000 | -1.000 | 0.987 | 3.110 | 3.927 |
+| balanced | service_level_90 | moving_average_3 | 3.270 | 1.000 | 7.538 | 2.000 | 1.000 | 1.000 | 0.000 | 7.538 |
+| high_stockout_penalty | newsvendor | naive | 4.500 | 2.000 | 7.111 | 1.000 | -1.000 | 1.000 | 0.000 | 7.111 |
+| high_stockout_penalty | newsvendor | moving_average_3 | 3.270 | 1.000 | 11.943 | 2.000 | 1.000 | 1.000 | 0.000 | 11.943 |
+
 ## Stress Tests
 
-Stress-test tables support lead-time, cost-ratio, and demand-shock analysis. The synthetic demo report shows the cost frontier fields used for these plots.
+Stress-test tables support lead-time, cost-ratio, and demand-shock analysis. The table below shows the cost frontier fields used for these plots.
 
 | scenario | policy | model | holding_cost | stockout_cost | total_cost | fill_rate | service_level | policy_stability |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -103,7 +114,7 @@ Decision-focused selection compares the model selected by forecast error against
 - Lower RMSE can still understock when stockout penalties dominate.
 - Heuristic quantile envelopes are useful for policy plumbing but are not calibrated.
 - Simulated costs must not be described as real Walmart or M5 inventory outcomes.
-- Full-data conclusions remain blocked until local M5 CSVs are configured and run.
+- Full-data conclusions remain blocked until the subset is scaled and validated.
 
 ## Known Limitations
 
