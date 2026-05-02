@@ -285,6 +285,28 @@ the report without `--structural-smoke-estimator`. The structural smoke flag is 
 repo plumbing when native LightGBM cannot load locally; keep reports honest about which path was
 used.
 
+## Phase 10 Decision Regret
+
+Validate the decision-regret utilities with:
+
+```bash
+python3 -m pytest tests/test_decision_regret.py -v
+python3 -m src.evaluation.decision_regret --help
+```
+
+Generate the committed synthetic no-data report and source table with:
+
+```bash
+python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+```
+
+Interpretation rules:
+
+- Selection rows use validation-period metrics only.
+- Reported costs for selected rows come from the held-out test table.
+- `oracle_best_cost` is a retrospective test oracle upper bound, not a deployable selector.
+- `regret_reduction_vs_rmse_selection` compares decision-cost selection directly against RMSE-only selection.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

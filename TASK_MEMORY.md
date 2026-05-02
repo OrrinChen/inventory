@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add M5 scale stability evidence`
-Current phase: MVP complete; Phase 9 LightGBM baseline code and structural decision-report artifact completed
+Latest commit: `feat: add decision regret selection`
+Current phase: MVP complete; Phase 10 decision-regret and policy-selection evidence completed
 Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
-Next recommended action: proceed to Phase 10 decision regret and policy selection; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
+Next recommended action: proceed to Phase 11 constrained replenishment optimization; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, a final report builder, Phase 8 scale-stability evidence tooling, and a Phase 9 LightGBM decision report path.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, and a Phase 10 decision-regret report path.
 
 ## Completed Phases
 
@@ -513,7 +513,35 @@ Known limitations:
 - The committed Phase 9 report is a structural smoke report, not a native LightGBM empirical run.
 - Native LightGBM execution requires both the optional Python package and the OpenMP runtime `libomp` on this machine.
 - LightGBM hyperparameters are conservative defaults and are not tuned for the M5 leaderboard.
-- Phase 10 decision-regret selection remains future work.
+- Native validation/test M5 decision-regret evidence remains future work; the Phase 10 mechanics are implemented with a synthetic artifact.
+
+### Phase 10: Decision Regret and Policy Selection
+
+Commit: `feat: add decision regret selection`
+What changed:
+
+- Added `src/evaluation/decision_regret.py`.
+- Added validation-to-test selection regret utilities for RMSE, pinball loss, calibration error, and downstream decision-cost selection.
+- Added retrospective test-oracle labelling so oracle comparisons are not presented as deployable selectors.
+- Added `oracle_best_cost`, `selected_by_rmse_cost`, `selected_by_pinball_cost`, `selected_by_calibration_cost`, `selected_by_decision_cost`, `regret_vs_oracle`, `rmse_regret_vs_oracle`, `regret_reduction_vs_rmse_selection`, and `policy_selection_stability`.
+- Added `reports/decision_regret_report.md`.
+- Added source table `reports/tables/selection_regret.csv`.
+- Added `tests/test_decision_regret.py`.
+- Updated README, ROADMAP, RUNBOOK, VALIDATION, and TASK_MEMORY for Phase 10.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because `src.evaluation.decision_regret` did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_decision_regret.py -q` passed with 5 tests after implementation.
+- 2026-05-02: `python3 -m src.evaluation.decision_regret --help` exited 0.
+- 2026-05-02: `python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv` exited 0.
+
+Known limitations:
+
+- The committed Phase 10 report is a synthetic no-data artifact; it validates the selection/regret mechanics but is not a real M5 validation/test result.
+- Oracle rows are retrospective upper bounds computed from test outcomes.
+- Results remain simulated inventory outcomes, not real Walmart replenishment costs.
+- Phase 11 constrained replenishment optimization remains future work.
 
 ## Latest Strategic Decision
 

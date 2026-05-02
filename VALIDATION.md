@@ -280,3 +280,23 @@ LightGBM rows flow through forecast metrics and inventory cost metrics
 the report states that the structural smoke artifact is not an M5 leaderboard result
 native LightGBM runs require the optional lightgbm package and macOS libomp runtime when applicable
 ```
+
+## Decision-Regret Validation
+
+Run these once Phase 10 decision-regret modules exist:
+
+```bash
+python3 -m pytest tests/test_decision_regret.py -v
+python3 -m src.evaluation.decision_regret --help
+python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+```
+
+Expected result:
+
+```text
+validation and test tables remain separate
+RMSE, pinball, calibration, and downstream decision-cost selectors are compared
+test-period regret is computed against a clearly labelled retrospective oracle upper bound
+the report does not present oracle selection as deployable
+the CSV source table includes oracle_best_cost, selected_by_rmse_cost, selected_by_decision_cost, regret_vs_oracle, regret_reduction_vs_rmse_selection, and policy_selection_stability
+```

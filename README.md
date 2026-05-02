@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 9 LightGBM baseline code and structural decision-report artifact are complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, and the bounded Phase 8 scale-stability artifact have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+Current phase: Phase 10 decision-regret and policy-selection evidence is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, and the Phase 9 LightGBM structural report have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
 
 Completed foundations:
 
@@ -48,6 +48,7 @@ Completed foundations:
 - Bounded Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`.
 - Leakage-safe direct-horizon LightGBM point and quantile baselines, plus LightGBM residual-calibrated and split-conformal variants.
 - Phase 9 structural report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
+- Phase 10 decision-regret report at `reports/decision_regret_report.md`, with source table `reports/tables/selection_regret.csv`.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
@@ -139,3 +140,10 @@ python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator 
 Native LightGBM execution requires the optional `lightgbm` package and, on macOS, the OpenMP
 runtime `libomp`. The committed Phase 9 report is labelled as a structural smoke artifact because
 this local machine can import the Python package only after `libomp` is installed.
+
+Decision-regret smoke:
+
+```bash
+python3 -m src.evaluation.decision_regret --help
+python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+```

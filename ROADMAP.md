@@ -19,10 +19,11 @@ Completed:
 - Split-Conformal Interval Forecasts: two-sided interval forecasts from pre-cutoff absolute residuals, interval coverage/width metrics, and report comparison against residual calibration.
 - Phase 8 Scale-Stability Evidence: scale-stability tooling, bounded local-M5 artifact, and CSV source tables.
 - Phase 9 LightGBM Baselines: leakage-safe direct-horizon LightGBM point/quantile code paths, residual-calibrated and split-conformal variants, tests, config, and a structural decision report artifact.
+- Phase 10 Decision Regret: validation-to-test forecast-policy selection regret utilities, report, and CSV source table.
 
 Current phase:
 
-- MVP complete. Phase 9 LightGBM baseline code and structural decision-report artifact are complete. Next active build phase is Phase 10: Decision Regret and Policy Selection.
+- MVP complete. Phase 10 decision-regret and policy-selection evidence is complete. Next active build phase is Phase 11: Constrained Replenishment Optimization.
 
 Deferred:
 
@@ -35,7 +36,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 9, build Phase 10 validation-to-test decision regret and policy-selection evidence.
+If continuing after Phase 10, build Phase 11 constrained replenishment optimization.
 Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
@@ -581,34 +582,34 @@ If we select one forecast-policy pair on validation data, how much regret do we 
 
 Selection strategies:
 
-- [ ] Select best forecast model by RMSE.
-- [ ] Select best forecast model by pinball loss.
-- [ ] Select best uncertainty source by calibration or coverage.
-- [ ] Select best forecast-policy pair by validation inventory cost.
-- [ ] Evaluate selected choices on a held-out test period.
+- [x] Select best forecast model by RMSE.
+- [x] Select best forecast model by pinball loss.
+- [x] Select best uncertainty source by calibration or coverage.
+- [x] Select best forecast-policy pair by validation inventory cost.
+- [x] Evaluate selected choices on a held-out test period.
 
 Metrics:
 
-- [ ] `oracle_best_cost`.
-- [ ] `selected_by_rmse_cost`.
-- [ ] `selected_by_pinball_cost`.
-- [ ] `selected_by_decision_cost`.
-- [ ] `regret_vs_oracle`.
-- [ ] `regret_reduction_vs_rmse_selection`.
-- [ ] `policy_selection_stability`.
+- [x] `oracle_best_cost`.
+- [x] `selected_by_rmse_cost`.
+- [x] `selected_by_pinball_cost`.
+- [x] `selected_by_decision_cost`.
+- [x] `regret_vs_oracle`.
+- [x] `regret_reduction_vs_rmse_selection`.
+- [x] `policy_selection_stability`.
 
 Artifacts:
 
-- [ ] `src/evaluation/decision_regret.py`.
-- [ ] `reports/decision_regret_report.md`.
-- [ ] `reports/tables/selection_regret.csv`.
-- [ ] `tests/test_decision_regret.py`.
+- [x] `src/evaluation/decision_regret.py`.
+- [x] `reports/decision_regret_report.md`.
+- [x] `reports/tables/selection_regret.csv`.
+- [x] `tests/test_decision_regret.py`.
 
 Acceptance criteria:
 
-- [ ] Validation and test periods are separated.
-- [ ] Oracle comparisons are clearly labelled as retrospective upper bounds.
-- [ ] Decision-cost selection is compared directly against RMSE-only selection.
+- [x] Validation and test periods are separated.
+- [x] Oracle comparisons are clearly labelled as retrospective upper bounds.
+- [x] Decision-cost selection is compared directly against RMSE-only selection.
 
 Target claim:
 
