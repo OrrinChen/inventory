@@ -307,6 +307,29 @@ Interpretation rules:
 - `oracle_best_cost` is a retrospective test oracle upper bound, not a deployable selector.
 - `regret_reduction_vs_rmse_selection` compares decision-cost selection directly against RMSE-only selection.
 
+## Phase 11 Constrained Replenishment
+
+Validate the constrained replenishment optimizer with:
+
+```bash
+python3 -m pytest tests/test_replenishment_optimizer.py -v
+python3 -m src.optimization.replenishment_optimizer --help
+```
+
+Generate the committed synthetic no-data report and source table with:
+
+```bash
+python3 -m src.optimization.replenishment_optimizer --demo --report-output reports/constrained_replenishment_report.md --table-output reports/tables/constrained_replenishment.csv
+```
+
+Interpretation rules:
+
+- Independent newsvendor and service-level rows are unconstrained reference policies.
+- Constrained greedy and constrained optimization rows use identical budget, storage, and order-capacity limits.
+- The optimization path is a deterministic marginal-benefit allocator, not a full MILP solver.
+- Reported costs are simulated scenario costs, not true Walmart replenishment costs.
+- Use `cost_saving_vs_greedy`, utilization metrics, and service-level violation rate to explain allocation trade-offs.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

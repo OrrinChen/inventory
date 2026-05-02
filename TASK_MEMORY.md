@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add decision regret selection`
-Current phase: MVP complete; Phase 10 decision-regret and policy-selection evidence completed
+Latest commit: `feat: add constrained replenishment optimizer`
+Current phase: MVP complete; Phase 11 constrained replenishment optimization completed
 Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
-Next recommended action: proceed to Phase 11 constrained replenishment optimization; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
+Next recommended action: proceed to Phase 12 backorders and service-contract simulation; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, and a Phase 10 decision-regret report path.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, and a Phase 11 constrained-replenishment report path.
 
 ## Completed Phases
 
@@ -541,7 +541,37 @@ Known limitations:
 - The committed Phase 10 report is a synthetic no-data artifact; it validates the selection/regret mechanics but is not a real M5 validation/test result.
 - Oracle rows are retrospective upper bounds computed from test outcomes.
 - Results remain simulated inventory outcomes, not real Walmart replenishment costs.
-- Phase 11 constrained replenishment optimization remains future work.
+- Shared-constraint replenishment decisions are handled in Phase 11.
+
+### Phase 11: Constrained Replenishment Optimization
+
+Commit: `feat: add constrained replenishment optimizer`
+What changed:
+
+- Added `src/optimization/constraints.py` with validated shared budget, storage-capacity, order-capacity, and service-level constraints.
+- Added `src/optimization/replenishment_optimizer.py` with forecast-schema candidate generation, independent policy references, constrained greedy allocation, constrained marginal-benefit optimization, comparison metrics, and a report CLI.
+- Added `src/optimization/__init__.py`.
+- Added `configs/replenishment_constraints.yaml`.
+- Added `reports/constrained_replenishment_report.md` as a synthetic no-data Phase 11 report.
+- Added source table `reports/tables/constrained_replenishment.csv`.
+- Added `tests/test_replenishment_optimizer.py`.
+- Updated README, ROADMAP, RUNBOOK, VALIDATION, and TASK_MEMORY for Phase 11.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because `src.optimization` did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_replenishment_optimizer.py -q` passed with 6 tests after implementation.
+- 2026-05-02: `python3 -m src.optimization.replenishment_optimizer --help` exited 0.
+- 2026-05-02: `python3 -m src.optimization.replenishment_optimizer --demo --report-output reports/constrained_replenishment_report.md --table-output reports/tables/constrained_replenishment.csv` exited 0.
+- 2026-05-02: The demo artifact compares independent newsvendor, independent service-level, constrained greedy, and constrained optimization allocation under identical shared limits.
+
+Known limitations:
+
+- The committed Phase 11 report is a synthetic no-data artifact; it validates the constrained allocation mechanics but is not a real M5 replenishment run.
+- The constrained optimization path is a deterministic marginal-benefit allocator, not a full MILP solver.
+- The independent policy rows are unconstrained references and can exceed shared resource limits by design.
+- Results remain simulated inventory outcomes, not real Walmart replenishment costs.
+- Phase 12 backorder and service-contract simulation remains future work.
 
 ## Latest Strategic Decision
 

@@ -300,3 +300,23 @@ test-period regret is computed against a clearly labelled retrospective oracle u
 the report does not present oracle selection as deployable
 the CSV source table includes oracle_best_cost, selected_by_rmse_cost, selected_by_decision_cost, regret_vs_oracle, regret_reduction_vs_rmse_selection, and policy_selection_stability
 ```
+
+## Constrained Replenishment Validation
+
+Run these once Phase 11 constrained replenishment modules exist:
+
+```bash
+python3 -m pytest tests/test_replenishment_optimizer.py -v
+python3 -m src.optimization.replenishment_optimizer --help
+python3 -m src.optimization.replenishment_optimizer --demo --report-output reports/constrained_replenishment_report.md --table-output reports/tables/constrained_replenishment.csv
+```
+
+Expected result:
+
+```text
+candidate generation consumes the same id/date/horizon/forecast/q_* schema as inventory policies
+budget, storage capacity, order capacity, and service-level floor constraints are validated
+greedy and constrained optimization allocations are compared under identical constraints
+the report includes budget_utilization, capacity_utilization, constrained_total_cost, service_level_violation_rate, regret_vs_unconstrained_oracle, and cost_saving_vs_greedy
+the report states that the optimizer is a transparent marginal-benefit allocator, not a full MILP
+```

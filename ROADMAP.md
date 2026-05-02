@@ -20,14 +20,14 @@ Completed:
 - Phase 8 Scale-Stability Evidence: scale-stability tooling, bounded local-M5 artifact, and CSV source tables.
 - Phase 9 LightGBM Baselines: leakage-safe direct-horizon LightGBM point/quantile code paths, residual-calibrated and split-conformal variants, tests, config, and a structural decision report artifact.
 - Phase 10 Decision Regret: validation-to-test forecast-policy selection regret utilities, report, and CSV source table.
+- Phase 11 Constrained Replenishment: shared budget/capacity allocation optimizer, greedy baseline, report, and CSV source table.
 
 Current phase:
 
-- MVP complete. Phase 10 decision-regret and policy-selection evidence is complete. Next active build phase is Phase 11: Constrained Replenishment Optimization.
+- MVP complete. Phase 11 constrained replenishment optimization is complete. Next active build phase is Phase 12: Backorders and Service Contract Simulator.
 
 Deferred:
 
-- Constrained replenishment optimization.
 - Backorder mode.
 - Calendar-regime stress tests.
 - Bootstrap robustness evidence.
@@ -36,7 +36,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 10, build Phase 11 constrained replenishment optimization.
+If continuing after Phase 11, build Phase 12 backorders and service-contract simulator.
 Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
@@ -621,11 +621,11 @@ Goal: extend independent SKU-level inventory policies into shared-resource reple
 
 Shared constraints:
 
-- [ ] Budget constraint.
-- [ ] Warehouse or storage capacity constraint.
-- [ ] Order capacity constraint.
-- [ ] Service-level floor.
-- [ ] Optional category-level priority weights.
+- [x] Budget constraint.
+- [x] Warehouse or storage capacity constraint.
+- [x] Order capacity constraint.
+- [x] Service-level floor.
+- [x] Optional category-level priority weights.
 
 Optimization setup:
 
@@ -637,33 +637,33 @@ subject to budget, capacity, and service constraints
 
 Baselines:
 
-- [ ] Independent newsvendor policy.
-- [ ] Independent service-level policy.
-- [ ] Constrained greedy allocation.
-- [ ] Simple constrained optimization allocation.
+- [x] Independent newsvendor policy.
+- [x] Independent service-level policy.
+- [x] Constrained greedy allocation.
+- [x] Simple constrained optimization allocation.
 
 Metrics:
 
-- [ ] `budget_utilization`.
-- [ ] `capacity_utilization`.
-- [ ] `constrained_total_cost`.
-- [ ] `service_level_violation_rate`.
-- [ ] `regret_vs_unconstrained_oracle`.
-- [ ] `cost_saving_vs_greedy`.
+- [x] `budget_utilization`.
+- [x] `capacity_utilization`.
+- [x] `constrained_total_cost`.
+- [x] `service_level_violation_rate`.
+- [x] `regret_vs_unconstrained_oracle`.
+- [x] `cost_saving_vs_greedy`.
 
 Artifacts:
 
-- [ ] `src/optimization/replenishment_optimizer.py`.
-- [ ] `src/optimization/constraints.py`.
-- [ ] `configs/replenishment_constraints.yaml`.
-- [ ] `reports/constrained_replenishment_report.md`.
-- [ ] `tests/test_replenishment_optimizer.py`.
+- [x] `src/optimization/replenishment_optimizer.py`.
+- [x] `src/optimization/constraints.py`.
+- [x] `configs/replenishment_constraints.yaml`.
+- [x] `reports/constrained_replenishment_report.md`.
+- [x] `tests/test_replenishment_optimizer.py`.
 
 Acceptance criteria:
 
-- [ ] The optimizer consumes the same forecast and uncertainty schema as existing policies.
-- [ ] Greedy and optimization allocation are compared under identical constraints.
-- [ ] The report explains how uncertainty-aware forecasts change allocation when resources are scarce.
+- [x] The optimizer consumes the same forecast and uncertainty schema as existing policies.
+- [x] Greedy and optimization allocation are compared under identical constraints.
+- [x] The report explains how uncertainty-aware forecasts change allocation when resources are scarce.
 
 Target claim:
 
