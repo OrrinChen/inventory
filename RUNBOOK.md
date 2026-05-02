@@ -330,6 +330,29 @@ Interpretation rules:
 - Reported costs are simulated scenario costs, not true Walmart replenishment costs.
 - Use `cost_saving_vs_greedy`, utilization metrics, and service-level violation rate to explain allocation trade-offs.
 
+## Phase 12 Backorders and Service Contracts
+
+Validate the backorder simulator with:
+
+```bash
+python3 -m pytest tests/test_backorder_simulator.py -v
+python3 -m src.inventory.backorder_simulator --help
+```
+
+Generate the committed synthetic no-data report and source table with:
+
+```bash
+python3 -m src.inventory.backorder_simulator --demo --report-output reports/backorder_vs_lost_sales_report.md --table-output reports/tables/backorder_vs_lost_sales.csv
+```
+
+Interpretation rules:
+
+- `lost_sales` rows treat unmet demand as gone immediately.
+- `backorder` rows carry unmet demand as FIFO backlog and allow future arrivals to fulfill it.
+- Use `on_time_fill_rate` to measure immediate service and `eventual_fill_rate` to measure delayed fulfillment.
+- Use `average_delay_days`, `backlog_units`, and `backlog_clearance_rate` to explain service-contract risk.
+- Policy ranking differences are scenario-dependent and must be reported as simulated assumptions, not real Walmart outcomes.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

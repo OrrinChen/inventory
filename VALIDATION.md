@@ -320,3 +320,23 @@ greedy and constrained optimization allocations are compared under identical con
 the report includes budget_utilization, capacity_utilization, constrained_total_cost, service_level_violation_rate, regret_vs_unconstrained_oracle, and cost_saving_vs_greedy
 the report states that the optimizer is a transparent marginal-benefit allocator, not a full MILP
 ```
+
+## Backorder Fulfillment Validation
+
+Run these once Phase 12 backorder modules exist:
+
+```bash
+python3 -m pytest tests/test_backorder_simulator.py -v
+python3 -m src.inventory.backorder_simulator --help
+python3 -m src.inventory.backorder_simulator --demo --report-output reports/backorder_vs_lost_sales_report.md --table-output reports/tables/backorder_vs_lost_sales.csv
+```
+
+Expected result:
+
+```text
+unmet demand becomes FIFO backlog under the backorder mode
+future inventory arrivals can clear backlog and record delay-unit-days
+the same forecast-policy pair can run under lost_sales and backorder fulfillment modes
+summary metrics include average_delay_days, backlog_units, backlog_clearance_rate, on_time_fill_rate, and eventual_fill_rate
+the report compares policy rankings under both fulfillment modes and states that costs are simulated scenario outcomes
+```

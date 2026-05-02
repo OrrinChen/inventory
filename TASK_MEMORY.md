@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add constrained replenishment optimizer`
-Current phase: MVP complete; Phase 11 constrained replenishment optimization completed
+Latest commit: `feat: add backorder fulfillment simulator`
+Current phase: MVP complete; Phase 12 backorders and service-contract simulation completed
 Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
-Next recommended action: proceed to Phase 12 backorders and service-contract simulation; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
+Next recommended action: proceed to Phase 13 realistic demand shock and calendar-regime stress tests; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, and a Phase 11 constrained-replenishment report path.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, and a Phase 12 fulfillment-mode comparison report path.
 
 ## Completed Phases
 
@@ -571,7 +571,37 @@ Known limitations:
 - The constrained optimization path is a deterministic marginal-benefit allocator, not a full MILP solver.
 - The independent policy rows are unconstrained references and can exceed shared resource limits by design.
 - Results remain simulated inventory outcomes, not real Walmart replenishment costs.
-- Phase 12 backorder and service-contract simulation remains future work.
+- Backorder and service-contract simulation are handled in Phase 12.
+
+### Phase 12: Backorders and Service Contract Simulator
+
+Commit: `feat: add backorder fulfillment simulator`
+What changed:
+
+- Added `src/inventory/backorder_simulator.py` with FIFO backlog tracking, delayed fulfillment, delay-unit-day accounting, and lost-sales vs backorder comparison utilities.
+- Added `BackorderSimulationConfig` and `BackorderCostConfig`.
+- Added fulfillment metrics for `average_delay_days`, `backlog_units`, `backlog_clearance_rate`, `on_time_fill_rate`, and `eventual_fill_rate`.
+- Added `configs/fulfillment_modes.yaml`.
+- Added `reports/backorder_vs_lost_sales_report.md` as a synthetic no-data Phase 12 report.
+- Added source table `reports/tables/backorder_vs_lost_sales.csv`.
+- Added `tests/test_backorder_simulator.py`.
+- Updated README, ROADMAP, RUNBOOK, VALIDATION, and TASK_MEMORY for Phase 12.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because `src.inventory.backorder_simulator` did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_backorder_simulator.py -q` passed with 5 tests after implementation.
+- 2026-05-02: `python3 -m src.inventory.backorder_simulator --help` exited 0.
+- 2026-05-02: `python3 -m src.inventory.backorder_simulator --demo --report-output reports/backorder_vs_lost_sales_report.md --table-output reports/tables/backorder_vs_lost_sales.csv` exited 0.
+- 2026-05-02: The demo artifact compares the same `reactive` and `buffered` policies under lost-sales and backorder modes and shows different cost rankings.
+
+Known limitations:
+
+- The committed Phase 12 report is a synthetic no-data artifact; it validates fulfillment-mode mechanics but is not a real M5 replenishment run.
+- Backorders are FIFO aggregate delayed demand, not customer-level order records.
+- The hybrid mode is intentionally deferred.
+- Results remain simulated inventory outcomes, not real Walmart replenishment costs.
+- Phase 13 realistic demand shock and calendar-regime stress tests remain future work.
 
 ## Latest Strategic Decision
 

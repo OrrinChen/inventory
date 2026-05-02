@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 11 constrained replenishment optimization is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, and the Phase 10 decision-regret report have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+Current phase: Phase 12 backorders and service-contract simulation is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, and the Phase 10 decision-regret report have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
 
 Completed foundations:
 
@@ -50,6 +50,7 @@ Completed foundations:
 - Phase 9 structural report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
 - Phase 10 decision-regret report at `reports/decision_regret_report.md`, with source table `reports/tables/selection_regret.csv`.
 - Phase 11 constrained replenishment report at `reports/constrained_replenishment_report.md`, with source table `reports/tables/constrained_replenishment.csv`.
+- Phase 12 backorder-vs-lost-sales report at `reports/backorder_vs_lost_sales_report.md`, with source table `reports/tables/backorder_vs_lost_sales.csv`.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
@@ -154,4 +155,11 @@ Constrained replenishment smoke:
 ```bash
 python3 -m src.optimization.replenishment_optimizer --help
 python3 -m src.optimization.replenishment_optimizer --demo --report-output reports/constrained_replenishment_report.md --table-output reports/tables/constrained_replenishment.csv
+```
+
+Backorder fulfillment smoke:
+
+```bash
+python3 -m src.inventory.backorder_simulator --help
+python3 -m src.inventory.backorder_simulator --demo --report-output reports/backorder_vs_lost_sales_report.md --table-output reports/tables/backorder_vs_lost_sales.csv
 ```

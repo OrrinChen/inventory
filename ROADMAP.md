@@ -21,14 +21,14 @@ Completed:
 - Phase 9 LightGBM Baselines: leakage-safe direct-horizon LightGBM point/quantile code paths, residual-calibrated and split-conformal variants, tests, config, and a structural decision report artifact.
 - Phase 10 Decision Regret: validation-to-test forecast-policy selection regret utilities, report, and CSV source table.
 - Phase 11 Constrained Replenishment: shared budget/capacity allocation optimizer, greedy baseline, report, and CSV source table.
+- Phase 12 Backorders: FIFO delayed-fulfillment simulator, lost-sales comparison, service-contract metrics, report, and CSV source table.
 
 Current phase:
 
-- MVP complete. Phase 11 constrained replenishment optimization is complete. Next active build phase is Phase 12: Backorders and Service Contract Simulator.
+- MVP complete. Phase 12 backorders and service-contract simulation is complete. Next active build phase is Phase 13: Realistic Demand Shock and Calendar Regime Stress.
 
 Deferred:
 
-- Backorder mode.
 - Calendar-regime stress tests.
 - Bootstrap robustness evidence.
 - Cloud deployment.
@@ -36,7 +36,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 11, build Phase 12 backorders and service-contract simulator.
+If continuing after Phase 12, build Phase 13 realistic demand shock and calendar-regime stress tests.
 Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
@@ -253,7 +253,7 @@ State variables:
 - [x] `lead_time`.
 - [x] `daily_demand`.
 - [x] `lost_sales`.
-- [ ] `backorders` after the lost-sales MVP works.
+- [x] `backorders` after the lost-sales MVP works.
 - [x] `holding_cost`.
 - [x] `stockout_cost`.
 - [x] `ordering_cost`.
@@ -675,36 +675,36 @@ Goal: add a second fulfillment mode for settings where unmet demand becomes dela
 
 Fulfillment modes:
 
-- [ ] `lost_sales`.
-- [ ] `backorder`.
+- [x] `lost_sales`.
+- [x] `backorder`.
 - [ ] Optional `hybrid`.
 
 Simulator behavior:
 
-- [ ] Unmet demand becomes backlog.
-- [ ] Backlog can be fulfilled by future inventory.
-- [ ] Backlog incurs delay or service-contract penalties.
-- [ ] Service metrics distinguish on-time fill from eventual fill.
+- [x] Unmet demand becomes backlog.
+- [x] Backlog can be fulfilled by future inventory.
+- [x] Backlog incurs delay or service-contract penalties.
+- [x] Service metrics distinguish on-time fill from eventual fill.
 
 Metrics:
 
-- [ ] `average_delay_days`.
-- [ ] `backlog_units`.
-- [ ] `backlog_clearance_rate`.
-- [ ] `on_time_fill_rate`.
-- [ ] `eventual_fill_rate`.
+- [x] `average_delay_days`.
+- [x] `backlog_units`.
+- [x] `backlog_clearance_rate`.
+- [x] `on_time_fill_rate`.
+- [x] `eventual_fill_rate`.
 
 Artifacts:
 
-- [ ] `src/inventory/backorder_simulator.py`.
-- [ ] `configs/fulfillment_modes.yaml`.
-- [ ] `reports/backorder_vs_lost_sales_report.md`.
-- [ ] `tests/test_backorder_simulator.py`.
+- [x] `src/inventory/backorder_simulator.py`.
+- [x] `configs/fulfillment_modes.yaml`.
+- [x] `reports/backorder_vs_lost_sales_report.md`.
+- [x] `tests/test_backorder_simulator.py`.
 
 Acceptance criteria:
 
-- [ ] The same forecast-policy pair can run under lost-sales and backorder modes.
-- [ ] Policy rankings under different fulfillment modes are compared honestly.
+- [x] The same forecast-policy pair can run under lost-sales and backorder modes.
+- [x] Policy rankings under different fulfillment modes are compared honestly.
 
 Target claim:
 
