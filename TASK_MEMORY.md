@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add final evidence package`
-Current phase: MVP complete; Phase 15 final evidence package and project hardening completed
+Latest commit: `docs: add resume interview closeout`
+Current phase: MVP complete; Phase 16 resume and interview closeout completed
 Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
-Next recommended action: proceed to Phase 16 resume and interview closeout; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
+Next recommended action: proceed to Optional Phase 17 by choosing exactly one research extension; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, and a Phase 15 final evidence package runner with manifest artifacts.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, and Phase 16 resume/interview closeout docs.
 
 ## Completed Phases
 
@@ -704,6 +704,35 @@ Known limitations:
 - The package preserves the bounded local-M5 scale-stability artifact when present, but the full `100/250/500` item run remains a longer local run.
 - `artifacts/plots/` currently contains a placeholder README; chart rendering remains deferred.
 - Native LightGBM report refresh still requires local `libomp`.
+- Results remain simulated inventory outcomes, not real Walmart replenishment costs.
+
+### Phase 16: Resume and Interview Closeout
+
+Commit: `docs: add resume interview closeout`
+What changed:
+
+- Added `docs/case_study.md` with 10-minute, 20-minute, and 40-minute interview versions.
+- Added `docs/interview_qa.md` covering RMSE, conformal intervals, LightGBM, M5 limitations, leakage, lead time, lost sales, backorders, decision regret, real company data, and productionization.
+- Added `docs/resume_bullets.md` with role-specific bullets and explicit simulated-cost wording.
+- Added `docs/project_one_pager.md` for fast reviewer orientation.
+- Added `tests/test_phase16_closeout_docs.py`.
+- Updated README, ROADMAP, RUNBOOK, VALIDATION, and TASK_MEMORY for Phase 16.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because the Phase 16 docs did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_phase16_closeout_docs.py -q` passed with 4 tests after docs were added.
+- 2026-05-02: `python3 -m pytest tests/test_phase16_closeout_docs.py -v` passed with 4 tests.
+- 2026-05-02: `python3 -m pytest -q` passed with 87 tests.
+- 2026-05-02: `python3 -m ruff check .` passed after import sorting.
+- 2026-05-02: `python3 -m ruff format --check .` passed with 63 files already formatted.
+- 2026-05-02: `git diff --check -- .` passed.
+- 2026-05-02: `git status --short -- data/raw/m5` returned no tracked raw-data changes.
+
+Known limitations:
+
+- These docs are interview and resume artifacts; they do not add new empirical evidence.
+- Resume bullets must be used with simulated-cost language where space allows.
 - Results remain simulated inventory outcomes, not real Walmart replenishment costs.
 
 ## Latest Strategic Decision

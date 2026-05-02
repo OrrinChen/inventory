@@ -433,6 +433,30 @@ Interpretation rules:
 - All inventory costs remain simulated scenario outcomes, not true Walmart inventory costs.
 - Raw M5 CSVs must remain local ignored inputs.
 
+## Phase 16 Resume and Interview Closeout
+
+Validate the resume and interview artifacts with:
+
+```bash
+python3 -m pytest tests/test_phase16_closeout_docs.py -v
+```
+
+Expected generated files:
+
+```text
+docs/case_study.md
+docs/interview_qa.md
+docs/resume_bullets.md
+docs/project_one_pager.md
+```
+
+Interpretation rules:
+
+- The case study must support 10-minute, 20-minute, and 40-minute interview versions.
+- Interview Q&A must cover RMSE, conformal intervals, LightGBM, M5 limitations, leakage, lead time, lost sales, backorders, decision regret, real company data, and productionization.
+- Resume bullets must describe simulated inventory cost and M5 limitations honestly.
+- Do not claim true Walmart inventory costs or true Walmart replenishment decisions.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

@@ -25,10 +25,11 @@ Completed:
 - Phase 13 Calendar-Regime Stress: known-calendar and lagged-feature regime slices, uncertainty/policy comparison, report, and CSV source table.
 - Phase 14 Bootstrap Robustness: repeated subset sampling over item/store/category/cutoff metadata, summary confidence intervals, report, and CSV source tables.
 - Phase 15 Final Evidence Package: one-command report packaging, artifact manifest, copied run configs, report-table archive, and hardened docs.
+- Phase 16 Resume and Interview Closeout: case study, interview Q&A, resume bullets, one-pager, and docs tests.
 
 Current phase:
 
-- MVP complete. Phase 15 final evidence package and project hardening is complete. Next active build phase is Phase 16: Resume and Interview Closeout.
+- MVP complete. Phase 16 resume and interview closeout is complete. Optional Phase 17 research extension is the only remaining roadmap phase.
 
 Deferred:
 
@@ -37,7 +38,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 15, build Phase 16 resume and interview closeout artifacts.
+If continuing after Phase 16, choose exactly one Optional Phase 17 research extension.
 Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
@@ -832,24 +833,24 @@ Goal: turn the project into material that can be used directly in applications a
 
 Artifacts:
 
-- [ ] `docs/case_study.md`.
-- [ ] `docs/interview_qa.md`.
-- [ ] `docs/resume_bullets.md`.
-- [ ] `docs/project_one_pager.md`.
+- [x] `docs/case_study.md`.
+- [x] `docs/interview_qa.md`.
+- [x] `docs/resume_bullets.md`.
+- [x] `docs/project_one_pager.md`.
 
 Interview Q&A topics:
 
-- [ ] Why not optimize RMSE?
-- [ ] Why conformal intervals?
-- [ ] Why LightGBM?
-- [ ] Why M5 if it lacks inventory logs?
-- [ ] How is leakage avoided?
-- [ ] How is lead time simulated?
-- [ ] Why lost sales first?
-- [ ] What changes under backorders?
-- [ ] What is decision regret?
-- [ ] What would change with real company data?
-- [ ] How would this be productionized?
+- [x] Why not optimize RMSE?
+- [x] Why conformal intervals?
+- [x] Why LightGBM?
+- [x] Why M5 if it lacks inventory logs?
+- [x] How is leakage avoided?
+- [x] How is lead time simulated?
+- [x] Why lost sales first?
+- [x] What changes under backorders?
+- [x] What is decision regret?
+- [x] What would change with real company data?
+- [x] How would this be productionized?
 
 Resume bullets:
 
@@ -863,8 +864,8 @@ Built an uncertainty-aware inventory optimization pipeline showing that forecast
 
 Acceptance criteria:
 
-- [ ] The project can be explained in 10-minute, 20-minute, and 40-minute interview versions.
-- [ ] Resume bullets are honest about simulated inventory costs and M5 limitations.
+- [x] The project can be explained in 10-minute, 20-minute, and 40-minute interview versions.
+- [x] Resume bullets are honest about simulated inventory costs and M5 limitations.
 
 ## Optional Phase 17: Research Extension
 

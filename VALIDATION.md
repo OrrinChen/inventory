@@ -402,3 +402,21 @@ artifacts/plots/README.md documents that chart rendering is deferred and report 
 the manifest states that inventory costs are simulated scenario outcomes, not true Walmart inventory logs
 raw M5 CSVs remain untracked
 ```
+
+## Resume and Interview Closeout Validation
+
+Run these once Phase 16 closeout docs exist:
+
+```bash
+python3 -m pytest tests/test_phase16_closeout_docs.py -v
+```
+
+Expected result:
+
+```text
+docs/case_study.md exists and includes 10-minute, 20-minute, and 40-minute interview versions
+docs/interview_qa.md covers RMSE, conformal intervals, LightGBM, M5 limitations, leakage, lead time, lost sales, backorders, decision regret, real company data, and productionization
+docs/resume_bullets.md is honest about simulated costs and M5 limitations
+docs/project_one_pager.md identifies problem, method, assumptions, main results, limitations, and reproduction steps
+raw M5 CSVs remain untracked
+```

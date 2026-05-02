@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 15 final evidence package and project hardening is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, the Phase 10 decision-regret report, Phase 11-14 synthetic no-data decision reports, and the Phase 15 final evidence package have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+Current phase: Phase 16 resume and interview closeout is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, the Phase 10 decision-regret report, Phase 11-14 synthetic no-data decision reports, the Phase 15 final evidence package, and the Phase 16 interview materials have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
 
 ## Reviewer Quickstart
 
@@ -19,6 +19,7 @@ Read these first:
 1. `reports/final_report.md` for the end-to-end forecast-to-decision story.
 2. `artifacts/manifest.json` for every final report, source table, limitation, and reproduction command.
 3. `reports/m5_scale_stability_report.md` for bounded local-M5 rank-disagreement evidence.
+4. `docs/project_one_pager.md` and `docs/interview_qa.md` for interview-ready framing.
 
 Regenerate the final evidence package:
 
@@ -80,6 +81,7 @@ Completed foundations:
 - Phase 13 calendar-regime stress report at `reports/calendar_regime_stress_report.md`, with source table `reports/tables/calendar_regime_stress.csv`.
 - Phase 14 bootstrap stability report at `reports/bootstrap_stability_report.md`, with source tables `reports/tables/bootstrap_summary.csv` and `reports/tables/bootstrap_runs.csv`.
 - Phase 15 final evidence package at `artifacts/manifest.json`, with copied run configs under `artifacts/run_configs/`, source tables under `artifacts/report_tables/`, and `reports/final_report.md`.
+- Phase 16 resume/interview closeout docs under `docs/`.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
@@ -212,4 +214,10 @@ Final evidence package smoke:
 ```bash
 python3 -m src.evaluation.run_all_reports --help
 python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Resume/interview closeout smoke:
+
+```bash
+python3 -m pytest tests/test_phase16_closeout_docs.py -v
 ```
