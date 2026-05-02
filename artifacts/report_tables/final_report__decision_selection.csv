@@ -1,0 +1,9 @@
+scenario,policy,rmse_selected_model,decision_selected_model,selection_changed,rmse_selected_rmse,decision_selected_rmse,rmse_selected_rmse_rank,decision_selected_rmse_rank,rmse_selected_total_cost,decision_selected_total_cost,decision_cost_savings
+balanced,cvar_robust,moving_average_3,moving_average_3,False,3.270236145058098,3.270236145058098,1.0,1.0,6.009249361571701,6.009249361571701,0.0
+balanced,newsvendor,moving_average_3,moving_average_3,False,3.270236145058098,3.270236145058098,1.0,1.0,7.265294946244012,7.265294946244012,0.0
+balanced,point_safety_stock,moving_average_3,moving_average_3,False,3.270236145058098,3.270236145058098,1.0,1.0,6.625214782339288,6.625214782339288,0.0
+balanced,service_level_90,moving_average_3,naive,True,3.270236145058098,4.5,1.0,2.0,7.53798696775803,7.036572129512457,0.501414838245573
+high_stockout_penalty,cvar_robust,moving_average_3,moving_average_3,False,3.270236145058098,3.270236145058098,1.0,1.0,6.073994892573609,6.073994892573609,0.0
+high_stockout_penalty,newsvendor,moving_average_3,naive,True,3.270236145058098,4.5,1.0,2.0,11.942790370845628,7.1114721129596,4.8313182578860285
+high_stockout_penalty,point_safety_stock,moving_average_3,moving_average_3,False,3.270236145058098,3.270236145058098,1.0,1.0,11.001718258714305,11.001718258714305,0.0
+high_stockout_penalty,service_level_90,moving_average_3,moving_average_3,False,3.270236145058098,3.270236145058098,1.0,1.0,7.53798696775803,7.53798696775803,0.0

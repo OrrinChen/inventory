@@ -399,6 +399,40 @@ Interpretation rules:
 - Treat the committed report as a synthetic no-data artifact until it is regenerated from larger real M5 evidence tables.
 - Costs remain simulated scenario outcomes, not true Walmart inventory costs.
 
+## Phase 15 Final Evidence Package
+
+Generate the final evidence package with:
+
+```bash
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Validate the package runner with:
+
+```bash
+python3 -m pytest tests/test_final_evidence_package.py -v
+python3 -m src.evaluation.run_all_reports --help
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Expected generated files:
+
+```text
+reports/final_report.md
+artifacts/manifest.json
+artifacts/run_configs/
+artifacts/report_tables/
+artifacts/plots/README.md
+```
+
+Interpretation rules:
+
+- Use `artifacts/manifest.json` as the source of truth for final report paths, source tables, reproduction commands, and limitations.
+- The runner preserves an existing bounded local-M5 scale-stability report when present; otherwise it falls back to the synthetic scale-stability demo path.
+- `artifacts/report_tables/` contains plot-ready CSV sources. Actual chart rendering remains deferred.
+- All inventory costs remain simulated scenario outcomes, not true Walmart inventory costs.
+- Raw M5 CSVs must remain local ignored inputs.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

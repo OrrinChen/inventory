@@ -1,0 +1,5 @@
+method,allocated_units,budget_utilization,capacity_utilization,order_capacity_utilization,constrained_total_cost,stockout_cost,holding_cost,service_level_violation_rate,regret_vs_unconstrained_oracle,cost_saving_vs_greedy
+constrained_greedy,9.0,1.0,1.0,1.0,280.0,280.0,0.0,0.6666666666666666,280.0,0.0
+constrained_optimization,9.0,1.0,1.0,1.0,80.0,80.0,0.0,0.3333333333333333,80.0,200.0
+independent_newsvendor,17.0,1.8888888888888888,1.8888888888888888,1.8888888888888888,0.0,0.0,0.0,0.0,0.0,280.0
+independent_service_level,17.0,1.8888888888888888,1.8888888888888888,1.8888888888888888,0.0,0.0,0.0,0.0,0.0,280.0

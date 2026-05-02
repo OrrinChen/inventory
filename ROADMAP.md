@@ -24,10 +24,11 @@ Completed:
 - Phase 12 Backorders: FIFO delayed-fulfillment simulator, lost-sales comparison, service-contract metrics, report, and CSV source table.
 - Phase 13 Calendar-Regime Stress: known-calendar and lagged-feature regime slices, uncertainty/policy comparison, report, and CSV source table.
 - Phase 14 Bootstrap Robustness: repeated subset sampling over item/store/category/cutoff metadata, summary confidence intervals, report, and CSV source tables.
+- Phase 15 Final Evidence Package: one-command report packaging, artifact manifest, copied run configs, report-table archive, and hardened docs.
 
 Current phase:
 
-- MVP complete. Phase 14 bootstrap and robustness evidence is complete. Next active build phase is Phase 15: Final Evidence Package and Project Hardening.
+- MVP complete. Phase 15 final evidence package and project hardening is complete. Next active build phase is Phase 16: Resume and Interview Closeout.
 
 Deferred:
 
@@ -36,7 +37,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 14, build Phase 15 final evidence package and project hardening.
+If continuing after Phase 15, build Phase 16 resume and interview closeout artifacts.
 Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
@@ -790,40 +791,40 @@ Goal: package the project so an unfamiliar reviewer can understand and reproduce
 
 Final reports:
 
-- [ ] `reports/final_report.md`.
-- [ ] `reports/m5_scale_stability_report.md`.
-- [ ] `reports/lightgbm_decision_report.md`.
-- [ ] `reports/decision_regret_report.md`.
-- [ ] `reports/constrained_replenishment_report.md`.
-- [ ] `reports/backorder_vs_lost_sales_report.md`.
-- [ ] `reports/calendar_regime_stress_report.md`.
-- [ ] `reports/bootstrap_stability_report.md`.
+- [x] `reports/final_report.md`.
+- [x] `reports/m5_scale_stability_report.md`.
+- [x] `reports/lightgbm_decision_report.md`.
+- [x] `reports/decision_regret_report.md`.
+- [x] `reports/constrained_replenishment_report.md`.
+- [x] `reports/backorder_vs_lost_sales_report.md`.
+- [x] `reports/calendar_regime_stress_report.md`.
+- [x] `reports/bootstrap_stability_report.md`.
 
 Artifact package:
 
-- [ ] `artifacts/manifest.json`.
-- [ ] `artifacts/run_configs/`.
-- [ ] `artifacts/report_tables/`.
-- [ ] `artifacts/plots/`.
-- [ ] Exact commands and configs for each saved report.
+- [x] `artifacts/manifest.json`.
+- [x] `artifacts/run_configs/`.
+- [x] `artifacts/report_tables/`.
+- [x] `artifacts/plots/`.
+- [x] Exact commands and configs for each saved report.
 
 Runner:
 
-- [ ] Add `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml`.
+- [x] Add `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml`.
 
 Documentation hardening:
 
-- [ ] README.
-- [ ] RUNBOOK.
-- [ ] VALIDATION.
-- [ ] ROADMAP.
-- [ ] TASK_MEMORY.
+- [x] README.
+- [x] RUNBOOK.
+- [x] VALIDATION.
+- [x] ROADMAP.
+- [x] TASK_MEMORY.
 
 Acceptance criteria:
 
-- [ ] A reviewer can identify the problem, method, assumptions, main results, limitations, and reproduction steps in under 3 minutes.
-- [ ] All final reports make clear that inventory costs are simulated scenario outcomes.
-- [ ] Validation passes and raw M5 data remains untracked.
+- [x] A reviewer can identify the problem, method, assumptions, main results, limitations, and reproduction steps in under 3 minutes.
+- [x] All final reports make clear that inventory costs are simulated scenario outcomes.
+- [x] Validation passes and raw M5 data remains untracked.
 
 ## Phase 16: Resume and Interview Closeout
 

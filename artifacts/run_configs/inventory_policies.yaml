@@ -1,0 +1,33 @@
+policies:
+  point_forecast_safety_stock:
+    type: point_forecast_safety_stock
+    forecast_window_days: 1
+    safety_factor: 1.0
+    safety_stock_units: 0.0
+
+  newsvendor_quantile:
+    type: newsvendor_quantile
+    forecast_window_days: 1
+    critical_ratio_source: cost_config
+
+  service_level:
+    type: service_level
+    forecast_window_days: 1
+    target_service_level: 0.9
+
+  cvar_robust:
+    type: cvar_robust
+    forecast_window_days: 1
+    base_quantile: 0.8
+    tail_quantiles:
+      - 0.9
+      - 0.95
+    tail_risk_weight: 0.5
+
+simulation:
+  mode: lost_sales
+  review_period_days: 1
+  lead_time_days:
+    - 1
+    - 3
+    - 7

@@ -1,0 +1,39 @@
+outputs:
+  report_dir: reports
+  artifact_dir: artifacts
+  manifest_path: artifacts/manifest.json
+  run_config_dir: artifacts/run_configs
+  report_table_dir: artifacts/report_tables
+  plot_dir: artifacts/plots
+  preserve_existing_reports: true
+
+package:
+  project: Decision-Focused Inventory Optimization under Uncertainty
+  thesis: forecast accuracy != decision quality
+  note: Inventory costs are simulated scenario outcomes, not true Walmart inventory logs.
+
+reports:
+  final_report:
+    mode: synthetic_demo
+    output: reports/final_report.md
+  m5_scale_stability:
+    mode: preserve_existing_bounded_local_m5_when_present
+    output: reports/m5_scale_stability_report.md
+  lightgbm_decision:
+    mode: structural_smoke
+    output: reports/lightgbm_decision_report.md
+  decision_regret:
+    mode: synthetic_demo
+    output: reports/decision_regret_report.md
+  constrained_replenishment:
+    mode: synthetic_demo
+    output: reports/constrained_replenishment_report.md
+  backorder_vs_lost_sales:
+    mode: synthetic_demo
+    output: reports/backorder_vs_lost_sales_report.md
+  calendar_regime_stress:
+    mode: synthetic_demo
+    output: reports/calendar_regime_stress_report.md
+  bootstrap_stability:
+    mode: synthetic_demo
+    output: reports/bootstrap_stability_report.md

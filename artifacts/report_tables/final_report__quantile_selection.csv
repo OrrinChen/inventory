@@ -1,0 +1,3 @@
+scenario,holding_cost_per_unit,stockout_cost_per_unit,cost_ratio,critical_ratio,selected_quantile,selection_rule
+balanced,1.0,3.0,3.0,0.75,0.8,smallest_available_quantile_at_or_above_critical_ratio
+high_stockout_penalty,1.0,10.0,10.0,0.9090909090909091,0.95,smallest_available_quantile_at_or_above_critical_ratio

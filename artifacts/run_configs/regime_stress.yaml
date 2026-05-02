@@ -1,0 +1,46 @@
+regime_definitions:
+  event_day:
+    signal_columns:
+      - is_event_day
+      - event_name_1
+      - event_name_2
+      - event_type_1
+      - event_type_2
+    source: known_calendar_fields
+
+  snap_day:
+    signal_prefixes:
+      - snap_
+    source: known_calendar_fields
+
+  price_change:
+    signal_columns:
+      - sell_price
+      - sell_price_lag_7
+    threshold: 0.10
+    source: current_known_price_and_lagged_price
+
+  high_demand_volatility:
+    signal_prefixes:
+      - demand_rolling_std_lag_
+      - demand_volatility_lag_
+    threshold: 2.0
+    source: lagged_demand_features
+
+  intermittent_demand:
+    signal_prefixes:
+      - zero_demand_rate_lag_
+      - is_intermittent_lag_
+    threshold: 0.50
+    source: lagged_demand_features
+
+  category_spike:
+    signal_prefixes:
+      - category_demand_zscore_lag_
+    threshold: 2.0
+    source: lagged_category_features
+
+reporting:
+  compare_uncertainty_sources: true
+  compare_policies_on_identical_windows: true
+  note: Simulated costs are scenario assumptions, not true Walmart replenishment logs.

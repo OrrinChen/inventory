@@ -1,0 +1,32 @@
+dataset:
+  name: m5
+  data_dir: data/raw/m5
+  sales_file: sales_train_validation.csv
+  calendar_file: calendar.csv
+  prices_file: sell_prices.csv
+
+subset:
+  level: item-store
+  categories:
+    - FOODS
+  departments:
+    - FOODS_1
+  stores:
+    - CA_1
+    - CA_2
+    - CA_3
+  max_items: 500
+
+forecast:
+  horizon_days: 28
+  rolling_split:
+    train_days: 1096
+    validation_days: 28
+    test_days: 28
+    step_days: 28
+
+feature_policy:
+  allow_current_calendar_features: true
+  allow_current_sell_price: true
+  forbid_future_demand_features: true
+  intermittent_lookback_days: 28

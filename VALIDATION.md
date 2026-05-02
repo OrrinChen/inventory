@@ -380,3 +380,25 @@ the report states that robustness summaries test whether results depend on a sin
 the report does not present repeated-sample intervals as causal confidence intervals
 the report states that costs are simulated scenario outcomes and the committed artifact is synthetic no-data
 ```
+
+## Final Evidence Package Validation
+
+Run these once Phase 15 final evidence package modules exist:
+
+```bash
+python3 -m pytest tests/test_final_evidence_package.py -v
+python3 -m src.evaluation.run_all_reports --help
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Expected result:
+
+```text
+reports/final_report.md is written
+artifacts/manifest.json lists final reports, source tables, run configs, reproduction commands, and limitations
+artifacts/run_configs/ contains the final package config and copied run configs
+artifacts/report_tables/ contains source CSV tables for the final reports
+artifacts/plots/README.md documents that chart rendering is deferred and report tables are plot-ready
+the manifest states that inventory costs are simulated scenario outcomes, not true Walmart inventory logs
+raw M5 CSVs remain untracked
+```

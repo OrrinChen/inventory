@@ -1,0 +1,15 @@
+scenarios:
+  balanced:
+    holding_cost_per_unit: 1.0
+    stockout_cost_per_unit: 3.0
+    ordering_cost_per_order: 0.0
+
+  high_stockout_penalty:
+    holding_cost_per_unit: 1.0
+    stockout_cost_per_unit: 10.0
+    ordering_cost_per_order: 0.0
+
+  high_overstock_penalty:
+    holding_cost_per_unit: 3.0
+    stockout_cost_per_unit: 2.0
+    ordering_cost_per_order: 0.0

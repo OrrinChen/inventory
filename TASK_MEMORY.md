@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add bootstrap stability evidence`
-Current phase: MVP complete; Phase 14 bootstrap and robustness evidence completed
+Latest commit: `feat: add final evidence package`
+Current phase: MVP complete; Phase 15 final evidence package and project hardening completed
 Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
-Next recommended action: proceed to Phase 15 final evidence package and project hardening; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
+Next recommended action: proceed to Phase 16 resume and interview closeout; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, and a Phase 14 bootstrap robustness report path.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, and a Phase 15 final evidence package runner with manifest artifacts.
 
 ## Completed Phases
 
@@ -668,6 +668,42 @@ Known limitations:
 - The current bootstrap resamples existing decision-evidence rows rather than rerunning the full forecast-to-inventory pipeline for every subset.
 - Confidence intervals are repeated-sample stability summaries, not causal estimates.
 - Larger real M5 robustness evidence should be regenerated after the Phase 15 evidence package defines canonical run configs.
+- Results remain simulated inventory outcomes, not real Walmart replenishment costs.
+
+### Phase 15: Final Evidence Package and Project Hardening
+
+Commit: `feat: add final evidence package`
+What changed:
+
+- Added `src/evaluation/run_all_reports.py` with a one-command final evidence package runner.
+- Added `configs/final_o1.yaml` to define report, artifact, manifest, run-config, report-table, and plot-placeholder paths.
+- Added `reports/final_report.md`.
+- Added `artifacts/manifest.json` listing final reports, source tables, reproduction commands, limitations, run configs, and validation commands.
+- Added copied run configs under `artifacts/run_configs/`.
+- Added report source tables under `artifacts/report_tables/`.
+- Added `artifacts/plots/README.md` documenting that chart rendering is deferred and source tables are plot-ready.
+- Added `tests/test_final_evidence_package.py`.
+- Updated README, ROADMAP, RUNBOOK, VALIDATION, and TASK_MEMORY for Phase 15.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because `src.evaluation.run_all_reports` did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_final_evidence_package.py -q` passed with 2 tests after implementation.
+- 2026-05-02: `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml` exited 0 and wrote `artifacts/manifest.json`.
+- 2026-05-02: `python3 -m pytest tests/test_final_evidence_package.py -v` passed with 2 tests.
+- 2026-05-02: `python3 -m pytest -q` passed with 83 tests.
+- 2026-05-02: `python3 -m ruff check .` passed.
+- 2026-05-02: `python3 -m ruff format --check .` passed with 62 files already formatted.
+- 2026-05-02: `python3 -m src.evaluation.run_all_reports --help` exited 0.
+- 2026-05-02: `git diff --check -- .` passed.
+- 2026-05-02: `git status --short -- data/raw/m5` returned no tracked raw-data changes.
+
+Known limitations:
+
+- `reports/final_report.md` is a synthetic no-data report path; use the real M5 commands for empirical refreshes.
+- The package preserves the bounded local-M5 scale-stability artifact when present, but the full `100/250/500` item run remains a longer local run.
+- `artifacts/plots/` currently contains a placeholder README; chart rendering remains deferred.
+- Native LightGBM report refresh still requires local `libomp`.
 - Results remain simulated inventory outcomes, not real Walmart replenishment costs.
 
 ## Latest Strategic Decision

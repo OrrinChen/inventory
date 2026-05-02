@@ -10,7 +10,33 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 14 bootstrap and robustness evidence is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, the Phase 10 decision-regret report, and Phase 11-14 synthetic no-data decision reports have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+Current phase: Phase 15 final evidence package and project hardening is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, the Phase 10 decision-regret report, Phase 11-14 synthetic no-data decision reports, and the Phase 15 final evidence package have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+
+## Reviewer Quickstart
+
+Read these first:
+
+1. `reports/final_report.md` for the end-to-end forecast-to-decision story.
+2. `artifacts/manifest.json` for every final report, source table, limitation, and reproduction command.
+3. `reports/m5_scale_stability_report.md` for bounded local-M5 rank-disagreement evidence.
+
+Regenerate the final evidence package:
+
+```bash
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Validate the package:
+
+```bash
+python3 -m pytest -q
+python3 -m ruff check .
+python3 -m ruff format --check .
+git diff --check -- .
+git status --short -- data/raw/m5
+```
+
+Interpretation rule: all inventory costs are simulated scenario outcomes based on M5 demand or synthetic no-data fixtures; they are not true Walmart inventory logs.
 
 Completed foundations:
 
@@ -53,6 +79,7 @@ Completed foundations:
 - Phase 12 backorder-vs-lost-sales report at `reports/backorder_vs_lost_sales_report.md`, with source table `reports/tables/backorder_vs_lost_sales.csv`.
 - Phase 13 calendar-regime stress report at `reports/calendar_regime_stress_report.md`, with source table `reports/tables/calendar_regime_stress.csv`.
 - Phase 14 bootstrap stability report at `reports/bootstrap_stability_report.md`, with source tables `reports/tables/bootstrap_summary.csv` and `reports/tables/bootstrap_runs.csv`.
+- Phase 15 final evidence package at `artifacts/manifest.json`, with copied run configs under `artifacts/run_configs/`, source tables under `artifacts/report_tables/`, and `reports/final_report.md`.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
@@ -178,4 +205,11 @@ Bootstrap stability smoke:
 ```bash
 python3 -m src.evaluation.bootstrap_stability --help
 python3 -m src.evaluation.bootstrap_stability --demo --report-output reports/bootstrap_stability_report.md --summary-output reports/tables/bootstrap_summary.csv --runs-output reports/tables/bootstrap_runs.csv
+```
+
+Final evidence package smoke:
+
+```bash
+python3 -m src.evaluation.run_all_reports --help
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
 ```

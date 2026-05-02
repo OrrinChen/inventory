@@ -1,0 +1,33 @@
+constraints:
+  budget_limit: 9.0
+  storage_capacity_units: 9.0
+  order_capacity_units: 9.0
+  unit_order_cost: 1.0
+  service_level_floor: 0.75
+
+allocation_methods:
+  independent_newsvendor:
+    constrained: false
+    description: Full independent newsvendor-style order target; used as the unconstrained oracle.
+
+  independent_service_level:
+    constrained: false
+    description: Full independent service-level order target; included as a policy baseline.
+
+  constrained_greedy:
+    constrained: true
+    description: Fills SKU targets in stable SKU order until shared limits bind.
+
+  constrained_optimization:
+    constrained: true
+    description: Allocates scarce units by marginal shortage-cost reduction.
+
+reporting:
+  metrics:
+    - budget_utilization
+    - capacity_utilization
+    - order_capacity_utilization
+    - constrained_total_cost
+    - service_level_violation_rate
+    - regret_vs_unconstrained_oracle
+    - cost_saving_vs_greedy

@@ -1,0 +1,31 @@
+fulfillment_modes:
+  lost_sales:
+    description: Unmet demand is lost immediately and charged as stockout cost.
+    metrics:
+      - lost_sales
+      - on_time_fill_rate
+      - eventual_fill_rate
+      - stockout_cost
+      - total_cost
+
+  backorder:
+    description: Unmet demand becomes FIFO backlog and can be fulfilled by future arrivals.
+    metrics:
+      - backlog_units
+      - backlog_clearance_rate
+      - average_delay_days
+      - on_time_fill_rate
+      - eventual_fill_rate
+      - backorder_cost
+      - delay_cost
+      - total_cost
+
+default_backorder_costs:
+  holding_cost_per_unit: 1.0
+  backorder_penalty_per_unit_day: 1.0
+  delay_penalty_per_unit_day: 1.0
+  ordering_cost_per_order: 0.0
+
+reporting:
+  compare_policy_rankings: true
+  note: Simulated costs are scenario assumptions, not true Walmart replenishment logs.

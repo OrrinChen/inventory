@@ -1,0 +1,401 @@
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import yaml
+
+from src.evaluation.bootstrap_stability import build_demo_bootstrap_stability_artifact
+from src.evaluation.decision_regret import build_demo_decision_regret_artifact
+from src.evaluation.lightgbm_decision import (
+    _structural_smoke_model_factory,
+    build_demo_lightgbm_decision_artifact,
+)
+from src.evaluation.regime_stress import build_demo_regime_stress_artifact
+from src.evaluation.scale_stability import build_demo_scale_stability_artifact
+from src.inventory.backorder_simulator import build_demo_backorder_artifact
+from src.optimization.replenishment_optimizer import build_demo_constrained_replenishment_artifact
+from src.reports.report_builder import ReportArtifact, build_demo_report
+
+
+@dataclass(frozen=True)
+class FinalEvidenceConfig:
+    """Filesystem configuration for the Phase 15 final evidence package."""
+
+    config_path: Path = Path("configs/final_o1.yaml")
+    report_dir: Path = Path("reports")
+    artifact_dir: Path = Path("artifacts")
+    manifest_path: Path = Path("artifacts/manifest.json")
+    run_config_dir: Path = Path("artifacts/run_configs")
+    report_table_dir: Path = Path("artifacts/report_tables")
+    plot_dir: Path = Path("artifacts/plots")
+    preserve_existing_reports: bool = True
+
+
+@dataclass(frozen=True)
+class FinalEvidencePackage:
+    """Materialized final evidence package and manifest path."""
+
+    manifest_path: Path
+    manifest: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ReportSpec:
+    """One final evidence report specification."""
+
+    name: str
+    output_name: str
+    reproduction_command: str
+    limitations: tuple[str, ...]
+    mode: str
+
+
+def load_final_evidence_config(path: Path = Path("configs/final_o1.yaml")) -> FinalEvidenceConfig:
+    """Load the Phase 15 final evidence package config."""
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+    outputs = (raw or {}).get("outputs", {})
+    return FinalEvidenceConfig(
+        config_path=path,
+        report_dir=Path(outputs.get("report_dir", "reports")),
+        artifact_dir=Path(outputs.get("artifact_dir", "artifacts")),
+        manifest_path=Path(outputs.get("manifest_path", "artifacts/manifest.json")),
+        run_config_dir=Path(outputs.get("run_config_dir", "artifacts/run_configs")),
+        report_table_dir=Path(outputs.get("report_table_dir", "artifacts/report_tables")),
+        plot_dir=Path(outputs.get("plot_dir", "artifacts/plots")),
+        preserve_existing_reports=bool(outputs.get("preserve_existing_reports", True)),
+    )
+
+
+def build_final_evidence_package(
+    config: FinalEvidenceConfig | None = None,
+) -> FinalEvidencePackage:
+    """Generate reports, source tables, copied configs, and the Phase 15 manifest."""
+    config = config or load_final_evidence_config()
+    _prepare_output_dirs(config)
+
+    report_entries = []
+    for spec in _report_specs():
+        artifact = _build_report_artifact(spec, config)
+        report_path = config.report_dir / spec.output_name
+        source_tables = _write_report_and_tables(
+            artifact=artifact,
+            report_path=report_path,
+            report_name=spec.name,
+            report_table_dir=config.report_table_dir,
+        )
+        report_entries.append(
+            {
+                "name": spec.name,
+                "path": str(report_path),
+                "mode": spec.mode,
+                "reproduction_command": spec.reproduction_command,
+                "source_tables": [str(path) for path in source_tables],
+                "limitations": list(spec.limitations),
+            }
+        )
+
+    run_configs = _copy_run_configs(config)
+    plot_readme = _write_plot_placeholder(config.plot_dir)
+    manifest = _build_manifest(
+        report_entries=report_entries,
+        run_configs=run_configs,
+        plot_artifacts=[plot_readme],
+    )
+    config.manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    config.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return FinalEvidencePackage(manifest_path=config.manifest_path, manifest=manifest)
+
+
+def _prepare_output_dirs(config: FinalEvidenceConfig) -> None:
+    config.report_dir.mkdir(parents=True, exist_ok=True)
+    config.artifact_dir.mkdir(parents=True, exist_ok=True)
+    config.run_config_dir.mkdir(parents=True, exist_ok=True)
+    config.report_table_dir.mkdir(parents=True, exist_ok=True)
+    config.plot_dir.mkdir(parents=True, exist_ok=True)
+
+
+def _report_specs() -> tuple[ReportSpec, ...]:
+    return (
+        ReportSpec(
+            name="final_report",
+            output_name="final_report.md",
+            mode="synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.reports.report_builder --demo --output reports/final_report.md"
+            ),
+            limitations=(
+                "Synthetic no-data report path; use local M5 commands for empirical refresh.",
+                "Inventory costs are simulated scenario outcomes.",
+            ),
+        ),
+        ReportSpec(
+            name="m5_scale_stability",
+            output_name="m5_scale_stability_report.md",
+            mode="bounded_local_m5_or_synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 "
+                "--lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced "
+                "--scenario high_stockout_penalty --scenario high_overstock_penalty "
+                "--report-output reports/m5_scale_stability_report.md --table-dir reports/tables"
+            ),
+            limitations=(
+                "Committed artifact may be a bounded local-M5 smoke run or synthetic fallback.",
+                "The full 100/250/500 item empirical run is intentionally longer.",
+            ),
+        ),
+        ReportSpec(
+            name="lightgbm_decision",
+            output_name="lightgbm_decision_report.md",
+            mode="structural_smoke",
+            reproduction_command=(
+                "python3 -m src.evaluation.lightgbm_decision --demo "
+                "--structural-smoke-estimator --output reports/lightgbm_decision_report.md"
+            ),
+            limitations=(
+                "Structural smoke estimator is used unless native LightGBM and libomp are "
+                "installed.",
+                "Not an M5 leaderboard result.",
+            ),
+        ),
+        ReportSpec(
+            name="decision_regret",
+            output_name="decision_regret_report.md",
+            mode="synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.evaluation.decision_regret --demo "
+                "--report-output reports/decision_regret_report.md "
+                "--table-output reports/tables/selection_regret.csv"
+            ),
+            limitations=(
+                "Synthetic no-data artifact validates selection mechanics.",
+                "Oracle comparisons are retrospective upper bounds, not deployable selectors.",
+            ),
+        ),
+        ReportSpec(
+            name="constrained_replenishment",
+            output_name="constrained_replenishment_report.md",
+            mode="synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.optimization.replenishment_optimizer --demo "
+                "--report-output reports/constrained_replenishment_report.md "
+                "--table-output reports/tables/constrained_replenishment.csv"
+            ),
+            limitations=(
+                "Synthetic no-data artifact validates allocation mechanics.",
+                "The optimizer is a transparent marginal-benefit allocator, not a full MILP.",
+            ),
+        ),
+        ReportSpec(
+            name="backorder_vs_lost_sales",
+            output_name="backorder_vs_lost_sales_report.md",
+            mode="synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.inventory.backorder_simulator --demo "
+                "--report-output reports/backorder_vs_lost_sales_report.md "
+                "--table-output reports/tables/backorder_vs_lost_sales.csv"
+            ),
+            limitations=(
+                "Synthetic no-data artifact validates fulfillment-mode mechanics.",
+                "Backorders are aggregate FIFO delayed demand, not customer-level records.",
+            ),
+        ),
+        ReportSpec(
+            name="calendar_regime_stress",
+            output_name="calendar_regime_stress_report.md",
+            mode="synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.evaluation.regime_stress --demo "
+                "--report-output reports/calendar_regime_stress_report.md "
+                "--table-output reports/tables/calendar_regime_stress.csv"
+            ),
+            limitations=(
+                "Synthetic no-data artifact validates regime-stress mechanics.",
+                "Regime slices are historical evaluation windows, not causal effect estimates.",
+            ),
+        ),
+        ReportSpec(
+            name="bootstrap_stability",
+            output_name="bootstrap_stability_report.md",
+            mode="synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.evaluation.bootstrap_stability --demo "
+                "--report-output reports/bootstrap_stability_report.md "
+                "--summary-output reports/tables/bootstrap_summary.csv "
+                "--runs-output reports/tables/bootstrap_runs.csv"
+            ),
+            limitations=(
+                "Synthetic no-data artifact validates robustness mechanics.",
+                "Intervals are repeated-sample stability summaries, not causal intervals.",
+            ),
+        ),
+    )
+
+
+def _build_report_artifact(spec: ReportSpec, config: FinalEvidenceConfig) -> ReportArtifact:
+    if (
+        spec.name == "m5_scale_stability"
+        and config.preserve_existing_reports
+        and (config.report_dir / spec.output_name).exists()
+    ):
+        return _existing_scale_stability_artifact(config.report_dir / spec.output_name)
+    if spec.name == "final_report":
+        return build_demo_report()
+    if spec.name == "m5_scale_stability":
+        artifact = build_demo_scale_stability_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "lightgbm_decision":
+        artifact = build_demo_lightgbm_decision_artifact(
+            model_factory=_structural_smoke_model_factory,
+        )
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "decision_regret":
+        artifact = build_demo_decision_regret_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "constrained_replenishment":
+        artifact = build_demo_constrained_replenishment_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "backorder_vs_lost_sales":
+        artifact = build_demo_backorder_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "calendar_regime_stress":
+        artifact = build_demo_regime_stress_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "bootstrap_stability":
+        artifact = build_demo_bootstrap_stability_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    raise ValueError(f"unknown report spec: {spec.name}")
+
+
+def _existing_scale_stability_artifact(report_path: Path) -> ReportArtifact:
+    table_dir = report_path.parent / "tables"
+    table_paths = {
+        "m5_scale_stability": table_dir / "m5_scale_stability.csv",
+        "rank_disagreement_by_lead_time": table_dir / "rank_disagreement_by_lead_time.csv",
+        "rank_disagreement_by_cost_scenario": (
+            table_dir / "rank_disagreement_by_cost_scenario.csv"
+        ),
+    }
+    tables = {name: pd.read_csv(path) for name, path in table_paths.items() if path.exists()}
+    if not tables:
+        artifact = build_demo_scale_stability_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    return ReportArtifact(markdown=report_path.read_text(encoding="utf-8"), tables=tables)
+
+
+def _write_report_and_tables(
+    artifact: ReportArtifact,
+    report_path: Path,
+    report_name: str,
+    report_table_dir: Path,
+) -> list[Path]:
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_table_dir.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(artifact.markdown, encoding="utf-8")
+    source_tables = []
+    for table_name, table in artifact.tables.items():
+        table_path = report_table_dir / f"{report_name}__{table_name}.csv"
+        table.to_csv(table_path, index=False)
+        source_tables.append(table_path)
+    return source_tables
+
+
+def _copy_run_configs(config: FinalEvidenceConfig) -> list[str]:
+    config_paths = [config.config_path, *_default_config_paths()]
+    copied_paths = []
+    seen_names = set()
+    for source in config_paths:
+        if not source.exists() or source.name in seen_names:
+            continue
+        destination = config.run_config_dir / source.name
+        shutil.copyfile(source, destination)
+        copied_paths.append(str(destination))
+        seen_names.add(source.name)
+    return copied_paths
+
+
+def _default_config_paths() -> tuple[Path, ...]:
+    return (
+        Path("configs/data_subset.yaml"),
+        Path("configs/cost_scenarios.yaml"),
+        Path("configs/forecast_models.yaml"),
+        Path("configs/inventory_policies.yaml"),
+        Path("configs/stress_tests.yaml"),
+        Path("configs/lightgbm_forecast.yaml"),
+        Path("configs/replenishment_constraints.yaml"),
+        Path("configs/fulfillment_modes.yaml"),
+        Path("configs/regime_stress.yaml"),
+        Path("configs/bootstrap_stability.yaml"),
+    )
+
+
+def _write_plot_placeholder(plot_dir: Path) -> str:
+    plot_dir.mkdir(parents=True, exist_ok=True)
+    readme = plot_dir / "README.md"
+    readme.write_text(
+        "\n".join(
+            [
+                "# Plot Artifacts",
+                "",
+                "Chart rendering is intentionally deferred in Phase 15.",
+                "The CSV files under `artifacts/report_tables/` are the plot-ready sources.",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return str(readme)
+
+
+def _build_manifest(
+    report_entries: list[dict[str, Any]],
+    run_configs: list[str],
+    plot_artifacts: list[str],
+) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "project": "Decision-Focused Inventory Optimization under Uncertainty",
+        "project_id": "O1 Inventory",
+        "thesis": "forecast accuracy != decision quality",
+        "inventory_cost_statement": (
+            "All inventory costs in this package are simulated scenario outcomes based on M5 "
+            "demand or synthetic no-data fixtures, not true Walmart inventory logs."
+        ),
+        "reports": report_entries,
+        "run_configs": run_configs,
+        "plot_artifacts": plot_artifacts,
+        "validation_commands": [
+            "python3 -m pytest -q",
+            "python3 -m ruff check .",
+            "python3 -m ruff format --check .",
+            "git diff --check -- .",
+            "git status --short -- data/raw/m5",
+        ],
+    }
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Build the Phase 15 final evidence package.")
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("configs/final_o1.yaml"),
+        help="Final evidence package YAML config.",
+    )
+    return parser
+
+
+def main() -> None:
+    parser = _build_parser()
+    args = parser.parse_args()
+    package = build_final_evidence_package(load_final_evidence_config(args.config))
+    print(f"wrote {package.manifest_path}")
+
+
+if __name__ == "__main__":
+    main()
