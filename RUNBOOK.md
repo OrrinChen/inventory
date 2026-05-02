@@ -376,6 +376,29 @@ Interpretation rules:
 - Treat the committed report as a synthetic no-data artifact until it is regenerated on a real M5 subset.
 - Costs remain simulated scenario outcomes, not true Walmart inventory costs.
 
+## Phase 14 Bootstrap Robustness
+
+Validate the bootstrap stability utilities with:
+
+```bash
+python3 -m pytest tests/test_bootstrap_stability.py -v
+python3 -m src.evaluation.bootstrap_stability --help
+```
+
+Generate the committed synthetic no-data report and source tables with:
+
+```bash
+python3 -m src.evaluation.bootstrap_stability --demo --report-output reports/bootstrap_stability_report.md --summary-output reports/tables/bootstrap_summary.csv --runs-output reports/tables/bootstrap_runs.csv
+```
+
+Interpretation rules:
+
+- Bootstrap runs resample existing decision-evidence rows and record `random_seed`, `subset_rule`, item/store/category/cutoff coverage, and sample size.
+- Use `rank_disagreement_rate`, `cost_regret_vs_best`, `stockout_cost_reduction`, and `fill_rate_delta` to describe stability across repeated subsets.
+- Confidence intervals are repeated-sample stability summaries, not causal confidence intervals.
+- Treat the committed report as a synthetic no-data artifact until it is regenerated from larger real M5 evidence tables.
+- Costs remain simulated scenario outcomes, not true Walmart inventory costs.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

@@ -23,20 +23,20 @@ Completed:
 - Phase 11 Constrained Replenishment: shared budget/capacity allocation optimizer, greedy baseline, report, and CSV source table.
 - Phase 12 Backorders: FIFO delayed-fulfillment simulator, lost-sales comparison, service-contract metrics, report, and CSV source table.
 - Phase 13 Calendar-Regime Stress: known-calendar and lagged-feature regime slices, uncertainty/policy comparison, report, and CSV source table.
+- Phase 14 Bootstrap Robustness: repeated subset sampling over item/store/category/cutoff metadata, summary confidence intervals, report, and CSV source tables.
 
 Current phase:
 
-- MVP complete. Phase 13 realistic demand shock and calendar-regime stress tests are complete. Next active build phase is Phase 14: Bootstrap and Robustness Evidence.
+- MVP complete. Phase 14 bootstrap and robustness evidence is complete. Next active build phase is Phase 15: Final Evidence Package and Project Hardening.
 
 Deferred:
 
-- Bootstrap robustness evidence.
 - Cloud deployment.
 
 Next autonomous action:
 
 ```text
-If continuing after Phase 13, build Phase 14 bootstrap and robustness evidence.
+If continuing after Phase 14, build Phase 15 final evidence package and project hardening.
 Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
@@ -755,30 +755,30 @@ Goal: show that the core rank-disagreement result is not driven by one hand-pick
 
 Repeated experiments:
 
-- [ ] Bootstrap item subsets.
-- [ ] Bootstrap stores.
-- [ ] Bootstrap categories or departments.
-- [ ] Multiple random seeds.
-- [ ] Multiple cutoff windows.
+- [x] Bootstrap item subsets.
+- [x] Bootstrap stores.
+- [x] Bootstrap categories or departments.
+- [x] Multiple random seeds.
+- [x] Multiple cutoff windows.
 
 Distributional outputs:
 
-- [ ] `rank_disagreement_rate` mean and standard deviation.
-- [ ] `cost_regret` mean and standard deviation.
-- [ ] Stockout reduction confidence intervals.
-- [ ] Fill-rate improvement confidence intervals.
+- [x] `rank_disagreement_rate` mean and standard deviation.
+- [x] `cost_regret` mean and standard deviation.
+- [x] Stockout reduction confidence intervals.
+- [x] Fill-rate improvement confidence intervals.
 
 Artifacts:
 
-- [ ] `src/evaluation/bootstrap_stability.py`.
-- [ ] `reports/bootstrap_stability_report.md`.
-- [ ] `reports/tables/bootstrap_summary.csv`.
-- [ ] `tests/test_bootstrap_stability.py`.
+- [x] `src/evaluation/bootstrap_stability.py`.
+- [x] `reports/bootstrap_stability_report.md`.
+- [x] `reports/tables/bootstrap_summary.csv`.
+- [x] `tests/test_bootstrap_stability.py`.
 
 Acceptance criteria:
 
-- [ ] Random seeds, subset rules, categories, stores, and cutoff windows are recorded.
-- [ ] Confidence intervals and repeated-run summaries are reported without overstating causality.
+- [x] Random seeds, subset rules, categories, stores, and cutoff windows are recorded.
+- [x] Confidence intervals and repeated-run summaries are reported without overstating causality.
 
 Target claim:
 

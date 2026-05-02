@@ -1,0 +1,25 @@
+bootstrap:
+  random_seeds:
+    - 11
+    - 23
+    - 37
+    - 41
+    - 53
+  sample_fraction: 0.75
+  sample_with_replacement: true
+
+metadata_columns:
+  item_column: item_id
+  store_column: store_id
+  category_column: category_id
+  cutoff_column: forecast_cutoff
+
+metrics:
+  - rank_disagreement_rate
+  - cost_regret_vs_best
+  - stockout_cost_reduction
+  - fill_rate_delta
+
+reporting:
+  confidence_interval_method: percentile_2_5_to_97_5
+  note: Repeated-run summaries are stability checks, not causal confidence intervals.

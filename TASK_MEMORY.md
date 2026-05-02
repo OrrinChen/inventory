@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add calendar regime stress tests`
-Current phase: MVP complete; Phase 13 realistic demand shock and calendar-regime stress tests completed
+Latest commit: `feat: add bootstrap stability evidence`
+Current phase: MVP complete; Phase 14 bootstrap and robustness evidence completed
 Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
-Next recommended action: proceed to Phase 14 bootstrap and robustness evidence; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
+Next recommended action: proceed to Phase 15 final evidence package and project hardening; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, and a Phase 13 calendar-regime stress report path.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, and a Phase 14 bootstrap robustness report path.
 
 ## Completed Phases
 
@@ -632,7 +632,43 @@ Known limitations:
 - Native LightGBM normal-period overfit checks remain blocked until the local `libomp` runtime is available.
 - Multi-lead-time empirical regime stress is deferred to a longer evidence refresh.
 - Results remain simulated inventory outcomes, not real Walmart replenishment costs.
-- Phase 14 bootstrap and robustness evidence remains future work.
+- Phase 14 bootstrap and robustness evidence is now handled by the bootstrap stability report path.
+
+### Phase 14: Bootstrap and Robustness Evidence
+
+Commit: `feat: add bootstrap stability evidence`
+What changed:
+
+- Added `src/evaluation/bootstrap_stability.py` with repeated subset sampling over decision-evidence rows.
+- Added `BootstrapStabilityConfig`, bootstrap run metadata, summary-table construction, Markdown report rendering, and CLI artifact writing.
+- Recorded random seeds, subset rule, sample size, sampled item/store/category metadata, and cutoff coverage for each bootstrap run.
+- Summarized `rank_disagreement_rate`, `cost_regret_vs_best`, `stockout_cost_reduction`, and `fill_rate_delta` with mean, standard deviation, and confidence bounds.
+- Added `configs/bootstrap_stability.yaml`.
+- Added `reports/bootstrap_stability_report.md` as a synthetic no-data Phase 14 report.
+- Added source tables `reports/tables/bootstrap_summary.csv` and `reports/tables/bootstrap_runs.csv`.
+- Added `tests/test_bootstrap_stability.py`.
+- Updated README, ROADMAP, RUNBOOK, VALIDATION, and TASK_MEMORY for Phase 14.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because `src.evaluation.bootstrap_stability` did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_bootstrap_stability.py -q` passed with 4 tests after implementation.
+- 2026-05-02: `python3 -m src.evaluation.bootstrap_stability --help` exited 0.
+- 2026-05-02: `python3 -m src.evaluation.bootstrap_stability --demo --report-output reports/bootstrap_stability_report.md --summary-output reports/tables/bootstrap_summary.csv --runs-output reports/tables/bootstrap_runs.csv` exited 0.
+- 2026-05-02: The demo artifact reports repeated-subset stability summaries and states that intervals are not causal confidence intervals.
+- 2026-05-02: `python3 -m pytest -q` passed with 81 tests.
+- 2026-05-02: `python3 -m ruff check .` passed.
+- 2026-05-02: `python3 -m ruff format --check .` passed with 60 files already formatted.
+- 2026-05-02: `git diff --check -- .` passed.
+- 2026-05-02: `git status --short -- data/raw/m5` returned no tracked raw-data changes.
+
+Known limitations:
+
+- The committed Phase 14 report is a synthetic no-data artifact; it validates robustness mechanics but is not a large real M5 bootstrap study.
+- The current bootstrap resamples existing decision-evidence rows rather than rerunning the full forecast-to-inventory pipeline for every subset.
+- Confidence intervals are repeated-sample stability summaries, not causal estimates.
+- Larger real M5 robustness evidence should be regenerated after the Phase 15 evidence package defines canonical run configs.
+- Results remain simulated inventory outcomes, not real Walmart replenishment costs.
 
 ## Latest Strategic Decision
 

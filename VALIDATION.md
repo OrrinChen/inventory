@@ -360,3 +360,23 @@ uncertainty methods and policies are compared on identical regime windows
 the report includes known_signal_columns, forecast_uncertainty_source, policy, stockout_cost, fill_rate, and total_cost
 the report states that costs are simulated scenario outcomes and the committed artifact is synthetic no-data
 ```
+
+## Bootstrap Robustness Validation
+
+Run these once Phase 14 bootstrap robustness modules exist:
+
+```bash
+python3 -m pytest tests/test_bootstrap_stability.py -v
+python3 -m src.evaluation.bootstrap_stability --help
+python3 -m src.evaluation.bootstrap_stability --demo --report-output reports/bootstrap_stability_report.md --summary-output reports/tables/bootstrap_summary.csv --runs-output reports/tables/bootstrap_runs.csv
+```
+
+Expected result:
+
+```text
+bootstrap runs record random_seed, subset_rule, sample_size, item/store/category coverage, and cutoff coverage
+summary tables include mean, standard deviation, and confidence bounds for rank_disagreement_rate, cost_regret_vs_best, stockout_cost_reduction, and fill_rate_delta
+the report states that robustness summaries test whether results depend on a single hand-picked subset
+the report does not present repeated-sample intervals as causal confidence intervals
+the report states that costs are simulated scenario outcomes and the committed artifact is synthetic no-data
+```

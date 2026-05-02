@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 13 calendar-regime stress testing is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, and the Phase 10 decision-regret report have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+Current phase: Phase 14 bootstrap and robustness evidence is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, the Phase 10 decision-regret report, and Phase 11-14 synthetic no-data decision reports have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
 
 Completed foundations:
 
@@ -52,6 +52,7 @@ Completed foundations:
 - Phase 11 constrained replenishment report at `reports/constrained_replenishment_report.md`, with source table `reports/tables/constrained_replenishment.csv`.
 - Phase 12 backorder-vs-lost-sales report at `reports/backorder_vs_lost_sales_report.md`, with source table `reports/tables/backorder_vs_lost_sales.csv`.
 - Phase 13 calendar-regime stress report at `reports/calendar_regime_stress_report.md`, with source table `reports/tables/calendar_regime_stress.csv`.
+- Phase 14 bootstrap stability report at `reports/bootstrap_stability_report.md`, with source tables `reports/tables/bootstrap_summary.csv` and `reports/tables/bootstrap_runs.csv`.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
@@ -170,4 +171,11 @@ Calendar-regime stress smoke:
 ```bash
 python3 -m src.evaluation.regime_stress --help
 python3 -m src.evaluation.regime_stress --demo --report-output reports/calendar_regime_stress_report.md --table-output reports/tables/calendar_regime_stress.csv
+```
+
+Bootstrap stability smoke:
+
+```bash
+python3 -m src.evaluation.bootstrap_stability --help
+python3 -m src.evaluation.bootstrap_stability --demo --report-output reports/bootstrap_stability_report.md --summary-output reports/tables/bootstrap_summary.csv --runs-output reports/tables/bootstrap_runs.csv
 ```
