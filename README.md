@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 8 scale-stability evidence tooling is complete with a bounded local-M5 smoke artifact. Residual-calibrated quantile forecasts, split conformal intervals, and the real M5 subset report have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+Current phase: Phase 9 LightGBM baseline code and structural decision-report artifact are complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, and the bounded Phase 8 scale-stability artifact have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
 
 Completed foundations:
 
@@ -46,6 +46,8 @@ Completed foundations:
 - Real M5 report comparison now also includes `split_conformal_interval` forecasts, with conformal upper bounds exposed as policy-ready `q_*` columns.
 - Phase 8 scale-stability tables summarize rank-disagreement rate, cost regret, best-RMSE model, best-inventory-cost model, fill-rate deltas, stockout-cost reductions, and coverage/calibration errors across lead-time and cost-scenario slices.
 - Bounded Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`.
+- Leakage-safe direct-horizon LightGBM point and quantile baselines, plus LightGBM residual-calibrated and split-conformal variants.
+- Phase 9 structural report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
@@ -125,3 +127,15 @@ Scale-stability smoke:
 python3 -m src.evaluation.scale_stability --demo
 python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
+
+LightGBM forecast smoke:
+
+```bash
+python3 -m src.forecasting.lightgbm_models --help
+python3 -m src.evaluation.lightgbm_decision --help
+python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator --output reports/lightgbm_decision_report.md
+```
+
+Native LightGBM execution requires the optional `lightgbm` package and, on macOS, the OpenMP
+runtime `libomp`. The committed Phase 9 report is labelled as a structural smoke artifact because
+this local machine can import the Python package only after `libomp` is installed.

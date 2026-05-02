@@ -34,8 +34,12 @@ probabilistic_models:
       - 0.95
     uncertainty_source: split_conformal_interval
 
-deferred_models:
+lightgbm_models:
   lightgbm_point:
-    reason: add after deterministic baselines and inventory simulator are stable
+    enabled: true
+    config: configs/lightgbm_forecast.yaml
+    uncertainty_source: lightgbm_point
   lightgbm_quantile:
-    reason: add after nonparametric residual calibration is validated
+    enabled: true
+    config: configs/lightgbm_forecast.yaml
+    uncertainty_source: lightgbm_quantile

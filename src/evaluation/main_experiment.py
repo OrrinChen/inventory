@@ -329,15 +329,28 @@ def add_heuristic_uncertainty_columns(
     if "forecast_std" not in output.columns:
         output["forecast_std"] = np.sqrt(np.maximum(forecast_values, min_std))
         generated = True
+    else:
+        missing_std = output["forecast_std"].isna()
+        if missing_std.any():
+            output.loc[missing_std, "forecast_std"] = np.sqrt(
+                np.maximum(forecast_values[missing_std], min_std)
+            )
+            generated = True
 
     std = output["forecast_std"].astype(float).clip(lower=min_std)
     for quantile in quantiles:
         _validate_quantile(quantile)
         column = _quantile_column_name(quantile)
+        heuristic_quantile = (
+            forecast_values + QUANTILE_Z_SCORES.get(round(float(quantile), 2), 0.0) * std
+        ).clip(lower=0.0)
         if column in output.columns:
+            missing_quantile = output[column].isna()
+            if missing_quantile.any():
+                output.loc[missing_quantile, column] = heuristic_quantile[missing_quantile]
+                generated = True
             continue
-        z_score = QUANTILE_Z_SCORES.get(round(float(quantile), 2), 0.0)
-        output[column] = (forecast_values + z_score * std).clip(lower=0.0)
+        output[column] = heuristic_quantile
         generated = True
 
     if "forecast_uncertainty_source" not in output.columns:

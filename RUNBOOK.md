@@ -258,6 +258,33 @@ The full intended run can be slow because it executes the full forecast-to-polic
 every scale, lead-time, scenario, uncertainty-source, model, and policy slice. Keep the report
 honest about the exact `max_items` values that were actually run.
 
+## Phase 9 LightGBM Baselines
+
+Validate the LightGBM feature and report plumbing with:
+
+```bash
+python3 -m pytest tests/test_lightgbm_forecasts.py -v
+python3 -m src.forecasting.lightgbm_models --help
+python3 -m src.evaluation.lightgbm_decision --help
+```
+
+Generate the committed structural smoke report with:
+
+```bash
+python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator --output reports/lightgbm_decision_report.md
+```
+
+Run a native LightGBM dependency check with:
+
+```bash
+python3 -m src.forecasting.lightgbm_models --check-dependency
+```
+
+If this fails on macOS with a missing `libomp.dylib`, install the OpenMP runtime first and rerun
+the report without `--structural-smoke-estimator`. The structural smoke flag is only for validating
+repo plumbing when native LightGBM cannot load locally; keep reports honest about which path was
+used.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

@@ -4,9 +4,9 @@
 
 Current branch: `codex/ashare-radar-phase1a`
 Latest commit: `feat: add M5 scale stability evidence`
-Current phase: MVP complete; Phase 8 scale-stability tooling and bounded local-M5 smoke artifact completed
-Main blocker: none for the MVP; raw M5 CSVs are local ignored inputs
-Next recommended action: run the full 100/250/500 item Phase 8 evidence refresh when runtime budget allows, then proceed to Phase 9 LightGBM point and quantile baselines
+Current phase: MVP complete; Phase 9 LightGBM baseline code and structural decision-report artifact completed
+Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
+Next recommended action: proceed to Phase 10 decision regret and policy selection; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, a final report builder, and Phase 8 scale-stability evidence tooling.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, a final report builder, Phase 8 scale-stability evidence tooling, and a Phase 9 LightGBM decision report path.
 
 ## Completed Phases
 
@@ -482,6 +482,38 @@ Known limitations:
 - The CLI supports `--max-items 100 --max-items 250 --max-items 500`, but that full run can be slow because it reruns the full forecast-to-inventory simulator for every scale, lead-time, cost-scenario, model, uncertainty-source, and policy slice.
 - Results remain simulated inventory outcomes based on M5 demand; they are not real Walmart inventory costs.
 - Next work should either run the long 100/250/500 evidence refresh with adequate runtime budget or proceed to Phase 9 LightGBM baselines.
+
+### Phase 9: LightGBM Point and Quantile Baselines
+
+Commit: `feat: add LightGBM decision baselines`
+What changed:
+
+- Added `src/forecasting/lightgbm_models.py` with leakage-safe direct-horizon feature construction.
+- Added LightGBM point forecasts, LightGBM quantile forecasts, LightGBM residual-calibrated quantile variants, and LightGBM split-conformal interval variants.
+- Kept LightGBM as a lazy optional dependency so default imports and `--help` paths do not require native LightGBM.
+- Added injected-estimator support so tests validate feature construction, schema, calibration, conformal, and simulator integration without relying on native LightGBM availability.
+- Updated `add_heuristic_uncertainty_columns` so mixed point/quantile forecast tables fill missing `q_*` values for point rows instead of leaving NaNs.
+- Added `src/evaluation/lightgbm_decision.py` for a Phase 9 report path.
+- Added `configs/lightgbm_forecast.yaml` and updated `configs/forecast_models.yaml`.
+- Generated `reports/lightgbm_decision_report.md` as a structural smoke artifact labelled with its injected-estimator limitation.
+- Added `tests/test_lightgbm_forecasts.py`.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with LightGBM commands and macOS `libomp` notes.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because `src.evaluation.lightgbm_decision` did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_lightgbm_forecasts.py -q` passed with 6 tests after implementation.
+- 2026-05-02: `python3 -m src.evaluation.lightgbm_decision --help` exited 0.
+- 2026-05-02: `python3 -m src.forecasting.lightgbm_models --help` exited 0.
+- 2026-05-02: `python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator --output reports/lightgbm_decision_report.md` exited 0.
+- 2026-05-02: Native `lightgbm` import currently fails on this macOS machine because `libomp.dylib` is missing; the code now raises a clear optional-dependency message for this path.
+
+Known limitations:
+
+- The committed Phase 9 report is a structural smoke report, not a native LightGBM empirical run.
+- Native LightGBM execution requires both the optional Python package and the OpenMP runtime `libomp` on this machine.
+- LightGBM hyperparameters are conservative defaults and are not tuned for the M5 leaderboard.
+- Phase 10 decision-regret selection remains future work.
 
 ## Latest Strategic Decision
 

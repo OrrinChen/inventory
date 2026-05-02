@@ -1,0 +1,73 @@
+lightgbm:
+  enabled: true
+  purpose: stronger forecasting baseline for downstream inventory decisions
+  not_a_leaderboard_model: true
+
+feature_policy:
+  allowed:
+    - static item/store/category identifiers
+    - demand observed at or before the forecast origin
+    - lagged demand
+    - rolling means through the forecast origin
+    - known calendar fields derived from origin and target dates
+  prohibited:
+    - future demand after the forecast origin
+    - future price backfills
+    - unknown future event labels
+    - target-period actual demand as a feature
+
+direct_horizon_features:
+  lag_days:
+    - 1
+    - 7
+    - 28
+  rolling_windows:
+    - 7
+    - 28
+  horizon_days: 28
+  calibration_window_days: 28
+
+models:
+  point:
+    model_name: lightgbm_point
+    objective: regression
+    forecast_uncertainty_source: lightgbm_point
+
+  quantile:
+    model_name: lightgbm_quantile
+    objective: quantile
+    quantiles:
+      - 0.50
+      - 0.80
+      - 0.90
+      - 0.95
+    forecast_uncertainty_source: lightgbm_quantile
+
+  residual_calibrated:
+    base_model: lightgbm_point
+    calibration_window_days: 28
+    quantiles:
+      - 0.50
+      - 0.80
+      - 0.90
+      - 0.95
+    forecast_uncertainty_source: residual_calibrated_quantile
+
+  split_conformal:
+    base_model: lightgbm_point
+    calibration_window_days: 28
+    confidence_levels:
+      - 0.50
+      - 0.80
+      - 0.90
+      - 0.95
+    forecast_uncertainty_source: split_conformal_interval
+
+default_params:
+  n_estimators: 80
+  learning_rate: 0.05
+  num_leaves: 15
+  min_child_samples: 5
+  random_state: 42
+  n_jobs: 1
+  verbosity: -1

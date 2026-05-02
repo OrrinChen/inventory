@@ -259,3 +259,24 @@ the report states exact subset size, lead times, cost scenarios, and simulation 
 the report does not describe simulated inventory costs as real Walmart inventory costs
 raw M5 CSVs remain untracked
 ```
+
+## LightGBM Forecast Validation
+
+Run these once Phase 9 LightGBM baseline modules exist:
+
+```bash
+python3 -m pytest tests/test_lightgbm_forecasts.py -v
+python3 -m src.forecasting.lightgbm_models --help
+python3 -m src.evaluation.lightgbm_decision --help
+python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator --output reports/lightgbm_decision_report.md
+```
+
+Expected result:
+
+```text
+LightGBM feature frames use no demand after the cutoff date
+point, quantile, residual-calibrated, and split-conformal variants use the shared forecast schema
+LightGBM rows flow through forecast metrics and inventory cost metrics
+the report states that the structural smoke artifact is not an M5 leaderboard result
+native LightGBM runs require the optional lightgbm package and macOS libomp runtime when applicable
+```

@@ -17,15 +17,15 @@ Completed:
 - Real-M5 Static Report Artifact: generated `reports/m5_subset_report.md` from local M5 CSVs with explicit simulation assumptions and rank-disagreement examples.
 - Residual-Calibrated Quantile Forecasts: nonparametric pre-cutoff residual calibration, coverage metrics, and report comparison against heuristic point-forecast envelopes.
 - Split-Conformal Interval Forecasts: two-sided interval forecasts from pre-cutoff absolute residuals, interval coverage/width metrics, and report comparison against residual calibration.
+- Phase 8 Scale-Stability Evidence: scale-stability tooling, bounded local-M5 artifact, and CSV source tables.
+- Phase 9 LightGBM Baselines: leakage-safe direct-horizon LightGBM point/quantile code paths, residual-calibrated and split-conformal variants, tests, config, and a structural decision report artifact.
 
 Current phase:
 
-- MVP complete. Phase 8 scale-stability tooling and bounded local-M5 smoke artifact are complete. Next active build phase is Phase 9: LightGBM Point and Quantile Baselines, after any desired long-running 100/250/500 Phase 8 evidence refresh.
+- MVP complete. Phase 9 LightGBM baseline code and structural decision-report artifact are complete. Next active build phase is Phase 10: Decision Regret and Policy Selection.
 
 Deferred:
 
-- LightGBM point forecast.
-- LightGBM quantile forecast.
 - Constrained replenishment optimization.
 - Backorder mode.
 - Calendar-regime stress tests.
@@ -35,7 +35,8 @@ Deferred:
 Next autonomous action:
 
 ```text
-If extending O1, scale the real M5 subset to 100-500 SKUs and rerun the same conformal/residual-calibrated report before adding LightGBM.
+If continuing after Phase 9, build Phase 10 validation-to-test decision regret and policy-selection evidence.
+Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
 ## Project Positioning
@@ -215,9 +216,9 @@ Models:
 - [x] Naive forecast.
 - [x] Seasonal naive forecast.
 - [x] Moving average forecast.
-- [ ] LightGBM point forecast. Deferred until after simulator MVP.
+- [x] LightGBM point forecast.
 - [x] Residual-calibrated quantile forecast.
-- [ ] LightGBM quantile forecast. Deferred until after residual calibration.
+- [x] LightGBM quantile forecast.
 - [x] Split conformal interval forecasts.
 - [x] Calibration layer for probabilistic forecasts.
 
@@ -331,9 +332,9 @@ Forecast models:
 - [x] Naive.
 - [x] Seasonal naive.
 - [x] Moving average.
-- [ ] LightGBM point. Deferred until after the deterministic main experiment works.
+- [x] LightGBM point.
 - [x] Residual-calibrated quantile.
-- [ ] LightGBM quantile. Deferred until after residual calibration is validated.
+- [x] LightGBM quantile.
 
 Policies:
 
@@ -537,27 +538,32 @@ Purpose:
 Test whether stronger forecast models remove or preserve the need for decision-aware uncertainty evaluation.
 ```
 
+Status: complete as a code/test/report milestone. Native LightGBM execution on this local macOS
+machine requires the optional OpenMP runtime `libomp`; the committed report is therefore labelled
+as a structural smoke artifact generated through an injected estimator. Regenerate it with native
+LightGBM once `libomp` is available.
+
 Tasks:
 
-- [ ] Add leakage-safe LightGBM point forecasts.
-- [ ] Add LightGBM quantile forecasts.
-- [ ] Add LightGBM residual-calibrated quantile variants.
-- [ ] Add LightGBM split-conformal interval variants.
-- [ ] Compare LightGBM against naive, seasonal naive, and moving average baselines in the same inventory simulator.
-- [ ] Record feature availability assumptions and prohibit future demand leakage, future price backfill, and unknown future-event leakage.
+- [x] Add leakage-safe LightGBM point forecasts.
+- [x] Add LightGBM quantile forecasts.
+- [x] Add LightGBM residual-calibrated quantile variants.
+- [x] Add LightGBM split-conformal interval variants.
+- [x] Compare LightGBM against naive, seasonal naive, and moving average baselines in the same inventory simulator.
+- [x] Record feature availability assumptions and prohibit future demand leakage, future price backfill, and unknown future-event leakage.
 
 Artifacts:
 
-- [ ] `src/forecasting/lightgbm_models.py`.
-- [ ] `configs/lightgbm_forecast.yaml`.
-- [ ] `reports/lightgbm_decision_report.md`.
-- [ ] `tests/test_lightgbm_forecasts.py`.
+- [x] `src/forecasting/lightgbm_models.py`.
+- [x] `configs/lightgbm_forecast.yaml`.
+- [x] `reports/lightgbm_decision_report.md`.
+- [x] `tests/test_lightgbm_forecasts.py`.
 
 Acceptance criteria:
 
-- [ ] Forecast features are leakage-safe.
-- [ ] LightGBM rows report point metrics, quantile coverage, calibration error, inventory cost, stockout cost, holding cost, and fill rate.
-- [ ] Report emphasizes decision quality, not leaderboard rank.
+- [x] Forecast features are leakage-safe.
+- [x] LightGBM rows report point metrics, quantile coverage, calibration error, inventory cost, stockout cost, holding cost, and fill rate.
+- [x] Report emphasizes decision quality, not leaderboard rank.
 
 Target claim:
 
