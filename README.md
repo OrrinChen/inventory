@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: Phase 16 resume and interview closeout is complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, the Phase 10 decision-regret report, Phase 11-14 synthetic no-data decision reports, the Phase 15 final evidence package, and the Phase 16 interview materials have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+Current phase: all required and optional roadmap phases are complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, the Phase 10 decision-regret report, Phase 11-14 synthetic no-data decision reports, the Phase 15 final evidence package, the Phase 16 interview materials, and the selected Phase 17 rolling-horizon extension have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
 
 ## Reviewer Quickstart
 
@@ -82,6 +82,7 @@ Completed foundations:
 - Phase 14 bootstrap stability report at `reports/bootstrap_stability_report.md`, with source tables `reports/tables/bootstrap_summary.csv` and `reports/tables/bootstrap_runs.csv`.
 - Phase 15 final evidence package at `artifacts/manifest.json`, with copied run configs under `artifacts/run_configs/`, source tables under `artifacts/report_tables/`, and `reports/final_report.md`.
 - Phase 16 resume/interview closeout docs under `docs/`.
+- Optional Phase 17 rolling-horizon deployment simulation at `reports/rolling_horizon_report.md`, with source table `reports/tables/rolling_horizon.csv`.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
@@ -220,4 +221,13 @@ Resume/interview closeout smoke:
 
 ```bash
 python3 -m pytest tests/test_phase16_closeout_docs.py -v
+```
+
+Rolling-horizon extension smoke:
+
+```bash
+python3 -m pytest tests/test_rolling_horizon_simulation.py -v
+python3 -m src.evaluation.rolling_horizon --help
+python3 -m src.evaluation.rolling_horizon --demo --report-output reports/rolling_horizon_report.md --table-output reports/tables/rolling_horizon.csv
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
 ```

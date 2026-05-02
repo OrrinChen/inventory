@@ -26,10 +26,11 @@ Completed:
 - Phase 14 Bootstrap Robustness: repeated subset sampling over item/store/category/cutoff metadata, summary confidence intervals, report, and CSV source tables.
 - Phase 15 Final Evidence Package: one-command report packaging, artifact manifest, copied run configs, report-table archive, and hardened docs.
 - Phase 16 Resume and Interview Closeout: case study, interview Q&A, resume bullets, one-pager, and docs tests.
+- Optional Phase 17 Research Extension: selected online rolling-horizon deployment simulation, report, source table, config, tests, and final-package integration.
 
 Current phase:
 
-- MVP complete. Phase 16 resume and interview closeout is complete. Optional Phase 17 research extension is the only remaining roadmap phase.
+- MVP complete. All required and optional roadmap phases are complete. Optional Phase 17 selected exactly one extension: online rolling-horizon deployment simulation.
 
 Deferred:
 
@@ -38,7 +39,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 16, choose exactly one Optional Phase 17 research extension.
+If continuing after Phase 17, refresh empirical evidence rather than adding new roadmap scope.
 Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
@@ -876,13 +877,28 @@ Options:
 - [ ] Decision-focused forecast training.
 - [ ] Risk-constrained inventory optimization.
 - [ ] Multi-echelon inventory toy extension.
-- [ ] Online rolling-horizon deployment simulation.
+- [x] Online rolling-horizon deployment simulation.
 
 Selection rule:
 
 ```text
 Choose exactly one optional extension. Do not expand all four.
 ```
+
+Selected extension:
+
+- [x] `src/evaluation/rolling_horizon.py`.
+- [x] `configs/rolling_horizon.yaml`.
+- [x] `reports/rolling_horizon_report.md`.
+- [x] `reports/tables/rolling_horizon.csv`.
+- [x] `tests/test_rolling_horizon_simulation.py`.
+- [x] Integrated into `src/evaluation/run_all_reports.py` and `artifacts/manifest.json`.
+
+Acceptance criteria:
+
+- [x] The extension replans forecasts each review date using only demand observed through that date.
+- [x] Lead-time arrivals, order quantities, daily cost, fill rate, and forecast origins are recorded.
+- [x] Reports state that costs are simulated scenario outcomes, not true Walmart inventory costs.
 
 ## Global Rules for Remaining Phases
 

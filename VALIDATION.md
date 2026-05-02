@@ -420,3 +420,25 @@ docs/resume_bullets.md is honest about simulated costs and M5 limitations
 docs/project_one_pager.md identifies problem, method, assumptions, main results, limitations, and reproduction steps
 raw M5 CSVs remain untracked
 ```
+
+## Optional Rolling-Horizon Extension Validation
+
+Run these once Phase 17 rolling-horizon modules exist:
+
+```bash
+python3 -m pytest tests/test_rolling_horizon_simulation.py -v
+python3 -m src.evaluation.rolling_horizon --help
+python3 -m src.evaluation.rolling_horizon --demo --report-output reports/rolling_horizon_report.md --table-output reports/tables/rolling_horizon.csv
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Expected result:
+
+```text
+daily rolling-horizon rows record forecast_origin_date and forecast_history_end_date
+forecast_history_end_date is never after the review date
+lead-time arrivals, order quantities, pipeline units, cost, and fill-rate fields are recorded
+reports/rolling_horizon_report.md states that costs are simulated scenario outcomes, not true Walmart inventory costs
+artifacts/manifest.json includes the rolling_horizon report and source tables
+raw M5 CSVs remain untracked
+```

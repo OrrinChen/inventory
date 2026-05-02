@@ -17,6 +17,7 @@ from src.evaluation.lightgbm_decision import (
     build_demo_lightgbm_decision_artifact,
 )
 from src.evaluation.regime_stress import build_demo_regime_stress_artifact
+from src.evaluation.rolling_horizon import build_demo_rolling_horizon_artifact
 from src.evaluation.scale_stability import build_demo_scale_stability_artifact
 from src.inventory.backorder_simulator import build_demo_backorder_artifact
 from src.optimization.replenishment_optimizer import build_demo_constrained_replenishment_artifact
@@ -234,6 +235,20 @@ def _report_specs() -> tuple[ReportSpec, ...]:
                 "Intervals are repeated-sample stability summaries, not causal intervals.",
             ),
         ),
+        ReportSpec(
+            name="rolling_horizon",
+            output_name="rolling_horizon_report.md",
+            mode="synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.evaluation.rolling_horizon --demo "
+                "--report-output reports/rolling_horizon_report.md "
+                "--table-output reports/tables/rolling_horizon.csv"
+            ),
+            limitations=(
+                "Synthetic no-data artifact validates online rolling-horizon mechanics.",
+                "Forecast refresh uses a transparent moving-average baseline.",
+            ),
+        ),
     )
 
 
@@ -268,6 +283,9 @@ def _build_report_artifact(spec: ReportSpec, config: FinalEvidenceConfig) -> Rep
         return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
     if spec.name == "bootstrap_stability":
         artifact = build_demo_bootstrap_stability_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "rolling_horizon":
+        artifact = build_demo_rolling_horizon_artifact()
         return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
     raise ValueError(f"unknown report spec: {spec.name}")
 
@@ -331,6 +349,7 @@ def _default_config_paths() -> tuple[Path, ...]:
         Path("configs/fulfillment_modes.yaml"),
         Path("configs/regime_stress.yaml"),
         Path("configs/bootstrap_stability.yaml"),
+        Path("configs/rolling_horizon.yaml"),
     )
 
 

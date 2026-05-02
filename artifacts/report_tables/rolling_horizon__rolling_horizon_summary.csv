@@ -1,0 +1,2 @@
+periods,total_demand,fulfilled_demand,lost_sales,fill_rate,service_level,holding_cost,stockout_cost,ordering_cost,total_cost,tail_shortage_risk,policy,forecast_model,lead_time_days,forecast_horizon_days,forecast_replans,evaluation_start,evaluation_end
+8.0,94.0,77.0,17.0,0.8191489361702128,0.75,80.5,85.0,2.0,167.5,0.0,daily_ma_order_up_to,rolling_moving_average,2,4,8,2020-01-08,2020-01-15

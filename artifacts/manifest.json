@@ -118,6 +118,20 @@
         "artifacts/report_tables/bootstrap_stability__bootstrap_runs.csv",
         "artifacts/report_tables/bootstrap_stability__bootstrap_summary.csv"
       ]
+    },
+    {
+      "limitations": [
+        "Synthetic no-data artifact validates online rolling-horizon mechanics.",
+        "Forecast refresh uses a transparent moving-average baseline."
+      ],
+      "mode": "synthetic_demo",
+      "name": "rolling_horizon",
+      "path": "reports/rolling_horizon_report.md",
+      "reproduction_command": "python3 -m src.evaluation.rolling_horizon --demo --report-output reports/rolling_horizon_report.md --table-output reports/tables/rolling_horizon.csv",
+      "source_tables": [
+        "artifacts/report_tables/rolling_horizon__rolling_horizon_daily.csv",
+        "artifacts/report_tables/rolling_horizon__rolling_horizon_summary.csv"
+      ]
     }
   ],
   "run_configs": [
@@ -131,7 +145,8 @@
     "artifacts/run_configs/replenishment_constraints.yaml",
     "artifacts/run_configs/fulfillment_modes.yaml",
     "artifacts/run_configs/regime_stress.yaml",
-    "artifacts/run_configs/bootstrap_stability.yaml"
+    "artifacts/run_configs/bootstrap_stability.yaml",
+    "artifacts/run_configs/rolling_horizon.yaml"
   ],
   "schema_version": 1,
   "thesis": "forecast accuracy != decision quality",

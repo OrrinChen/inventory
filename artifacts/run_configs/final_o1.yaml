@@ -37,3 +37,6 @@ reports:
   bootstrap_stability:
     mode: synthetic_demo
     output: reports/bootstrap_stability_report.md
+  rolling_horizon:
+    mode: synthetic_demo
+    output: reports/rolling_horizon_report.md

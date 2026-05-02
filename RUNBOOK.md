@@ -457,6 +457,37 @@ Interpretation rules:
 - Resume bullets must describe simulated inventory cost and M5 limitations honestly.
 - Do not claim true Walmart inventory costs or true Walmart replenishment decisions.
 
+## Optional Phase 17 Rolling-Horizon Deployment Simulation
+
+The selected optional extension is online rolling-horizon deployment simulation. Do not implement
+the other optional extensions unless the roadmap is explicitly reopened.
+
+Validate with:
+
+```bash
+python3 -m pytest tests/test_rolling_horizon_simulation.py -v
+python3 -m src.evaluation.rolling_horizon --help
+```
+
+Generate the committed synthetic no-data report and source table with:
+
+```bash
+python3 -m src.evaluation.rolling_horizon --demo --report-output reports/rolling_horizon_report.md --table-output reports/tables/rolling_horizon.csv
+```
+
+Refresh the final evidence package after generating the rolling-horizon report:
+
+```bash
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Interpretation rules:
+
+- Each review date may use demand observed through that date, but not future demand.
+- Forecast origin, forecast history end date, lead time, order arrival date, and daily cost must be recorded.
+- The report is a deployment-style simulation artifact, not a claim about true Walmart operations.
+- Costs remain simulated scenario outcomes, not true Walmart inventory costs.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

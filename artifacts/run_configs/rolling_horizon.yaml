@@ -1,0 +1,22 @@
+rolling_horizon:
+  selected_extension: online_rolling_horizon_deployment_simulation
+  forecast_model: rolling_moving_average
+  forecast_horizon_days: 4
+  moving_average_window_days: 4
+  lead_time_days: 2
+  initial_inventory: 8.0
+
+policy:
+  name: daily_ma_order_up_to
+  forecast_window_days: 3
+  safety_stock_units: 2.0
+
+costs:
+  holding_cost_per_unit: 1.0
+  stockout_cost_per_unit: 5.0
+  ordering_cost_per_order: 0.25
+
+reporting:
+  report_output: reports/rolling_horizon_report.md
+  table_output: reports/tables/rolling_horizon.csv
+  note: Costs are simulated scenario outcomes, not true Walmart inventory costs.
