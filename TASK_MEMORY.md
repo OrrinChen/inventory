@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add backorder fulfillment simulator`
-Current phase: MVP complete; Phase 12 backorders and service-contract simulation completed
+Latest commit: `feat: add calendar regime stress tests`
+Current phase: MVP complete; Phase 13 realistic demand shock and calendar-regime stress tests completed
 Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
-Next recommended action: proceed to Phase 13 realistic demand shock and calendar-regime stress tests; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
+Next recommended action: proceed to Phase 14 bootstrap and robustness evidence; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, and a Phase 12 fulfillment-mode comparison report path.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, and a Phase 13 calendar-regime stress report path.
 
 ## Completed Phases
 
@@ -601,7 +601,38 @@ Known limitations:
 - Backorders are FIFO aggregate delayed demand, not customer-level order records.
 - The hybrid mode is intentionally deferred.
 - Results remain simulated inventory outcomes, not real Walmart replenishment costs.
-- Phase 13 realistic demand shock and calendar-regime stress tests remain future work.
+- Calendar-regime stress tests are handled in Phase 13.
+
+### Phase 13: Realistic Demand Shock and Calendar Regime Stress
+
+Commit: `feat: add calendar regime stress tests`
+What changed:
+
+- Added `src/evaluation/regime_stress.py` with known-calendar, SNAP, price-change, lagged-volatility, lagged-intermittency, and lagged-category-spike regime detection.
+- Added `RegimeSlice` metadata with `known_signal_columns` and `uses_future_actual_demand` flags.
+- Added regime stress comparison utilities that run uncertainty methods and policies on identical `regime_name`, `window_start`, and `window_end` slices.
+- Added `configs/regime_stress.yaml`.
+- Added `reports/calendar_regime_stress_report.md` as a synthetic no-data Phase 13 report.
+- Added source table `reports/tables/calendar_regime_stress.csv`.
+- Added `tests/test_regime_stress.py`.
+- Updated README, ROADMAP, RUNBOOK, VALIDATION, and TASK_MEMORY for Phase 13.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because `src.evaluation.regime_stress` did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_regime_stress.py -q` passed with 4 tests after implementation.
+- 2026-05-02: `python3 -m src.evaluation.regime_stress --help` exited 0.
+- 2026-05-02: `python3 -m src.evaluation.regime_stress --demo --report-output reports/calendar_regime_stress_report.md --table-output reports/tables/calendar_regime_stress.csv` exited 0.
+- 2026-05-02: The demo artifact compares `heuristic_point_envelope` and `split_conformal_interval` rows under identical event, SNAP, price-change, volatility, intermittency, and category-spike windows.
+
+Known limitations:
+
+- The committed Phase 13 report is a synthetic no-data artifact; it validates regime-stress mechanics but is not a real M5 calendar-regime run.
+- Calendar regimes are historical evaluation slices, not causal estimates of holiday, SNAP, or price-change effects.
+- Native LightGBM normal-period overfit checks remain blocked until the local `libomp` runtime is available.
+- Multi-lead-time empirical regime stress is deferred to a longer evidence refresh.
+- Results remain simulated inventory outcomes, not real Walmart replenishment costs.
+- Phase 14 bootstrap and robustness evidence remains future work.
 
 ## Latest Strategic Decision
 

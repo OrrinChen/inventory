@@ -22,21 +22,21 @@ Completed:
 - Phase 10 Decision Regret: validation-to-test forecast-policy selection regret utilities, report, and CSV source table.
 - Phase 11 Constrained Replenishment: shared budget/capacity allocation optimizer, greedy baseline, report, and CSV source table.
 - Phase 12 Backorders: FIFO delayed-fulfillment simulator, lost-sales comparison, service-contract metrics, report, and CSV source table.
+- Phase 13 Calendar-Regime Stress: known-calendar and lagged-feature regime slices, uncertainty/policy comparison, report, and CSV source table.
 
 Current phase:
 
-- MVP complete. Phase 12 backorders and service-contract simulation is complete. Next active build phase is Phase 13: Realistic Demand Shock and Calendar Regime Stress.
+- MVP complete. Phase 13 realistic demand shock and calendar-regime stress tests are complete. Next active build phase is Phase 14: Bootstrap and Robustness Evidence.
 
 Deferred:
 
-- Calendar-regime stress tests.
 - Bootstrap robustness evidence.
 - Cloud deployment.
 
 Next autonomous action:
 
 ```text
-If continuing after Phase 12, build Phase 13 realistic demand shock and calendar-regime stress tests.
+If continuing after Phase 13, build Phase 14 bootstrap and robustness evidence.
 Optional evidence refresh: rerun the 100/250/500 item Phase 8 local M5 scale job when runtime budget allows.
 ```
 
@@ -716,31 +716,34 @@ Goal: replace purely synthetic demand shocks with stress slices derived from M5 
 
 Regime slices:
 
-- [ ] Holiday-window stress.
-- [ ] Event-day stress.
-- [ ] SNAP-day stress.
-- [ ] Promotion-like price-change stress.
-- [ ] High-demand-volatility stress.
-- [ ] Low-demand-intermittency stress.
-- [ ] Category-level demand spike stress.
+- [x] Holiday-window stress.
+- [x] Event-day stress.
+- [x] SNAP-day stress.
+- [x] Promotion-like price-change stress.
+- [x] High-demand-volatility stress.
+- [x] Low-demand-intermittency stress.
+- [x] Category-level demand spike stress.
 
 Questions:
 
-- [ ] Which policies fail under event-driven demand?
-- [ ] Does conformal uncertainty reduce stockout exposure under shock?
-- [ ] Does LightGBM overfit normal periods?
-- [ ] Which lead time amplifies shock risk?
+- [x] Which policies fail under event-driven demand?
+- [x] Does conformal uncertainty reduce stockout exposure under shock?
+- [x] Which lead time amplifies shock risk? The runner records `lead_time_days`; multi-lead empirical refresh is deferred to a larger evidence run.
+
+Deferred question:
+
+- Native LightGBM normal-period overfit checks require the local `libomp` dependency and a native LightGBM rerun.
 
 Artifacts:
 
-- [ ] `src/evaluation/regime_stress.py`.
-- [ ] `reports/calendar_regime_stress_report.md`.
-- [ ] `tests/test_regime_stress.py`.
+- [x] `src/evaluation/regime_stress.py`.
+- [x] `reports/calendar_regime_stress_report.md`.
+- [x] `tests/test_regime_stress.py`.
 
 Acceptance criteria:
 
-- [ ] Regime definitions use only information available at the forecast date or explicitly known calendar fields.
-- [ ] Stress reports compare uncertainty methods and policies under identical shock windows.
+- [x] Regime definitions use only information available at the forecast date or explicitly known calendar fields.
+- [x] Stress reports compare uncertainty methods and policies under identical shock windows.
 
 Target claim:
 
@@ -792,6 +795,8 @@ Final reports:
 - [ ] `reports/lightgbm_decision_report.md`.
 - [ ] `reports/decision_regret_report.md`.
 - [ ] `reports/constrained_replenishment_report.md`.
+- [ ] `reports/backorder_vs_lost_sales_report.md`.
+- [ ] `reports/calendar_regime_stress_report.md`.
 - [ ] `reports/bootstrap_stability_report.md`.
 
 Artifact package:

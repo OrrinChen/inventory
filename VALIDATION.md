@@ -340,3 +340,23 @@ the same forecast-policy pair can run under lost_sales and backorder fulfillment
 summary metrics include average_delay_days, backlog_units, backlog_clearance_rate, on_time_fill_rate, and eventual_fill_rate
 the report compares policy rankings under both fulfillment modes and states that costs are simulated scenario outcomes
 ```
+
+## Calendar-Regime Stress Validation
+
+Run these once Phase 13 calendar-regime stress modules exist:
+
+```bash
+python3 -m pytest tests/test_regime_stress.py -v
+python3 -m src.evaluation.regime_stress --help
+python3 -m src.evaluation.regime_stress --demo --report-output reports/calendar_regime_stress_report.md --table-output reports/tables/calendar_regime_stress.csv
+```
+
+Expected result:
+
+```text
+event, SNAP, price-change, volatility, intermittency, and category-spike windows are detected from known calendar/current-price/lagged-demand fields
+regime definitions do not use raw future demand to select stress windows
+uncertainty methods and policies are compared on identical regime windows
+the report includes known_signal_columns, forecast_uncertainty_source, policy, stockout_cost, fill_rate, and total_cost
+the report states that costs are simulated scenario outcomes and the committed artifact is synthetic no-data
+```

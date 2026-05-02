@@ -353,6 +353,29 @@ Interpretation rules:
 - Use `average_delay_days`, `backlog_units`, and `backlog_clearance_rate` to explain service-contract risk.
 - Policy ranking differences are scenario-dependent and must be reported as simulated assumptions, not real Walmart outcomes.
 
+## Phase 13 Calendar-Regime Stress
+
+Validate the calendar-regime stress utilities with:
+
+```bash
+python3 -m pytest tests/test_regime_stress.py -v
+python3 -m src.evaluation.regime_stress --help
+```
+
+Generate the committed synthetic no-data report and source table with:
+
+```bash
+python3 -m src.evaluation.regime_stress --demo --report-output reports/calendar_regime_stress_report.md --table-output reports/tables/calendar_regime_stress.csv
+```
+
+Interpretation rules:
+
+- Regime windows must be selected from known calendar fields, known SNAP fields, current/lagged price fields, or lagged demand features.
+- Do not use raw future demand to define stress windows.
+- Compare uncertainty methods and policies on identical `regime_name`, `window_start`, and `window_end` slices.
+- Treat the committed report as a synthetic no-data artifact until it is regenerated on a real M5 subset.
+- Costs remain simulated scenario outcomes, not true Walmart inventory costs.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing
