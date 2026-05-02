@@ -234,3 +234,28 @@ the report includes rank-disagreement examples for RMSE rank vs inventory-cost r
 the report includes split_conformal_interval rows and interval coverage metrics
 raw M5 CSVs remain untracked
 ```
+
+## Scale-Stability Validation
+
+Run these once Phase 8 scale-stability tables exist:
+
+```bash
+python3 -m pytest tests/test_scale_stability.py -v
+python3 -m src.evaluation.scale_stability --help
+python3 -m src.evaluation.scale_stability --demo
+```
+
+For local M5 smoke runs:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+```
+
+Expected result:
+
+```text
+scale-stability tables include rank_disagreement_rate, cost_regret_vs_best, best_rmse_model, best_inventory_cost_model, fill_rate_delta, stockout_cost_reduction, coverage_error, and calibration_error
+the report states exact subset size, lead times, cost scenarios, and simulation assumptions
+the report does not describe simulated inventory costs as real Walmart inventory costs
+raw M5 CSVs remain untracked
+```

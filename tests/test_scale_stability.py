@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+
+from src.evaluation.scale_stability import (
+    ScaleRunMetadata,
+    annotate_scale_run_table,
+    build_scale_stability_tables,
+    render_scale_stability_report,
+    write_scale_stability_artifacts,
+)
+
+
+def _main_table() -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "scenario": "balanced",
+                "policy": "newsvendor",
+                "model": "low_rmse",
+                "rmse": 1.0,
+                "rmse_rank": 1.0,
+                "total_cost": 130.0,
+                "inventory_cost_rank": 2.0,
+                "rank_gap": 1.0,
+                "fill_rate": 0.80,
+                "stockout_cost": 40.0,
+                "holding_cost": 90.0,
+                "forecast_uncertainty_source": "heuristic_point_envelope",
+                "coverage_q_0.80": 0.70,
+                "calibration_error_q_0.80": 0.10,
+            },
+            {
+                "scenario": "balanced",
+                "policy": "newsvendor",
+                "model": "higher_rmse",
+                "rmse": 2.0,
+                "rmse_rank": 2.0,
+                "total_cost": 100.0,
+                "inventory_cost_rank": 1.0,
+                "rank_gap": -1.0,
+                "fill_rate": 0.90,
+                "stockout_cost": 15.0,
+                "holding_cost": 85.0,
+                "forecast_uncertainty_source": "split_conformal_interval",
+                "interval_coverage_0.80": 0.82,
+                "interval_width_0.80": 4.0,
+            },
+            {
+                "scenario": "high_stockout_penalty",
+                "policy": "newsvendor",
+                "model": "low_rmse",
+                "rmse": 1.0,
+                "rmse_rank": 1.0,
+                "total_cost": 300.0,
+                "inventory_cost_rank": 1.0,
+                "rank_gap": 0.0,
+                "fill_rate": 0.95,
+                "stockout_cost": 20.0,
+                "holding_cost": 280.0,
+                "forecast_uncertainty_source": "heuristic_point_envelope",
+                "coverage_q_0.80": 0.78,
+                "calibration_error_q_0.80": 0.02,
+            },
+        ]
+    )
+
+
+def test_annotate_scale_run_table_adds_regret_and_selection_fields() -> None:
+    metadata = ScaleRunMetadata(
+        max_items=100,
+        item_count=100,
+        item_store_count=300,
+        store_count=3,
+        horizon_days=28,
+        lead_time_days=3,
+    )
+
+    annotated = annotate_scale_run_table(_main_table(), metadata)
+
+    balanced = annotated[annotated["scenario"].eq("balanced")].set_index("model")
+    assert balanced.loc["low_rmse", "rank_disagreement_flag"]
+    assert balanced.loc["low_rmse", "cost_regret_vs_best"] == 30.0
+    assert balanced.loc["higher_rmse", "cost_regret_vs_best"] == 0.0
+    assert balanced.loc["low_rmse", "best_rmse_model"] == "low_rmse"
+    assert balanced.loc["low_rmse", "best_inventory_cost_model"] == "higher_rmse"
+    assert balanced.loc["higher_rmse", "fill_rate_delta"] == 0.10
+    assert balanced.loc["higher_rmse", "stockout_cost_reduction"] == 25.0
+    assert balanced.loc["low_rmse", "coverage_error"] == 0.10
+    assert balanced.loc["higher_rmse", "coverage_error"] == 0.02
+
+
+def test_build_scale_stability_tables_aggregates_by_lead_time_and_scenario() -> None:
+    first = annotate_scale_run_table(
+        _main_table(),
+        ScaleRunMetadata(
+            max_items=100,
+            item_count=100,
+            item_store_count=300,
+            store_count=3,
+            horizon_days=28,
+            lead_time_days=1,
+        ),
+    )
+    second = annotate_scale_run_table(
+        _main_table(),
+        ScaleRunMetadata(
+            max_items=100,
+            item_count=100,
+            item_store_count=300,
+            store_count=3,
+            horizon_days=28,
+            lead_time_days=3,
+        ),
+    )
+
+    tables = build_scale_stability_tables([first, second])
+
+    assert set(tables) == {
+        "m5_scale_stability",
+        "rank_disagreement_by_lead_time",
+        "rank_disagreement_by_cost_scenario",
+    }
+    lead_table = tables["rank_disagreement_by_lead_time"].set_index("lead_time_days")
+    assert lead_table.loc[1, "rank_disagreement_rate"] == 2 / 3
+    assert lead_table.loc[3, "mean_cost_regret_vs_best"] == 10.0
+
+    scenario_table = tables["rank_disagreement_by_cost_scenario"].set_index("scenario")
+    assert scenario_table.loc["balanced", "rank_disagreement_rate"] == 1.0
+    assert scenario_table.loc["high_stockout_penalty", "rank_disagreement_rate"] == 0.0
+
+
+def test_render_and_write_scale_stability_artifacts(tmp_path: Path) -> None:
+    annotated = annotate_scale_run_table(
+        _main_table(),
+        ScaleRunMetadata(
+            max_items=100,
+            item_count=100,
+            item_store_count=300,
+            store_count=3,
+            horizon_days=28,
+            lead_time_days=7,
+        ),
+    )
+    tables = build_scale_stability_tables([annotated])
+
+    markdown = render_scale_stability_report(
+        tables,
+        title="Scale Stability",
+        assumptions=[
+            "Exact subset sizes, lead times, and scenarios are recorded in the table.",
+            "Inventory costs are simulated outcomes based on M5 demand.",
+        ],
+        limitations=["This fixture is not a real M5 run."],
+        reproducibility_commands=["python3 -m src.evaluation.scale_stability --demo"],
+    )
+
+    assert "# Scale Stability" in markdown
+    assert "rank_disagreement_rate" in markdown
+    assert "simulated outcomes based on M5 demand" in markdown
+
+    report_path = tmp_path / "m5_scale_stability_report.md"
+    table_dir = tmp_path / "tables"
+    write_scale_stability_artifacts(tables, markdown, report_path, table_dir)
+
+    assert report_path.read_text(encoding="utf-8") == markdown
+    assert (table_dir / "m5_scale_stability.csv").exists()
+    assert (table_dir / "rank_disagreement_by_lead_time.csv").exists()
+    assert (table_dir / "rank_disagreement_by_cost_scenario.csv").exists()

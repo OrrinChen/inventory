@@ -20,14 +20,16 @@ Completed:
 
 Current phase:
 
-- MVP complete. Phase 8 conformal uncertainty integration is complete; larger real-M5 evidence remains the next optional extension.
+- MVP complete. Phase 8 scale-stability tooling and bounded local-M5 smoke artifact are complete. Next active build phase is Phase 9: LightGBM Point and Quantile Baselines, after any desired long-running 100/250/500 Phase 8 evidence refresh.
 
 Deferred:
 
-- Full M5 scale.
-- Backorder mode.
 - LightGBM point forecast.
 - LightGBM quantile forecast.
+- Constrained replenishment optimization.
+- Backorder mode.
+- Calendar-regime stress tests.
+- Bootstrap robustness evidence.
 - Cloud deployment.
 
 Next autonomous action:
@@ -406,7 +408,7 @@ Target resume claim:
 
 > Selected and calibrated forecasting models based on downstream inventory cost rather than forecast error alone.
 
-## Phase 8: Conformal Uncertainty Integration
+## Completed Post-MVP Milestone: Split-Conformal Uncertainty Integration
 
 Goal: add uncertainty-aware interval forecasts without changing the project into a forecasting leaderboard.
 
@@ -429,6 +431,469 @@ Next extension:
 
 ```text
 Run the same report at 100-500 SKU scale, then summarize rank-disagreement stability across subsets, cost scenarios, and lead times.
+```
+
+## Full Remaining Roadmap
+
+The remaining O1 roadmap should move from MVP evidence to a large-company resume project and then to an interview-ready case study.
+
+Do not dilute the core thesis:
+
+```text
+forecast accuracy != decision quality
+```
+
+All remaining phases must strengthen the same chain:
+
+```text
+forecast -> uncertainty -> decision -> cost
+```
+
+Execution priority:
+
+```text
+Phase 8  M5 Scale and Stability Evidence
+Phase 9  LightGBM Point and Quantile Baselines
+Phase 10 Decision Regret and Policy Selection
+Phase 11 Constrained Replenishment Optimization
+Phase 14 Bootstrap and Robustness Evidence
+Phase 15 Final Evidence Package and Project Hardening
+Phase 16 Resume and Interview Closeout
+```
+
+Phase 12 and Phase 13 are valuable but lower priority than Phase 8-11. Optional Phase 17 should only happen after the evidence package is already strong.
+
+## Phase 8: M5 Scale and Stability Evidence
+
+Goal: scale the real M5 evidence beyond the current 20-item / 3-store subset without adding new models or changing the simulator.
+
+Core question:
+
+```text
+Does RMSE-vs-inventory-cost rank disagreement persist across larger subsets, lead times, and cost scenarios?
+```
+
+Scope:
+
+- [x] Support bounded real-M5 scale runs with configurable `max_items`, including `100`, `250`, and `500`.
+- [x] Compare configurable `lead_time_days`, including `1`, `3`, and `7`.
+- [x] Compare `balanced`, `high_stockout_penalty`, and `high_overstock_penalty` cost scenarios.
+- [x] Compare `heuristic_point_envelope`, `residual_calibrated_quantile`, and `split_conformal_interval`.
+- [x] Keep raw M5 CSVs local and untracked.
+
+Metrics:
+
+- [x] `rank_disagreement_flag`.
+- [x] `rank_disagreement_rate`.
+- [x] `cost_regret_vs_best`.
+- [x] `best_rmse_model`.
+- [x] `best_inventory_cost_model`.
+- [x] `fill_rate_delta`.
+- [x] `stockout_cost_reduction`.
+- [x] `coverage_error`.
+- [x] `calibration_error`.
+
+Artifacts:
+
+- [x] `reports/m5_scale_stability_report.md`.
+- [x] `reports/tables/m5_scale_stability.csv`.
+- [x] `reports/tables/rank_disagreement_by_lead_time.csv`.
+- [x] `reports/tables/rank_disagreement_by_cost_scenario.csv`.
+- [x] Fixture-backed tests for scale/stability table construction.
+
+Acceptance criteria:
+
+- [x] The report states exact subset sizes, stores, departments, cutoff, horizon, lead times, and cost scenarios.
+- [x] Rank disagreement is measured across model, uncertainty source, policy, scenario, and lead-time slices.
+- [x] Results remain framed as simulated inventory outcomes based on M5 demand, not true Walmart inventory costs.
+- [x] Validation passes:
+
+```bash
+python3 -m pytest -q
+python3 -m ruff check .
+python3 -m ruff format --check .
+git diff --check -- .
+git status --short -- data/raw/m5
+```
+
+Target claim:
+
+> Across larger M5 subsets and multiple simulated lead-time/cost scenarios, forecast-error rankings often disagree with downstream inventory-cost rankings, especially under high-stockout costs and longer lead times.
+
+Implementation note:
+
+```text
+The committed Phase 8 artifact is a bounded local-M5 smoke run so routine validation remains practical.
+The CLI supports the full intended 100/250/500 item run; large empirical runs should be executed locally when runtime budget allows, and the report must state the exact max_items values actually run.
+```
+
+## Phase 9: LightGBM Point and Quantile Baselines
+
+Goal: add stronger forecasting baselines without turning the project into an M5 leaderboard effort.
+
+Purpose:
+
+```text
+Test whether stronger forecast models remove or preserve the need for decision-aware uncertainty evaluation.
+```
+
+Tasks:
+
+- [ ] Add leakage-safe LightGBM point forecasts.
+- [ ] Add LightGBM quantile forecasts.
+- [ ] Add LightGBM residual-calibrated quantile variants.
+- [ ] Add LightGBM split-conformal interval variants.
+- [ ] Compare LightGBM against naive, seasonal naive, and moving average baselines in the same inventory simulator.
+- [ ] Record feature availability assumptions and prohibit future demand leakage, future price backfill, and unknown future-event leakage.
+
+Artifacts:
+
+- [ ] `src/forecasting/lightgbm_models.py`.
+- [ ] `configs/lightgbm_forecast.yaml`.
+- [ ] `reports/lightgbm_decision_report.md`.
+- [ ] `tests/test_lightgbm_forecasts.py`.
+
+Acceptance criteria:
+
+- [ ] Forecast features are leakage-safe.
+- [ ] LightGBM rows report point metrics, quantile coverage, calibration error, inventory cost, stockout cost, holding cost, and fill rate.
+- [ ] Report emphasizes decision quality, not leaderboard rank.
+
+Target claim:
+
+> Stronger point forecasts do not remove the need for decision-aware uncertainty evaluation.
+
+## Phase 10: Decision Regret and Policy Selection
+
+Goal: evaluate how validation-period model and policy selection affects test-period inventory regret.
+
+Core question:
+
+```text
+If we select one forecast-policy pair on validation data, how much regret do we incur on test data?
+```
+
+Selection strategies:
+
+- [ ] Select best forecast model by RMSE.
+- [ ] Select best forecast model by pinball loss.
+- [ ] Select best uncertainty source by calibration or coverage.
+- [ ] Select best forecast-policy pair by validation inventory cost.
+- [ ] Evaluate selected choices on a held-out test period.
+
+Metrics:
+
+- [ ] `oracle_best_cost`.
+- [ ] `selected_by_rmse_cost`.
+- [ ] `selected_by_pinball_cost`.
+- [ ] `selected_by_decision_cost`.
+- [ ] `regret_vs_oracle`.
+- [ ] `regret_reduction_vs_rmse_selection`.
+- [ ] `policy_selection_stability`.
+
+Artifacts:
+
+- [ ] `src/evaluation/decision_regret.py`.
+- [ ] `reports/decision_regret_report.md`.
+- [ ] `reports/tables/selection_regret.csv`.
+- [ ] `tests/test_decision_regret.py`.
+
+Acceptance criteria:
+
+- [ ] Validation and test periods are separated.
+- [ ] Oracle comparisons are clearly labelled as retrospective upper bounds.
+- [ ] Decision-cost selection is compared directly against RMSE-only selection.
+
+Target claim:
+
+> Selecting models by downstream validation cost reduced test-period inventory regret compared with selecting models by RMSE alone.
+
+## Phase 11: Constrained Replenishment Optimization
+
+Goal: extend independent SKU-level inventory policies into shared-resource replenishment decisions.
+
+Shared constraints:
+
+- [ ] Budget constraint.
+- [ ] Warehouse or storage capacity constraint.
+- [ ] Order capacity constraint.
+- [ ] Service-level floor.
+- [ ] Optional category-level priority weights.
+
+Optimization setup:
+
+```text
+choose order quantities
+minimize expected holding + stockout cost
+subject to budget, capacity, and service constraints
+```
+
+Baselines:
+
+- [ ] Independent newsvendor policy.
+- [ ] Independent service-level policy.
+- [ ] Constrained greedy allocation.
+- [ ] Simple constrained optimization allocation.
+
+Metrics:
+
+- [ ] `budget_utilization`.
+- [ ] `capacity_utilization`.
+- [ ] `constrained_total_cost`.
+- [ ] `service_level_violation_rate`.
+- [ ] `regret_vs_unconstrained_oracle`.
+- [ ] `cost_saving_vs_greedy`.
+
+Artifacts:
+
+- [ ] `src/optimization/replenishment_optimizer.py`.
+- [ ] `src/optimization/constraints.py`.
+- [ ] `configs/replenishment_constraints.yaml`.
+- [ ] `reports/constrained_replenishment_report.md`.
+- [ ] `tests/test_replenishment_optimizer.py`.
+
+Acceptance criteria:
+
+- [ ] The optimizer consumes the same forecast and uncertainty schema as existing policies.
+- [ ] Greedy and optimization allocation are compared under identical constraints.
+- [ ] The report explains how uncertainty-aware forecasts change allocation when resources are scarce.
+
+Target claim:
+
+> I extended independent inventory policies into a constrained replenishment optimizer under shared budget and capacity limits, showing how uncertainty-aware forecasts change allocation decisions when resources are scarce.
+
+## Phase 12: Backorders and Service Contract Simulator
+
+Goal: add a second fulfillment mode for settings where unmet demand becomes delayed demand instead of lost demand.
+
+Fulfillment modes:
+
+- [ ] `lost_sales`.
+- [ ] `backorder`.
+- [ ] Optional `hybrid`.
+
+Simulator behavior:
+
+- [ ] Unmet demand becomes backlog.
+- [ ] Backlog can be fulfilled by future inventory.
+- [ ] Backlog incurs delay or service-contract penalties.
+- [ ] Service metrics distinguish on-time fill from eventual fill.
+
+Metrics:
+
+- [ ] `average_delay_days`.
+- [ ] `backlog_units`.
+- [ ] `backlog_clearance_rate`.
+- [ ] `on_time_fill_rate`.
+- [ ] `eventual_fill_rate`.
+
+Artifacts:
+
+- [ ] `src/inventory/backorder_simulator.py`.
+- [ ] `configs/fulfillment_modes.yaml`.
+- [ ] `reports/backorder_vs_lost_sales_report.md`.
+- [ ] `tests/test_backorder_simulator.py`.
+
+Acceptance criteria:
+
+- [ ] The same forecast-policy pair can run under lost-sales and backorder modes.
+- [ ] Policy rankings under different fulfillment modes are compared honestly.
+
+Target claim:
+
+> The same forecast can lead to different optimal policies depending on whether unmet demand is lost or backordered.
+
+## Phase 13: Realistic Demand Shock and Calendar Regime Stress
+
+Goal: replace purely synthetic demand shocks with stress slices derived from M5 calendar, event, SNAP, and price-change regimes.
+
+Regime slices:
+
+- [ ] Holiday-window stress.
+- [ ] Event-day stress.
+- [ ] SNAP-day stress.
+- [ ] Promotion-like price-change stress.
+- [ ] High-demand-volatility stress.
+- [ ] Low-demand-intermittency stress.
+- [ ] Category-level demand spike stress.
+
+Questions:
+
+- [ ] Which policies fail under event-driven demand?
+- [ ] Does conformal uncertainty reduce stockout exposure under shock?
+- [ ] Does LightGBM overfit normal periods?
+- [ ] Which lead time amplifies shock risk?
+
+Artifacts:
+
+- [ ] `src/evaluation/regime_stress.py`.
+- [ ] `reports/calendar_regime_stress_report.md`.
+- [ ] `tests/test_regime_stress.py`.
+
+Acceptance criteria:
+
+- [ ] Regime definitions use only information available at the forecast date or explicitly known calendar fields.
+- [ ] Stress reports compare uncertainty methods and policies under identical shock windows.
+
+Target claim:
+
+> Under event-driven demand regimes, calibrated uncertainty reduced stockout exposure compared with point-forecast-driven policies.
+
+## Phase 14: Bootstrap and Robustness Evidence
+
+Goal: show that the core rank-disagreement result is not driven by one hand-picked subset.
+
+Repeated experiments:
+
+- [ ] Bootstrap item subsets.
+- [ ] Bootstrap stores.
+- [ ] Bootstrap categories or departments.
+- [ ] Multiple random seeds.
+- [ ] Multiple cutoff windows.
+
+Distributional outputs:
+
+- [ ] `rank_disagreement_rate` mean and standard deviation.
+- [ ] `cost_regret` mean and standard deviation.
+- [ ] Stockout reduction confidence intervals.
+- [ ] Fill-rate improvement confidence intervals.
+
+Artifacts:
+
+- [ ] `src/evaluation/bootstrap_stability.py`.
+- [ ] `reports/bootstrap_stability_report.md`.
+- [ ] `reports/tables/bootstrap_summary.csv`.
+- [ ] `tests/test_bootstrap_stability.py`.
+
+Acceptance criteria:
+
+- [ ] Random seeds, subset rules, categories, stores, and cutoff windows are recorded.
+- [ ] Confidence intervals and repeated-run summaries are reported without overstating causality.
+
+Target claim:
+
+> The rank-disagreement result is not driven by a single hand-picked subset; it persists across repeated item/category/store samples.
+
+## Phase 15: Final Evidence Package and Project Hardening
+
+Goal: package the project so an unfamiliar reviewer can understand and reproduce the evidence quickly.
+
+Final reports:
+
+- [ ] `reports/final_report.md`.
+- [ ] `reports/m5_scale_stability_report.md`.
+- [ ] `reports/lightgbm_decision_report.md`.
+- [ ] `reports/decision_regret_report.md`.
+- [ ] `reports/constrained_replenishment_report.md`.
+- [ ] `reports/bootstrap_stability_report.md`.
+
+Artifact package:
+
+- [ ] `artifacts/manifest.json`.
+- [ ] `artifacts/run_configs/`.
+- [ ] `artifacts/report_tables/`.
+- [ ] `artifacts/plots/`.
+- [ ] Exact commands and configs for each saved report.
+
+Runner:
+
+- [ ] Add `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml`.
+
+Documentation hardening:
+
+- [ ] README.
+- [ ] RUNBOOK.
+- [ ] VALIDATION.
+- [ ] ROADMAP.
+- [ ] TASK_MEMORY.
+
+Acceptance criteria:
+
+- [ ] A reviewer can identify the problem, method, assumptions, main results, limitations, and reproduction steps in under 3 minutes.
+- [ ] All final reports make clear that inventory costs are simulated scenario outcomes.
+- [ ] Validation passes and raw M5 data remains untracked.
+
+## Phase 16: Resume and Interview Closeout
+
+Goal: turn the project into material that can be used directly in applications and interviews.
+
+Artifacts:
+
+- [ ] `docs/case_study.md`.
+- [ ] `docs/interview_qa.md`.
+- [ ] `docs/resume_bullets.md`.
+- [ ] `docs/project_one_pager.md`.
+
+Interview Q&A topics:
+
+- [ ] Why not optimize RMSE?
+- [ ] Why conformal intervals?
+- [ ] Why LightGBM?
+- [ ] Why M5 if it lacks inventory logs?
+- [ ] How is leakage avoided?
+- [ ] How is lead time simulated?
+- [ ] Why lost sales first?
+- [ ] What changes under backorders?
+- [ ] What is decision regret?
+- [ ] What would change with real company data?
+- [ ] How would this be productionized?
+
+Resume bullets:
+
+```text
+Built a decision-focused inventory optimization system on M5 retail demand data, combining calibrated quantile/conformal forecasts, lost-sales and backorder simulation, and constrained replenishment policies to show when lower-RMSE forecasts produce higher downstream inventory cost under asymmetric cost, lead-time, and capacity scenarios.
+```
+
+```text
+Built an uncertainty-aware inventory optimization pipeline showing that forecast-error rankings can diverge from inventory-cost rankings under realistic lead-time, stockout, and capacity constraints.
+```
+
+Acceptance criteria:
+
+- [ ] The project can be explained in 10-minute, 20-minute, and 40-minute interview versions.
+- [ ] Resume bullets are honest about simulated inventory costs and M5 limitations.
+
+## Optional Phase 17: Research Extension
+
+Goal: choose one research direction only after the applied evidence package is already strong.
+
+Options:
+
+- [ ] Decision-focused forecast training.
+- [ ] Risk-constrained inventory optimization.
+- [ ] Multi-echelon inventory toy extension.
+- [ ] Online rolling-horizon deployment simulation.
+
+Selection rule:
+
+```text
+Choose exactly one optional extension. Do not expand all four.
+```
+
+## Global Rules for Remaining Phases
+
+Do not:
+
+- Chase M5 leaderboard performance.
+- Make LightGBM the main story.
+- Claim access to real Walmart inventory costs.
+- Describe simulated costs as true business costs.
+- Jump to full M5 before bounded subset evidence is stable.
+- Add models or optimizers that do not strengthen the forecast -> uncertainty -> decision -> cost chain.
+
+Every remaining phase must:
+
+- [ ] Add or update tests.
+- [ ] Update README, ROADMAP, RUNBOOK, VALIDATION, and TASK_MEMORY.
+- [ ] Keep raw M5 CSVs untracked.
+- [ ] Pass:
+
+```bash
+python3 -m pytest -q
+python3 -m ruff check .
+python3 -m ruff format --check .
+git diff --check -- .
+git status --short -- data/raw/m5
 ```
 
 ## Final Report Outline
@@ -474,9 +939,9 @@ Acceptance criteria:
 - [x] The report includes known limitations and reproducibility instructions.
 - [x] The report can be rendered from a CLI smoke path without local M5 files.
 
-## Execution Priority
+## Historical MVP Execution Priority
 
-Recommended order:
+Completed MVP build order:
 
 ```text
 1. Data foundation.

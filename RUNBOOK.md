@@ -234,6 +234,30 @@ Do not describe `reports/m5_subset_report.md` as a full M5 result. It is a small
 For scaled evidence, rerun the same command with a larger bounded subset such as
 `--max-items 100`; keep the same simulation assumptions and report the subset size explicitly.
 
+## Phase 8 Scale-Stability Evidence
+
+Generate a synthetic no-data scale-stability smoke report with:
+
+```bash
+python3 -m src.evaluation.scale_stability --demo
+```
+
+Generate the committed bounded local-M5 smoke artifact with:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+```
+
+Generate the full intended Phase 8 local evidence run with:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --max-items 250 --max-items 500 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+```
+
+The full intended run can be slow because it executes the full forecast-to-policy simulator for
+every scale, lead-time, scenario, uncertainty-source, model, and policy slice. Keep the report
+honest about the exact `max_items` values that were actually run.
+
 ## Common Failure Handling
 
 ### M5 Files Are Missing

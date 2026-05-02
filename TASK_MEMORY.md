@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add split conformal inventory forecasts`
-Current phase: MVP complete; Split-Conformal Interval Forecasts completed
+Latest commit: `feat: add M5 scale stability evidence`
+Current phase: MVP complete; Phase 8 scale-stability tooling and bounded local-M5 smoke artifact completed
 Main blocker: none for the MVP; raw M5 CSVs are local ignored inputs
-Next recommended action: scale the real M5 report to a bounded 100-500 SKU subset and summarize rank-disagreement stability before adding LightGBM baselines
+Next recommended action: run the full 100/250/500 item Phase 8 evidence refresh when runtime budget allows, then proceed to Phase 9 LightGBM point and quantile baselines
 
 ## Current Project State
 
@@ -15,7 +15,7 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, and a final report builder.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, lost-sales simulator, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, a final report builder, and Phase 8 scale-stability evidence tooling.
 
 ## Completed Phases
 
@@ -444,6 +444,44 @@ Known limitations:
 - Split conformal intervals are pooled by baseline model over the calibration window; they are not trained distributional demand models.
 - The committed real-M5 report is still a 20-item / 3-store bounded subset, not a full-scale empirical M5 study.
 - Larger 100-500 SKU evidence, multi-lead-time report comparison, LightGBM baselines, and backorder simulation remain future work.
+
+### Phase 8: M5 Scale and Stability Evidence
+
+Commit: `feat: add M5 scale stability evidence`
+What changed:
+
+- Added `src/evaluation/scale_stability.py` for Phase 8 scale-stability evidence generation.
+- Added `ScaleRunMetadata`, `ScaleStabilityConfig`, scale-stability table builders, Markdown rendering, CSV artifact writing, synthetic demo, and local-M5 CLI paths.
+- Added `rank_disagreement_flag`, `rank_disagreement_rate`, `cost_regret_vs_best`, `best_rmse_model`, `best_inventory_cost_model`, `fill_rate_delta`, `stockout_cost_reduction`, `coverage_error`, and `calibration_error` fields.
+- Added lead-time and cost-scenario summary tables.
+- Generated bounded local-M5 artifact `reports/m5_scale_stability_report.md`.
+- Generated source tables under `reports/tables/`:
+  - `m5_scale_stability.csv`
+  - `rank_disagreement_by_lead_time.csv`
+  - `rank_disagreement_by_cost_scenario.csv`
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 8 commands and constraints.
+- Added `tests/test_scale_stability.py`.
+
+Validation:
+
+- 2026-05-02: TDD red run failed as expected because `src.evaluation.scale_stability` did not exist.
+- 2026-05-02: `python3 -m pytest tests/test_scale_stability.py -q` passed with 3 tests.
+- 2026-05-02: `python3 -m src.evaluation.scale_stability --demo --report-output reports/m5_scale_stability_report.md --table-dir reports/tables` exited 0.
+- 2026-05-02: `python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables` exited 0.
+- 2026-05-02: The bounded local-M5 scale report records `max_items=[20]`, lead times `[1, 3, 7]`, cost scenarios `balanced`, `high_stockout_penalty`, and `high_overstock_penalty`, exact date range, forecast cutoff, horizon, and simulated-cost assumptions.
+- 2026-05-02: `python3 -m pytest -q` passed with 51 tests.
+- 2026-05-02: `python3 -m ruff check .` passed.
+- 2026-05-02: `python3 -m ruff format --check .` passed.
+- 2026-05-02: `python3 -m src.evaluation.scale_stability --help` exited 0.
+- 2026-05-02: `python3 -m src.evaluation.scale_stability --demo --report-output /tmp/o1_scale_demo.md --table-dir /tmp/o1_scale_tables` exited 0.
+- 2026-05-02: `python3 -m src.data.m5_loader --preview-rows 5` exited 0 on local M5 CSVs.
+
+Known limitations:
+
+- The committed Phase 8 artifact is a bounded 20-item / 3-store smoke run, not the full intended 100/250/500 item empirical run.
+- The CLI supports `--max-items 100 --max-items 250 --max-items 500`, but that full run can be slow because it reruns the full forecast-to-inventory simulator for every scale, lead-time, cost-scenario, model, uncertainty-source, and policy slice.
+- Results remain simulated inventory outcomes based on M5 demand; they are not real Walmart inventory costs.
+- Next work should either run the long 100/250/500 evidence refresh with adequate runtime budget or proceed to Phase 9 LightGBM baselines.
 
 ## Latest Strategic Decision
 

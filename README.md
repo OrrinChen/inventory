@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: MVP complete. Residual-calibrated quantile forecasts, split conformal intervals, and the real M5 subset report have been run locally.
+Current phase: Phase 8 scale-stability evidence tooling is complete with a bounded local-M5 smoke artifact. Residual-calibrated quantile forecasts, split conformal intervals, and the real M5 subset report have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
 
 Completed foundations:
 
@@ -44,6 +44,8 @@ Completed foundations:
 - Real M5 static report artifact at `reports/m5_subset_report.md`, including rank-disagreement examples where RMSE rank and inventory-cost rank diverge under high-stockout costs.
 - Real M5 report comparison between `heuristic_point_envelope` and `residual_calibrated_quantile` uncertainty sources.
 - Real M5 report comparison now also includes `split_conformal_interval` forecasts, with conformal upper bounds exposed as policy-ready `q_*` columns.
+- Phase 8 scale-stability tables summarize rank-disagreement rate, cost regret, best-RMSE model, best-inventory-cost model, fill-rate deltas, stockout-cost reductions, and coverage/calibration errors across lead-time and cost-scenario slices.
+- Bounded Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`.
 
 Phase 6 still supports transparent heuristic uncertainty envelopes around deterministic point
 forecasts when quantile columns are missing. The real M5 report now also includes
@@ -115,4 +117,11 @@ Real M5 report smoke:
 
 ```bash
 python3 -m src.reports.report_builder --real-m5 --max-items 20 --conformal-level 0.50 --conformal-level 0.80 --conformal-level 0.90 --conformal-level 0.95 --output reports/m5_subset_report.md
+```
+
+Scale-stability smoke:
+
+```bash
+python3 -m src.evaluation.scale_stability --demo
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
