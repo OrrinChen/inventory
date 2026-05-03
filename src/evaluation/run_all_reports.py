@@ -21,6 +21,7 @@ from src.evaluation.rolling_horizon import build_demo_rolling_horizon_artifact
 from src.evaluation.scale_stability import build_demo_scale_stability_artifact
 from src.inventory.backorder_simulator import build_demo_backorder_artifact
 from src.optimization.replenishment_optimizer import build_demo_constrained_replenishment_artifact
+from src.reports.plots import build_final_plot_artifacts
 from src.reports.report_builder import ReportArtifact, build_demo_report
 
 
@@ -102,11 +103,11 @@ def build_final_evidence_package(
         )
 
     run_configs = _copy_run_configs(config)
-    plot_readme = _write_plot_placeholder(config.plot_dir)
+    plot_artifacts = _build_plot_artifacts(config)
     manifest = _build_manifest(
         report_entries=report_entries,
         run_configs=run_configs,
-        plot_artifacts=[plot_readme],
+        plot_artifacts=plot_artifacts,
     )
     config.manifest_path.parent.mkdir(parents=True, exist_ok=True)
     config.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
@@ -138,7 +139,7 @@ def _report_specs() -> tuple[ReportSpec, ...]:
         ReportSpec(
             name="m5_scale_stability",
             output_name="m5_scale_stability_report.md",
-            mode="bounded_local_m5_or_synthetic_demo",
+            mode="refreshed_bounded_local_m5_or_synthetic_demo",
             reproduction_command=(
                 "python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 "
                 "--lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced "
@@ -146,35 +147,37 @@ def _report_specs() -> tuple[ReportSpec, ...]:
                 "--report-output reports/m5_scale_stability_report.md --table-dir reports/tables"
             ),
             limitations=(
-                "Committed artifact may be a bounded local-M5 smoke run or synthetic fallback.",
-                "The full 100/250/500 item empirical run is intentionally longer.",
+                "Committed artifact is a refreshed bounded local-M5 run when local data exists.",
+                "The full 100/250/500 item empirical run is runtime-limited in the current runner.",
             ),
         ),
         ReportSpec(
             name="lightgbm_decision",
             output_name="lightgbm_decision_report.md",
-            mode="structural_smoke",
+            mode="native_local_m5_or_structural_smoke",
             reproduction_command=(
-                "python3 -m src.evaluation.lightgbm_decision --demo "
-                "--structural-smoke-estimator --output reports/lightgbm_decision_report.md"
+                "python3 -m src.evaluation.lightgbm_decision --real-m5 --max-items 20 "
+                "--lead-time-days 3 --output reports/lightgbm_decision_report.md "
+                "--table-dir reports/tables"
             ),
             limitations=(
-                "Structural smoke estimator is used unless native LightGBM and libomp are "
-                "installed.",
+                "Native local-M5 report requires lightgbm, scikit-learn, and libomp on macOS.",
                 "Not an M5 leaderboard result.",
             ),
         ),
         ReportSpec(
             name="decision_regret",
             output_name="decision_regret_report.md",
-            mode="synthetic_demo",
+            mode="real_evidence_selection_analysis_or_synthetic_demo",
             reproduction_command=(
-                "python3 -m src.evaluation.decision_regret --demo "
+                "python3 -m src.evaluation.decision_regret "
+                "--from-scale-table reports/tables/m5_scale_stability.csv "
                 "--report-output reports/decision_regret_report.md "
                 "--table-output reports/tables/selection_regret.csv"
             ),
             limitations=(
-                "Synthetic no-data artifact validates selection mechanics.",
+                "Real-evidence mode is a selection analysis over refreshed decision-evidence rows "
+                "when no separate validation/test split exists.",
                 "Oracle comparisons are retrospective upper bounds, not deployable selectors.",
             ),
         ),
@@ -259,6 +262,26 @@ def _build_report_artifact(spec: ReportSpec, config: FinalEvidenceConfig) -> Rep
         and (config.report_dir / spec.output_name).exists()
     ):
         return _existing_scale_stability_artifact(config.report_dir / spec.output_name)
+    if (
+        spec.name == "lightgbm_decision"
+        and config.preserve_existing_reports
+        and (config.report_dir / spec.output_name).exists()
+    ):
+        existing = _existing_lightgbm_artifact(config.report_dir / spec.output_name)
+        if existing is not None:
+            return existing
+    if (
+        spec.name == "decision_regret"
+        and config.preserve_existing_reports
+        and (config.report_dir / spec.output_name).exists()
+    ):
+        existing = _existing_single_table_artifact(
+            report_path=config.report_dir / spec.output_name,
+            table_name="selection_regret",
+            table_path=config.report_dir / "tables" / "selection_regret.csv",
+        )
+        if existing is not None:
+            return existing
     if spec.name == "final_report":
         return build_demo_report()
     if spec.name == "m5_scale_stability":
@@ -304,6 +327,33 @@ def _existing_scale_stability_artifact(report_path: Path) -> ReportArtifact:
         artifact = build_demo_scale_stability_artifact()
         return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
     return ReportArtifact(markdown=report_path.read_text(encoding="utf-8"), tables=tables)
+
+
+def _existing_lightgbm_artifact(report_path: Path) -> ReportArtifact | None:
+    table_dir = report_path.parent / "tables"
+    table_paths = {
+        "forecast_metrics": table_dir / "lightgbm_forecast_metrics.csv",
+        "rmse_vs_inventory_cost": table_dir / "lightgbm_rmse_vs_inventory_cost.csv",
+    }
+    if not all(path.exists() for path in table_paths.values()):
+        return None
+    return ReportArtifact(
+        markdown=report_path.read_text(encoding="utf-8"),
+        tables={name: pd.read_csv(path) for name, path in table_paths.items()},
+    )
+
+
+def _existing_single_table_artifact(
+    report_path: Path,
+    table_name: str,
+    table_path: Path,
+) -> ReportArtifact | None:
+    if not table_path.exists():
+        return None
+    return ReportArtifact(
+        markdown=report_path.read_text(encoding="utf-8"),
+        tables={table_name: pd.read_csv(table_path)},
+    )
 
 
 def _write_report_and_tables(
@@ -353,7 +403,23 @@ def _default_config_paths() -> tuple[Path, ...]:
     )
 
 
-def _write_plot_placeholder(plot_dir: Path) -> str:
+def _build_plot_artifacts(config: FinalEvidenceConfig) -> list[str]:
+    table_path = config.report_table_dir / "m5_scale_stability__m5_scale_stability.csv"
+    if not table_path.exists():
+        readme = _write_plot_fallback_readme(
+            config.plot_dir,
+            "Missing m5_scale_stability source table; plot rendering was skipped.",
+        )
+        return [str(readme)]
+    try:
+        paths = build_final_plot_artifacts(table_path=table_path, plot_dir=config.plot_dir)
+    except ValueError as exc:
+        readme = _write_plot_fallback_readme(config.plot_dir, str(exc))
+        return [str(readme)]
+    return [str(config.plot_dir / "README.md"), *[str(path) for path in paths]]
+
+
+def _write_plot_fallback_readme(plot_dir: Path, reason: str) -> Path:
     plot_dir.mkdir(parents=True, exist_ok=True)
     readme = plot_dir / "README.md"
     readme.write_text(
@@ -361,14 +427,15 @@ def _write_plot_placeholder(plot_dir: Path) -> str:
             [
                 "# Plot Artifacts",
                 "",
-                "Chart rendering is intentionally deferred in Phase 15.",
-                "The CSV files under `artifacts/report_tables/` are the plot-ready sources.",
+                "PNG chart rendering was skipped.",
+                f"Reason: {reason}",
+                "The CSV files under `artifacts/report_tables/` remain the plot-ready sources.",
                 "",
             ]
         ),
         encoding="utf-8",
     )
-    return str(readme)
+    return readme
 
 
 def _build_manifest(

@@ -7,6 +7,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.data.m5_loader import (
+    DataSubsetConfig,
+    build_item_store_demand,
+    data_paths_from_config,
+    load_m5_frames,
+    load_subset_config,
+)
 from src.evaluation.main_experiment import build_baseline_forecast_set, run_main_experiment
 from src.forecasting.lightgbm_models import ModelFactory, build_lightgbm_forecast_set
 
@@ -17,6 +24,29 @@ class LightGbmDecisionArtifact:
 
     markdown: str
     tables: dict[str, pd.DataFrame]
+
+
+@dataclass(frozen=True)
+class LightGbmDecisionConfig:
+    """Configuration for a local-M5 LightGBM decision report refresh."""
+
+    data_config_path: Path = Path("configs/data_subset.yaml")
+    cost_scenario_path: Path = Path("configs/cost_scenarios.yaml")
+    categories: tuple[str, ...] = ("FOODS",)
+    departments: tuple[str, ...] = ("FOODS_1",)
+    stores: tuple[str, ...] = ("CA_1", "CA_2", "CA_3")
+    max_items: int = 20
+    horizon_days: int = 28
+    calibration_window_days: int = 28
+    initial_inventory: float = 0.0
+    lead_time_days: int = 3
+    scenario_names: tuple[str, ...] = (
+        "balanced",
+        "high_stockout_penalty",
+        "high_overstock_penalty",
+    )
+    lag_days: tuple[int, ...] = (1, 7, 28)
+    rolling_windows: tuple[int, ...] = (7, 28)
 
 
 def build_demo_lightgbm_decision_artifact(
@@ -68,6 +98,107 @@ def build_demo_lightgbm_decision_artifact(
     return LightGbmDecisionArtifact(markdown=markdown, tables=tables)
 
 
+def build_lightgbm_decision_artifact_from_demand(
+    demand: pd.DataFrame,
+    cutoff_date: str | pd.Timestamp,
+    horizon: int,
+    scenario_names: list[str] | tuple[str, ...],
+    initial_inventory: float,
+    lead_time_days: int,
+    model_factory: ModelFactory | None = None,
+    estimator_note: str = (
+        "This artifact was generated with the optional native LightGBM dependency."
+    ),
+    cost_scenario_path: Path = Path("configs/cost_scenarios.yaml"),
+    calibration_window_days: int = 28,
+    lag_days: tuple[int, ...] = (1, 7, 28),
+    rolling_windows: tuple[int, ...] = (7, 28),
+) -> LightGbmDecisionArtifact:
+    """Build a LightGBM decision report from an already-loaded demand table."""
+    cutoff = pd.Timestamp(cutoff_date)
+    evaluation_demand = demand[
+        (pd.to_datetime(demand["date"]) > cutoff)
+        & (pd.to_datetime(demand["date"]) <= cutoff + pd.Timedelta(days=horizon))
+    ].copy()
+    baseline_forecasts = build_baseline_forecast_set(
+        demand=demand,
+        cutoff_date=cutoff,
+        horizon=horizon,
+        seasonal_period=7,
+        moving_average_window=28,
+    )
+    lightgbm_forecasts = build_lightgbm_forecast_set(
+        demand=demand,
+        cutoff_date=cutoff,
+        horizon=horizon,
+        calibration_window_days=calibration_window_days,
+        lag_days=lag_days,
+        rolling_windows=rolling_windows,
+        model_factory=model_factory,
+    )
+    forecasts = pd.concat([baseline_forecasts, lightgbm_forecasts], ignore_index=True)
+    result = run_main_experiment(
+        demand=evaluation_demand,
+        forecasts=forecasts,
+        scenario_path=cost_scenario_path,
+        scenario_names=scenario_names,
+        initial_inventory=initial_inventory,
+        lead_time_days=lead_time_days,
+    )
+    tables = {
+        "forecast_metrics": result.forecast_metrics,
+        "rmse_vs_inventory_cost": result.main_table,
+    }
+    markdown = render_lightgbm_decision_report(tables, estimator_note=estimator_note)
+    return LightGbmDecisionArtifact(markdown=markdown, tables=tables)
+
+
+def build_real_m5_lightgbm_decision_artifact(
+    config: LightGbmDecisionConfig | None = None,
+    model_factory: ModelFactory | None = None,
+) -> LightGbmDecisionArtifact:
+    """Build a local-M5 LightGBM decision report from ignored raw M5 CSV inputs."""
+    config = config or LightGbmDecisionConfig()
+    subset_config = load_subset_config(config.data_config_path)
+    frames = load_m5_frames(data_paths_from_config(subset_config))
+    demand = build_item_store_demand(
+        sales=frames.sales,
+        calendar=frames.calendar,
+        prices=frames.prices,
+        subset=DataSubsetConfig(
+            categories=config.categories,
+            departments=config.departments,
+            stores=config.stores,
+            max_items=config.max_items,
+        ),
+        intermittent_lookback_days=_intermittent_lookback_days(subset_config),
+    )
+    demand["date"] = pd.to_datetime(demand["date"])
+    last_date = pd.Timestamp(demand["date"].max())
+    cutoff = last_date - pd.Timedelta(days=config.horizon_days)
+    estimator_note = (
+        "This artifact was regenerated on local ignored M5 CSVs with native LightGBM. "
+        f"It uses max_items={config.max_items}, lead_time_days={config.lead_time_days}, "
+        f"forecast_cutoff={cutoff.date()}, and scenario names={list(config.scenario_names)}."
+        if model_factory is None
+        else "This artifact used local-M5 demand with an injected estimator for structural tests."
+    )
+    return build_lightgbm_decision_artifact_from_demand(
+        demand=demand,
+        cutoff_date=cutoff,
+        horizon=config.horizon_days,
+        scenario_names=config.scenario_names,
+        initial_inventory=config.initial_inventory,
+        lead_time_days=config.lead_time_days,
+        model_factory=model_factory,
+        estimator_note=estimator_note,
+        cost_scenario_path=config.cost_scenario_path,
+        calibration_window_days=config.calibration_window_days,
+        lag_days=config.lag_days,
+        rolling_windows=config.rolling_windows,
+    )
+
+
 def render_lightgbm_decision_report(
     tables: dict[str, pd.DataFrame],
     title: str = "Decision-Focused Inventory Optimization: LightGBM Decision Report",
@@ -114,14 +245,34 @@ def render_lightgbm_decision_report(
     return "\n\n".join(sections).strip() + "\n"
 
 
+def write_lightgbm_decision_artifacts(
+    artifact: LightGbmDecisionArtifact,
+    output_path: Path,
+    table_dir: Path | None = None,
+) -> None:
+    """Write the LightGBM Markdown report and optional source CSV tables."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(artifact.markdown, encoding="utf-8")
+    if table_dir is None:
+        return
+    table_dir.mkdir(parents=True, exist_ok=True)
+    artifact.tables["forecast_metrics"].to_csv(
+        table_dir / "lightgbm_forecast_metrics.csv",
+        index=False,
+    )
+    artifact.tables["rmse_vs_inventory_cost"].to_csv(
+        table_dir / "lightgbm_rmse_vs_inventory_cost.csv",
+        index=False,
+    )
+
+
 def write_demo_lightgbm_decision_report(
     output_path: Path,
     model_factory: ModelFactory | None = None,
 ) -> LightGbmDecisionArtifact:
     """Write the small Phase 9 LightGBM decision report to disk."""
     artifact = build_demo_lightgbm_decision_artifact(model_factory=model_factory)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(artifact.markdown, encoding="utf-8")
+    write_lightgbm_decision_artifacts(artifact, output_path)
     return artifact
 
 
@@ -206,7 +357,14 @@ def _decision_metric_view(frame: pd.DataFrame) -> pd.DataFrame:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Build the Phase 9 LightGBM decision report.")
     parser.add_argument("--demo", action="store_true", help="Run a small synthetic demo report.")
+    parser.add_argument("--real-m5", action="store_true", help="Run a local-M5 LightGBM report.")
     parser.add_argument("--output", type=Path, default=None, help="Optional Markdown output path.")
+    parser.add_argument(
+        "--table-dir",
+        type=Path,
+        default=None,
+        help="Optional directory for LightGBM source CSV tables.",
+    )
     parser.add_argument(
         "--structural-smoke-estimator",
         action="store_true",
@@ -215,24 +373,63 @@ def _build_parser() -> argparse.ArgumentParser:
             "or libomp is unavailable. The report labels this limitation."
         ),
     )
+    parser.add_argument("--config", type=Path, default=Path("configs/data_subset.yaml"))
+    parser.add_argument("--cost-scenarios", type=Path, default=Path("configs/cost_scenarios.yaml"))
+    parser.add_argument("--category", action="append", dest="categories", default=None)
+    parser.add_argument("--department", action="append", dest="departments", default=None)
+    parser.add_argument("--store", action="append", dest="stores", default=None)
+    parser.add_argument("--scenario", action="append", dest="scenarios", default=None)
+    parser.add_argument("--max-items", type=int, default=20)
+    parser.add_argument("--lead-time-days", type=int, default=3)
+    parser.add_argument("--horizon-days", type=int, default=28)
     return parser
 
 
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
-    if not args.demo:
+    if args.demo and args.real_m5:
+        parser.error("choose only one of --demo or --real-m5")
+    if not args.demo and not args.real_m5:
         parser.print_help()
         return
 
     model_factory = _structural_smoke_model_factory if args.structural_smoke_estimator else None
-    artifact = build_demo_lightgbm_decision_artifact(model_factory=model_factory)
+    artifact = (
+        build_demo_lightgbm_decision_artifact(model_factory=model_factory)
+        if args.demo
+        else build_real_m5_lightgbm_decision_artifact(
+            LightGbmDecisionConfig(
+                data_config_path=args.config,
+                cost_scenario_path=args.cost_scenarios,
+                categories=tuple(args.categories or ("FOODS",)),
+                departments=tuple(args.departments or ("FOODS_1",)),
+                stores=tuple(args.stores or ("CA_1", "CA_2", "CA_3")),
+                max_items=args.max_items,
+                horizon_days=args.horizon_days,
+                lead_time_days=args.lead_time_days,
+                scenario_names=tuple(
+                    args.scenarios
+                    or ("balanced", "high_stockout_penalty", "high_overstock_penalty")
+                ),
+            ),
+            model_factory=model_factory,
+        )
+    )
     if args.output is None:
         print(artifact.markdown)
         return
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(artifact.markdown, encoding="utf-8")
+    write_lightgbm_decision_artifacts(artifact, args.output, args.table_dir)
     print(f"wrote {args.output}")
+    if args.table_dir is not None:
+        print(f"wrote {args.table_dir}")
+
+
+def _intermittent_lookback_days(config: dict[str, object]) -> int:
+    feature_policy = config.get("feature_policy", {})
+    if not isinstance(feature_policy, dict):
+        return 28
+    return int(feature_policy.get("intermittent_lookback_days", 28))
 
 
 if __name__ == "__main__":

@@ -251,6 +251,12 @@ For local M5 smoke runs:
 python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
 
+For the full intended local evidence refresh, when runtime budget allows:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --max-items 250 --max-items 500 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+```
+
 Expected result:
 
 ```text
@@ -267,8 +273,10 @@ Run these once Phase 9 LightGBM baseline modules exist:
 ```bash
 python3 -m pytest tests/test_lightgbm_forecasts.py -v
 python3 -m src.forecasting.lightgbm_models --help
+python3 -m src.forecasting.lightgbm_models --check-dependency
 python3 -m src.evaluation.lightgbm_decision --help
 python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator --output reports/lightgbm_decision_report.md
+python3 -m src.evaluation.lightgbm_decision --real-m5 --max-items 20 --lead-time-days 3 --output reports/lightgbm_decision_report.md
 ```
 
 Expected result:
@@ -289,6 +297,7 @@ Run these once Phase 10 decision-regret modules exist:
 python3 -m pytest tests/test_decision_regret.py -v
 python3 -m src.evaluation.decision_regret --help
 python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
 ```
 
 Expected result:
@@ -299,6 +308,23 @@ RMSE, pinball, calibration, and downstream decision-cost selectors are compared
 test-period regret is computed against a clearly labelled retrospective oracle upper bound
 the report does not present oracle selection as deployable
 the CSV source table includes oracle_best_cost, selected_by_rmse_cost, selected_by_decision_cost, regret_vs_oracle, regret_reduction_vs_rmse_selection, and policy_selection_stability
+real-evidence mode labels the artifact as a selection analysis over refreshed decision-evidence rows when no separate validation/test split is present
+```
+
+## Plot Artifact Validation
+
+Run these once final plot artifacts exist:
+
+```bash
+python3 -m pytest tests/test_plot_artifacts.py -v
+python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots
+```
+
+Expected result:
+
+```text
+artifacts/plots contains rmse_rank_vs_inventory_cost_rank.png, rank_disagreement_by_lead_time.png, cost_regret_by_uncertainty_source.png, and stockout_cost_vs_fill_rate.png
+plot README states that CSV source tables remain canonical evidence
 ```
 
 ## Constrained Replenishment Validation

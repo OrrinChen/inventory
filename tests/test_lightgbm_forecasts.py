@@ -3,7 +3,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from src.evaluation.lightgbm_decision import build_demo_lightgbm_decision_artifact
+from src.evaluation.lightgbm_decision import (
+    build_demo_lightgbm_decision_artifact,
+    build_lightgbm_decision_artifact_from_demand,
+)
 from src.evaluation.main_experiment import run_main_experiment
 from src.forecasting.lightgbm_models import (
     build_lightgbm_feature_frames,
@@ -198,3 +201,24 @@ def test_lightgbm_decision_report_keeps_decision_quality_as_main_story() -> None
     assert "lightgbm_quantile" in artifact.markdown
     assert "coverage_q_0.80" in artifact.tables["forecast_metrics"].columns
     assert "fill_rate" in artifact.tables["rmse_vs_inventory_cost"].columns
+
+
+def test_lightgbm_decision_artifact_from_demand_labels_real_m5_scope() -> None:
+    artifact = build_lightgbm_decision_artifact_from_demand(
+        demand=_demand([10, 12, 11, 13, 12, 14, 13, 15, 20, 19, 21, 22, 24, 23, 25]),
+        cutoff_date="2020-01-12",
+        horizon=3,
+        scenario_names=["balanced"],
+        initial_inventory=10.0,
+        lead_time_days=1,
+        model_factory=_fake_model_factory,
+        estimator_note="Real-M5 path exercised with an injected estimator for tests.",
+        calibration_window_days=4,
+        lag_days=(1, 2),
+        rolling_windows=(2,),
+    )
+
+    assert "Real-M5 path exercised" in artifact.markdown
+    assert "lightgbm_point" in set(artifact.tables["rmse_vs_inventory_cost"]["model"])
+    assert "lightgbm_quantile" in set(artifact.tables["rmse_vs_inventory_cost"]["model"])
+    assert "not as proof of true Walmart inventory costs" in artifact.markdown

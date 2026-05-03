@@ -37,6 +37,10 @@ def test_final_evidence_package_writes_manifest_reports_and_artifact_dirs(tmp_pa
     assert package.manifest_path.exists()
     assert (tmp_path / "artifacts" / "run_configs" / "final_o1.yaml").exists()
     assert (tmp_path / "artifacts" / "plots" / "README.md").exists()
+    assert (tmp_path / "artifacts" / "plots" / "rmse_rank_vs_inventory_cost_rank.png").exists()
+    assert (tmp_path / "artifacts" / "plots" / "rank_disagreement_by_lead_time.png").exists()
+    assert (tmp_path / "artifacts" / "plots" / "cost_regret_by_uncertainty_source.png").exists()
+    assert (tmp_path / "artifacts" / "plots" / "stockout_cost_vs_fill_rate.png").exists()
     assert (tmp_path / "reports" / "final_report.md").exists()
     assert (tmp_path / "reports" / "bootstrap_stability_report.md").exists()
     assert any((tmp_path / "artifacts" / "report_tables").glob("*.csv"))
@@ -61,6 +65,7 @@ def test_final_evidence_package_writes_manifest_reports_and_artifact_dirs(tmp_pa
     assert all(report["reproduction_command"] for report in manifest["reports"])
     assert all(report["limitations"] for report in manifest["reports"])
     assert all(Path(report["path"]).exists() for report in manifest["reports"])
+    assert len(manifest["plot_artifacts"]) >= 5
 
 
 def test_final_evidence_package_copies_run_configs_and_records_source_tables(
@@ -85,3 +90,39 @@ def test_final_evidence_package_copies_run_configs_and_records_source_tables(
     assert all(Path(path).exists() for path in report_table_paths)
     assert any("final_report__rmse_vs_inventory_cost.csv" in path for path in report_table_paths)
     assert any("rolling_horizon__rolling_horizon_daily.csv" in path for path in report_table_paths)
+
+
+def test_final_evidence_package_preserves_existing_empirical_reports(tmp_path: Path) -> None:
+    config_path = _write_config(tmp_path)
+    raw_config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    raw_config["outputs"]["preserve_existing_reports"] = True
+    config_path.write_text(yaml.safe_dump(raw_config, sort_keys=False), encoding="utf-8")
+    config = load_final_evidence_config(config_path)
+    reports = tmp_path / "reports"
+    tables = reports / "tables"
+    tables.mkdir(parents=True)
+    (reports / "lightgbm_decision_report.md").write_text(
+        "# Native LightGBM\n\nlocal ignored M5 CSVs\n",
+        encoding="utf-8",
+    )
+    (reports / "decision_regret_report.md").write_text(
+        "# Real Evidence Selection Analysis\n\nrefreshed decision-evidence rows\n",
+        encoding="utf-8",
+    )
+    pd_table = "model,total_cost\nnative_lightgbm,1.0\n"
+    (tables / "lightgbm_forecast_metrics.csv").write_text(pd_table, encoding="utf-8")
+    (tables / "lightgbm_rmse_vs_inventory_cost.csv").write_text(pd_table, encoding="utf-8")
+    (tables / "selection_regret.csv").write_text(
+        "max_items,lead_time_days,scenario,selected_by_rmse_cost,selected_by_decision_cost\n"
+        "20,1,balanced,2.0,1.0\n",
+        encoding="utf-8",
+    )
+
+    build_final_evidence_package(config)
+
+    assert "local ignored M5 CSVs" in (reports / "lightgbm_decision_report.md").read_text(
+        encoding="utf-8"
+    )
+    assert "refreshed decision-evidence rows" in (reports / "decision_regret_report.md").read_text(
+        encoding="utf-8"
+    )

@@ -16,6 +16,10 @@ class DecisionRegretArtifact:
     tables: dict[str, pd.DataFrame]
 
 
+REAL_EVIDENCE_GROUP_COLUMNS = ("max_items", "lead_time_days", "scenario")
+REAL_EVIDENCE_CANDIDATE_COLUMNS = ("model", "policy", "forecast_uncertainty_source")
+
+
 def build_selection_regret_table(
     validation_table: pd.DataFrame,
     test_table: pd.DataFrame,
@@ -136,6 +140,12 @@ def build_selection_regret_table(
 def render_decision_regret_report(
     tables: Mapping[str, pd.DataFrame],
     title: str = "Decision-Focused Inventory Optimization: Decision Regret Report",
+    setup_description: str | None = None,
+    reproducibility_command: str = (
+        "python3 -m src.evaluation.decision_regret --demo "
+        "--report-output reports/decision_regret_report.md "
+        "--table-output reports/tables/selection_regret.csv"
+    ),
 ) -> str:
     """Render the Phase 10 decision-regret Markdown report."""
     if "selection_regret" not in tables:
@@ -144,15 +154,16 @@ def render_decision_regret_report(
     if selection_regret.empty:
         raise ValueError("selection_regret table must not be empty")
 
+    setup = setup_description or (
+        "Forecast-policy pairs are selected using validation-period metrics, then evaluated "
+        "on a held-out test period. The oracle row is a retrospective upper bound computed "
+        "from test outcomes and is not a deployable selection strategy."
+    )
+
     sections = [
         f"# {title}",
         "## Problem Framing\n\nThe core thesis remains `forecast accuracy != decision quality`.",
-        (
-            "## Validation-to-Test Setup\n\n"
-            "Forecast-policy pairs are selected using validation-period metrics, then evaluated "
-            "on a held-out test period. The oracle row is a retrospective upper bound computed "
-            "from test outcomes and is not a deployable selection strategy."
-        ),
+        "## Validation-to-Test Setup\n\n" + setup,
         "## Selection Regret\n\n" + _markdown_table(_selection_view(selection_regret)),
         (
             "## Interpretation\n\n"
@@ -168,14 +179,7 @@ def render_decision_regret_report(
             "- Results depend on the supplied validation/test split and simulated cost scenario.\n"
             "- Inventory costs remain simulated outcomes, not real Walmart replenishment logs."
         ),
-        (
-            "## Reproducibility\n\n"
-            "```bash\n"
-            "python3 -m src.evaluation.decision_regret --demo "
-            "--report-output reports/decision_regret_report.md "
-            "--table-output reports/tables/selection_regret.csv\n"
-            "```"
-        ),
+        (f"## Reproducibility\n\n```bash\n{reproducibility_command}\n```"),
     ]
     return "\n\n".join(sections).strip() + "\n"
 
@@ -193,6 +197,47 @@ def build_demo_decision_regret_artifact() -> DecisionRegretArtifact:
     return DecisionRegretArtifact(markdown=markdown, tables=tables)
 
 
+def build_real_evidence_decision_regret_artifact(
+    scale_table: pd.DataFrame,
+) -> DecisionRegretArtifact:
+    """Build decision-selection analysis from refreshed Phase 8 scale evidence rows.
+
+    The Phase 8 table is a single refreshed evidence surface, not a true rolling
+    validation/test split. This artifact intentionally labels the setup as a selection analysis
+    over the refreshed rows so it is not mistaken for a deployable out-of-sample selector.
+    """
+    prepared = _prepare_scale_table_for_selection(scale_table)
+    selection_regret = build_selection_regret_table(
+        validation_table=prepared,
+        test_table=prepared,
+        group_columns=REAL_EVIDENCE_GROUP_COLUMNS,
+        candidate_columns=REAL_EVIDENCE_CANDIDATE_COLUMNS,
+        pinball_column="pinball_loss_q_0.80",
+        calibration_column="calibration_error",
+        validation_label="refreshed_decision_evidence_rows",
+        test_label="same_refreshed_decision_evidence_rows",
+    )
+    tables = {"selection_regret": selection_regret}
+    markdown = render_decision_regret_report(
+        tables,
+        title="Decision-Focused Inventory Optimization: Real Evidence Selection Analysis",
+        setup_description=(
+            "This is a selection analysis over refreshed decision-evidence rows from the "
+            "Phase 8 M5 scale-stability table. The current Phase 8 artifact does not contain "
+            "a separate rolling validation/test split, so validation and test labels refer to "
+            "the same refreshed decision-evidence surface. The oracle remains a retrospective "
+            "upper bound and is not a deployable policy."
+        ),
+        reproducibility_command=(
+            "python3 -m src.evaluation.decision_regret "
+            "--from-scale-table reports/tables/m5_scale_stability.csv "
+            "--report-output reports/decision_regret_report.md "
+            "--table-output reports/tables/selection_regret.csv"
+        ),
+    )
+    return DecisionRegretArtifact(markdown=markdown, tables=tables)
+
+
 def write_decision_regret_artifacts(
     artifact: DecisionRegretArtifact,
     report_output: Path,
@@ -203,6 +248,23 @@ def write_decision_regret_artifacts(
     table_output.parent.mkdir(parents=True, exist_ok=True)
     report_output.write_text(artifact.markdown, encoding="utf-8")
     artifact.tables["selection_regret"].to_csv(table_output, index=False)
+
+
+def _prepare_scale_table_for_selection(scale_table: pd.DataFrame) -> pd.DataFrame:
+    required = set(REAL_EVIDENCE_GROUP_COLUMNS + REAL_EVIDENCE_CANDIDATE_COLUMNS) | {
+        "rmse",
+        "total_cost",
+        "calibration_error",
+        "pinball_loss_q_0.80",
+    }
+    missing = required - set(scale_table.columns)
+    if missing:
+        raise ValueError(
+            "scale_table missing required real-evidence selection columns. "
+            "Rerun scale_stability after the evidence-refresh update. "
+            f"Missing: {sorted(missing)}"
+        )
+    return scale_table[list(required)].copy()
 
 
 def _selection_columns(
@@ -272,6 +334,8 @@ def _as_tuple(value: object) -> tuple[object, ...]:
 
 def _selection_view(frame: pd.DataFrame) -> pd.DataFrame:
     columns = [
+        "max_items",
+        "lead_time_days",
         "scenario",
         "validation_period",
         "test_period",
@@ -397,6 +461,15 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Build Phase 10 decision-regret artifacts.")
     parser.add_argument("--demo", action="store_true", help="Run a synthetic no-data demo.")
     parser.add_argument(
+        "--from-scale-table",
+        type=Path,
+        default=None,
+        help=(
+            "Build selection analysis from a refreshed Phase 8 scale-stability CSV. "
+            "This is not a separate validation/test split."
+        ),
+    )
+    parser.add_argument(
         "--report-output",
         type=Path,
         default=Path("reports/decision_regret_report.md"),
@@ -414,11 +487,17 @@ def _build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
-    if not args.demo:
+    if args.demo and args.from_scale_table is not None:
+        parser.error("choose only one of --demo or --from-scale-table")
+    if not args.demo and args.from_scale_table is None:
         parser.print_help()
         return
 
-    artifact = build_demo_decision_regret_artifact()
+    artifact = (
+        build_demo_decision_regret_artifact()
+        if args.demo
+        else build_real_evidence_decision_regret_artifact(pd.read_csv(args.from_scale_table))
+    )
     write_decision_regret_artifacts(
         artifact=artifact,
         report_output=args.report_output,

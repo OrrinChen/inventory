@@ -5,6 +5,7 @@ import pytest
 
 from src.evaluation.decision_regret import (
     build_demo_decision_regret_artifact,
+    build_real_evidence_decision_regret_artifact,
     build_selection_regret_table,
     render_decision_regret_report,
 )
@@ -197,3 +198,69 @@ def test_demo_decision_regret_artifact_contains_report_and_source_table() -> Non
     assert set(artifact.tables) == {"selection_regret"}
     assert "Decision Regret" in artifact.markdown
     assert "selected_by_decision_cost" in artifact.tables["selection_regret"].columns
+
+
+def test_real_evidence_decision_regret_uses_scale_table_groups() -> None:
+    scale_table = pd.DataFrame(
+        [
+            {
+                "max_items": 100,
+                "lead_time_days": 1,
+                "scenario": "high_stockout_penalty",
+                "policy": "point_safety_stock",
+                "model": "lowest_rmse",
+                "forecast_uncertainty_source": "heuristic_point_envelope",
+                "rmse": 1.0,
+                "pinball_loss_q_0.80": 8.0,
+                "calibration_error": 0.50,
+                "total_cost": 130.0,
+            },
+            {
+                "max_items": 100,
+                "lead_time_days": 1,
+                "scenario": "high_stockout_penalty",
+                "policy": "newsvendor",
+                "model": "calibrated_quantile",
+                "forecast_uncertainty_source": "residual_calibrated_quantile",
+                "rmse": 3.0,
+                "pinball_loss_q_0.80": 2.0,
+                "calibration_error": 0.10,
+                "total_cost": 70.0,
+            },
+            {
+                "max_items": 250,
+                "lead_time_days": 7,
+                "scenario": "balanced",
+                "policy": "point_safety_stock",
+                "model": "lowest_rmse",
+                "forecast_uncertainty_source": "heuristic_point_envelope",
+                "rmse": 1.0,
+                "pinball_loss_q_0.80": 4.0,
+                "calibration_error": 0.20,
+                "total_cost": 42.0,
+            },
+            {
+                "max_items": 250,
+                "lead_time_days": 7,
+                "scenario": "balanced",
+                "policy": "newsvendor",
+                "model": "higher_rmse_lower_cost",
+                "forecast_uncertainty_source": "split_conformal_interval",
+                "rmse": 2.0,
+                "pinball_loss_q_0.80": 3.0,
+                "calibration_error": 0.12,
+                "total_cost": 35.0,
+            },
+        ]
+    )
+
+    artifact = build_real_evidence_decision_regret_artifact(scale_table)
+    table = artifact.tables["selection_regret"]
+
+    assert len(table) == 2
+    assert {"max_items", "lead_time_days", "scenario"} <= set(table.columns)
+    assert "selection analysis over refreshed decision-evidence rows" in artifact.markdown
+    high_stockout = table[table["scenario"].eq("high_stockout_penalty")].iloc[0]
+    assert high_stockout["selected_by_rmse_cost"] == 130.0
+    assert high_stockout["selected_by_decision_cost"] == 70.0
+    assert high_stockout["regret_reduction_vs_rmse_selection"] == 60.0

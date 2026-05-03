@@ -8,7 +8,7 @@ The core thesis remains `forecast accuracy != decision quality`.
 
 This Phase 9 report adds LightGBM point and quantile baselines. It is not an M5 leaderboard exercise; the question is whether stronger forecasts still need decision-aware uncertainty evaluation.
 
-This artifact was generated with an injected estimator for structural smoke validation; regenerate it with native LightGBM after the optional LightGBM/OpenMP runtime is available.
+This artifact was regenerated on local ignored M5 CSVs with native LightGBM. It uses max_items=20, lead_time_days=3, forecast_cutoff=2016-03-27, and scenario names=['balanced', 'high_stockout_penalty', 'high_overstock_penalty'].
 
 ## Feature Availability Assumptions
 
@@ -21,38 +21,38 @@ This artifact was generated with an injected estimator for structural smoke vali
 
 | model                              | forecast_uncertainty_source   |    rmse |     wape |   coverage_q_0.80 |   calibration_error_q_0.80 |   pinball_loss_q_0.80 |   rmse_rank |
 |:-----------------------------------|:------------------------------|--------:|---------:|------------------:|---------------------------:|----------------------:|------------:|
-| lightgbm_point                     | lightgbm_point                | 6.83315 | 0.240281 |          0.285714 |                   0.514286 |               2.51978 |           5 |
-| lightgbm_point_residual_calibrated | residual_calibrated_quantile  | 6.83315 | 0.240281 |          0.285714 |                   0.514286 |               2.52766 |           5 |
-| lightgbm_point_split_conformal     | split_conformal_interval      | 6.83315 | 0.240281 |          0.285714 |                   0.514286 |               2.52766 |           5 |
-| lightgbm_quantile                  | lightgbm_quantile             | 6.40983 | 0.219766 |          0        |                   0.8      |               4.0448  |           3 |
-| moving_average_7                   | heuristic_point_envelope      | 6.09027 | 0.203818 |          0.285714 |                   0.514286 |               2.0188  |           1 |
-| naive                              | heuristic_point_envelope      | 6.52906 | 0.220399 |          0.285714 |                   0.514286 |               2.32475 |           4 |
-| seasonal_naive_7                   | heuristic_point_envelope      | 6.24408 | 0.198124 |          0.571429 |                   0.228571 |               2.2423  |           2 |
+| lightgbm_point                     | lightgbm_point                | 2.81156 | 0.743242 |          0.827976 |                  0.0279762 |              0.69827  |           1 |
+| lightgbm_point_residual_calibrated | residual_calibrated_quantile  | 2.81156 | 0.743242 |          0.826786 |                  0.0267857 |              0.742403 |           1 |
+| lightgbm_point_split_conformal     | split_conformal_interval      | 2.81156 | 0.743242 |          0.900595 |                  0.100595  |              0.822036 |           1 |
+| lightgbm_quantile                  | lightgbm_quantile             | 2.88949 | 0.692234 |          0.831548 |                  0.0315476 |              0.650524 |           2 |
+| moving_average_28                  | heuristic_point_envelope      | 3.02159 | 0.763672 |          0.830357 |                  0.0303571 |              0.710003 |           3 |
+| naive                              | heuristic_point_envelope      | 4.03873 | 0.986699 |          0.750595 |                  0.0494048 |              0.954611 |           4 |
+| seasonal_naive_7                   | heuristic_point_envelope      | 4.38416 | 0.971801 |          0.741071 |                  0.0589286 |              0.891739 |           5 |
 
 ## RMSE Rank vs Inventory Cost Rank
 
 | scenario   | policy             | model                              | forecast_uncertainty_source   |   rmse_rank |   inventory_cost_rank |   rank_gap |   total_cost |   stockout_cost |   holding_cost |   fill_rate |
 |:-----------|:-------------------|:-----------------------------------|:------------------------------|------------:|----------------------:|-----------:|-------------:|----------------:|---------------:|------------:|
-| balanced   | cvar_robust        | moving_average_7                   | heuristic_point_envelope      |           1 |                     1 |          0 |      66.7758 |         59.6638 |        7.11208 |    0.883424 |
-| balanced   | cvar_robust        | naive                              | heuristic_point_envelope      |           4 |                     2 |         -2 |      70.4605 |         65.1908 |        5.26974 |    0.872625 |
-| balanced   | cvar_robust        | lightgbm_point                     | lightgbm_point                |           5 |                     3 |         -2 |      73.6342 |         69.7869 |        3.84735 |    0.863644 |
-| balanced   | cvar_robust        | seasonal_naive_7                   | heuristic_point_envelope      |           2 |                     4 |          2 |      78.8031 |         67.2298 |       11.5733  |    0.868641 |
-| balanced   | cvar_robust        | lightgbm_point_residual_calibrated | residual_calibrated_quantile  |           5 |                     5 |          0 |      87.1834 |         84.2608 |        2.92261 |    0.835364 |
-| balanced   | cvar_robust        | lightgbm_point_split_conformal     | split_conformal_interval      |           5 |                     5 |          0 |      87.1834 |         84.2608 |        2.92261 |    0.835364 |
-| balanced   | cvar_robust        | lightgbm_quantile                  | lightgbm_quantile             |           3 |                     6 |          3 |     132.097  |        132.097  |        0       |    0.741897 |
-| balanced   | newsvendor         | moving_average_7                   | heuristic_point_envelope      |           1 |                     1 |          0 |      78.5119 |         74.6484 |        3.86344 |    0.854145 |
-| balanced   | newsvendor         | seasonal_naive_7                   | heuristic_point_envelope      |           2 |                     2 |          0 |      86.6771 |         79.3577 |        7.31943 |    0.844944 |
-| balanced   | newsvendor         | naive                              | heuristic_point_envelope      |           4 |                     3 |         -1 |      86.8404 |         83.5719 |        3.26854 |    0.83671  |
-| balanced   | newsvendor         | lightgbm_point                     | lightgbm_point                |           5 |                     4 |         -1 |      92.4179 |         89.9006 |        2.51728 |    0.824344 |
-| balanced   | newsvendor         | lightgbm_point_residual_calibrated | residual_calibrated_quantile  |           5 |                     5 |          0 |      92.6084 |         90.0733 |        2.53511 |    0.824007 |
-| balanced   | newsvendor         | lightgbm_point_split_conformal     | split_conformal_interval      |           5 |                     5 |          0 |      92.6084 |         90.0733 |        2.53511 |    0.824007 |
-| balanced   | newsvendor         | lightgbm_quantile                  | lightgbm_quantile             |           3 |                     6 |          3 |     133.222  |        133.222  |        0       |    0.739699 |
-| balanced   | point_safety_stock | moving_average_7                   | heuristic_point_envelope      |           1 |                     1 |          0 |      70.8185 |         65.7277 |        5.09076 |    0.871575 |
-| balanced   | point_safety_stock | lightgbm_quantile                  | lightgbm_quantile             |           3 |                     2 |         -1 |      75.0403 |         71.2872 |        3.7531  |    0.860713 |
-| balanced   | point_safety_stock | naive                              | heuristic_point_envelope      |           4 |                     3 |         -1 |      77.1754 |         73.2165 |        3.9589  |    0.856943 |
-| balanced   | point_safety_stock | seasonal_naive_7                   | heuristic_point_envelope      |           2 |                     4 |          2 |      82.6645 |         73.1773 |        9.48719 |    0.85702  |
-| balanced   | point_safety_stock | lightgbm_point                     | lightgbm_point                |           5 |                     5 |          0 |      82.8457 |         79.6506 |        3.19508 |    0.844372 |
-| balanced   | point_safety_stock | lightgbm_point_residual_calibrated | residual_calibrated_quantile  |           5 |                     5 |          0 |      82.8457 |         79.6506 |        3.19508 |    0.844372 |
+| balanced   | cvar_robust        | lightgbm_quantile                  | lightgbm_quantile             |           2 |                     1 |         -1 |      7720.87 |         5701.52 |        2019.36 |    0.494412 |
+| balanced   | cvar_robust        | moving_average_28                  | heuristic_point_envelope      |           3 |                     2 |         -1 |      8105.36 |         6530.07 |        1575.29 |    0.420939 |
+| balanced   | cvar_robust        | lightgbm_point                     | lightgbm_point                |           1 |                     3 |          2 |      8181.42 |         6554.46 |        1626.96 |    0.418776 |
+| balanced   | cvar_robust        | naive                              | heuristic_point_envelope      |           4 |                     4 |          0 |      8292.29 |         6394.76 |        1897.53 |    0.432938 |
+| balanced   | cvar_robust        | lightgbm_point_residual_calibrated | residual_calibrated_quantile  |           1 |                     5 |          4 |      8801.57 |         6148.06 |        2653.5  |    0.454814 |
+| balanced   | cvar_robust        | seasonal_naive_7                   | heuristic_point_envelope      |           5 |                     6 |          1 |      9005.03 |         5036.75 |        3968.28 |    0.553361 |
+| balanced   | cvar_robust        | lightgbm_point_split_conformal     | split_conformal_interval      |           1 |                     7 |          6 |      9573.29 |         5355.23 |        4218.06 |    0.525119 |
+| balanced   | newsvendor         | lightgbm_quantile                  | lightgbm_quantile             |           2 |                     1 |         -1 |      7846.13 |         6629.72 |        1216.4  |    0.412102 |
+| balanced   | newsvendor         | moving_average_28                  | heuristic_point_envelope      |           3 |                     2 |         -1 |      8214.91 |         6931.28 |        1283.63 |    0.385361 |
+| balanced   | newsvendor         | lightgbm_point                     | lightgbm_point                |           1 |                     3 |          2 |      8291.48 |         6953.99 |        1337.49 |    0.383348 |
+| balanced   | newsvendor         | naive                              | heuristic_point_envelope      |           4 |                     4 |          0 |      8295.81 |         6752.69 |        1543.12 |    0.401198 |
+| balanced   | newsvendor         | lightgbm_point_residual_calibrated | residual_calibrated_quantile  |           1 |                     5 |          4 |      8549.52 |         7182.52 |        1367    |    0.363082 |
+| balanced   | newsvendor         | lightgbm_point_split_conformal     | split_conformal_interval      |           1 |                     6 |          5 |      8685.04 |         6371.45 |        2313.59 |    0.435005 |
+| balanced   | newsvendor         | seasonal_naive_7                   | heuristic_point_envelope      |           5 |                     7 |          2 |      8845.38 |         5391.32 |        3454.06 |    0.521919 |
+| balanced   | point_safety_stock | moving_average_28                  | heuristic_point_envelope      |           3 |                     1 |         -2 |      8155.1  |         6724.63 |        1430.48 |    0.403687 |
+| balanced   | point_safety_stock | lightgbm_point                     | lightgbm_point                |           1 |                     2 |          1 |      8228.52 |         6746.74 |        1481.78 |    0.401726 |
+| balanced   | point_safety_stock | lightgbm_point_residual_calibrated | residual_calibrated_quantile  |           1 |                     2 |          1 |      8228.52 |         6746.74 |        1481.78 |    0.401726 |
+| balanced   | point_safety_stock | lightgbm_point_split_conformal     | split_conformal_interval      |           1 |                     2 |          1 |      8228.52 |         6746.74 |        1481.78 |    0.401726 |
+| balanced   | point_safety_stock | naive                              | heuristic_point_envelope      |           4 |                     3 |         -1 |      8270.16 |         6557.99 |        1712.17 |    0.418463 |
+| balanced   | point_safety_stock | lightgbm_quantile                  | lightgbm_quantile             |           2 |                     4 |          2 |      8471.23 |         7440.3  |        1030.92 |    0.340223 |
 
 ## Interpretation
 

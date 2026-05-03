@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: add rolling horizon extension`
+Latest commit: `feat: refresh O1 empirical evidence`
 Current phase: MVP complete; all required and optional roadmap phases completed
-Main blocker: native LightGBM import on this macOS machine requires the OpenMP runtime `libomp`; raw M5 CSVs are local ignored inputs
-Next recommended action: refresh empirical evidence with the longer Phase 8 `100/250/500` local M5 run if runtime budget allows; optionally install `libomp` and regenerate `reports/lightgbm_decision_report.md` with native LightGBM
+Main blocker: the full Phase 8 `100/250/500` real-M5 refresh is runtime-limited in the current scale runner; raw M5 CSVs are local ignored inputs
+Next recommended action: optimize or batch the Phase 8 scale runner before retrying `100/250/500`; keep the current resume claim scoped to refreshed 20-item / 3-store evidence plus native LightGBM 20-item evidence
 
 ## Current Project State
 
@@ -16,6 +16,51 @@ Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
 This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
+
+## Evidence Refresh / Empirical Closeout
+
+### 2026-05-03 Evidence Refresh
+
+Commit: `feat: refresh O1 empirical evidence`
+
+What changed:
+
+- Added real-evidence decision-regret mode that reads `reports/tables/m5_scale_stability.csv` and builds `reports/decision_regret_report.md` plus `reports/tables/selection_regret.csv` from the refreshed Phase 8 table.
+- Preserved pinball-loss columns in the Phase 8 scale-stability detail table so RMSE, pinball, calibration, and downstream decision-cost selectors can be compared.
+- Added a native local-M5 LightGBM report path to `src/evaluation/lightgbm_decision.py`.
+- Installed local runtime dependencies required for native LightGBM on this machine: `/opt/homebrew/bin/brew install libomp` and `python3 -m pip install 'scikit-learn>=1.2'`.
+- Regenerated `reports/lightgbm_decision_report.md` with native LightGBM on a 20-item / 3-store local M5 subset.
+- Added final PNG plot generation from the Phase 8 source table and wrote four plots under `artifacts/plots/`.
+- Updated README, RUNBOOK, VALIDATION, and report text so the current evidence is framed as refreshed bounded real-M5 evidence, not a full 100/250/500 study.
+
+Evidence refresh attempts:
+
+- 2026-05-03: attempted full Phase 8 `--max-items 100` run with lead times `[1, 3, 7]`, cost scenarios `balanced`, `high_stockout_penalty`, and `high_overstock_penalty`, and all three uncertainty sources. The process stayed CPU-active but was stopped after about 20 minutes before writing an artifact.
+- 2026-05-03: reran the official bounded 20-item / 3-store Phase 8 artifact with the refreshed table schema. Output rows: 324. `max_items=[20]`, `lead_time_days=[1, 3, 7]`, scenarios are `balanced`, `high_overstock_penalty`, and `high_stockout_penalty`; uncertainty sources are `heuristic_point_envelope`, `residual_calibrated_quantile`, and `split_conformal_interval`.
+- 2026-05-03: generated real-evidence selection analysis from the refreshed Phase 8 table. Output rows: 9, grouped by `max_items`, `lead_time_days`, and `scenario`.
+- 2026-05-03: generated final PNG plots:
+  - `artifacts/plots/rmse_rank_vs_inventory_cost_rank.png`
+  - `artifacts/plots/rank_disagreement_by_lead_time.png`
+  - `artifacts/plots/cost_regret_by_uncertainty_source.png`
+  - `artifacts/plots/stockout_cost_vs_fill_rate.png`
+
+Validation:
+
+- 2026-05-03: focused red run failed as expected because new real-evidence and plot functions did not exist.
+- 2026-05-03: focused green run passed: `python3 -m pytest tests/test_scale_stability.py tests/test_decision_regret.py tests/test_lightgbm_forecasts.py tests/test_plot_artifacts.py tests/test_final_evidence_package.py -q`.
+- 2026-05-03: `python3 -m src.forecasting.lightgbm_models --check-dependency` passed after installing `libomp` and `scikit-learn`.
+- 2026-05-03: `python3 -m pytest -q` passed with 93 tests.
+- 2026-05-03: `python3 -m ruff check .` passed.
+- 2026-05-03: `python3 -m ruff format --check .` passed with 66 files already formatted.
+- 2026-05-03: focused validation passed for `tests/test_scale_stability.py`, `tests/test_decision_regret.py`, `tests/test_lightgbm_forecasts.py`, `tests/test_plot_artifacts.py`, and `tests/test_final_evidence_package.py`.
+- 2026-05-03: CLI smoke checks passed for `src.evaluation.scale_stability --help`, `src.evaluation.decision_regret --help`, `src.evaluation.lightgbm_decision --help`, `src.reports.plots --help`, `src.forecasting.lightgbm_models --check-dependency`, `src.reports.plots`, and `src.evaluation.run_all_reports --config configs/final_o1.yaml`.
+- 2026-05-03: artifact checks confirmed `reports/tables/m5_scale_stability.csv` has `max_items=[20]` and `pinball_loss_q_0.80`, `reports/tables/selection_regret.csv` has 9 real-evidence rows, and all four PNG plot files have valid PNG headers.
+
+Known limitations:
+
+- The committed Phase 8 artifact still records `max_items=[20]`; the full `100/250/500` evidence refresh remains pending runner optimization or a longer runtime window.
+- The real-evidence decision-regret artifact is a selection analysis over one refreshed evidence surface, not a separate rolling validation/test split.
+- Inventory costs remain simulated scenario outcomes from M5 demand, not true Walmart replenishment logs.
 
 ## Completed Phases
 

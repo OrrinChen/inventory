@@ -1,7 +1,11 @@
 {
   "inventory_cost_statement": "All inventory costs in this package are simulated scenario outcomes based on M5 demand or synthetic no-data fixtures, not true Walmart inventory logs.",
   "plot_artifacts": [
-    "artifacts/plots/README.md"
+    "artifacts/plots/README.md",
+    "artifacts/plots/rmse_rank_vs_inventory_cost_rank.png",
+    "artifacts/plots/rank_disagreement_by_lead_time.png",
+    "artifacts/plots/cost_regret_by_uncertainty_source.png",
+    "artifacts/plots/stockout_cost_vs_fill_rate.png"
   ],
   "project": "Decision-Focused Inventory Optimization under Uncertainty",
   "project_id": "O1 Inventory",
@@ -26,10 +30,10 @@
     },
     {
       "limitations": [
-        "Committed artifact may be a bounded local-M5 smoke run or synthetic fallback.",
-        "The full 100/250/500 item empirical run is intentionally longer."
+        "Committed artifact is a refreshed bounded local-M5 run when local data exists.",
+        "The full 100/250/500 item empirical run is runtime-limited in the current runner."
       ],
-      "mode": "bounded_local_m5_or_synthetic_demo",
+      "mode": "refreshed_bounded_local_m5_or_synthetic_demo",
       "name": "m5_scale_stability",
       "path": "reports/m5_scale_stability_report.md",
       "reproduction_command": "python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables",
@@ -41,13 +45,13 @@
     },
     {
       "limitations": [
-        "Structural smoke estimator is used unless native LightGBM and libomp are installed.",
+        "Native local-M5 report requires lightgbm, scikit-learn, and libomp on macOS.",
         "Not an M5 leaderboard result."
       ],
-      "mode": "structural_smoke",
+      "mode": "native_local_m5_or_structural_smoke",
       "name": "lightgbm_decision",
       "path": "reports/lightgbm_decision_report.md",
-      "reproduction_command": "python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator --output reports/lightgbm_decision_report.md",
+      "reproduction_command": "python3 -m src.evaluation.lightgbm_decision --real-m5 --max-items 20 --lead-time-days 3 --output reports/lightgbm_decision_report.md --table-dir reports/tables",
       "source_tables": [
         "artifacts/report_tables/lightgbm_decision__forecast_metrics.csv",
         "artifacts/report_tables/lightgbm_decision__rmse_vs_inventory_cost.csv"
@@ -55,13 +59,13 @@
     },
     {
       "limitations": [
-        "Synthetic no-data artifact validates selection mechanics.",
+        "Real-evidence mode is a selection analysis over refreshed decision-evidence rows when no separate validation/test split exists.",
         "Oracle comparisons are retrospective upper bounds, not deployable selectors."
       ],
-      "mode": "synthetic_demo",
+      "mode": "real_evidence_selection_analysis_or_synthetic_demo",
       "name": "decision_regret",
       "path": "reports/decision_regret_report.md",
-      "reproduction_command": "python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv",
+      "reproduction_command": "python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv",
       "source_tables": [
         "artifacts/report_tables/decision_regret__selection_regret.csv"
       ]

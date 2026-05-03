@@ -258,6 +258,10 @@ The full intended run can be slow because it executes the full forecast-to-polic
 every scale, lead-time, scenario, uncertainty-source, model, and policy slice. Keep the report
 honest about the exact `max_items` values that were actually run.
 
+The 2026-05-03 evidence refresh attempted the full 100-item slice and stopped it after about
+20 minutes of active CPU runtime before an artifact was written. Until the runner is optimized or
+longer runtime is available, the committed report remains a refreshed 20-item / 3-store artifact.
+
 ## Phase 9 LightGBM Baselines
 
 Validate the LightGBM feature and report plumbing with:
@@ -265,6 +269,7 @@ Validate the LightGBM feature and report plumbing with:
 ```bash
 python3 -m pytest tests/test_lightgbm_forecasts.py -v
 python3 -m src.forecasting.lightgbm_models --help
+python3 -m src.forecasting.lightgbm_models --check-dependency
 python3 -m src.evaluation.lightgbm_decision --help
 ```
 
@@ -274,16 +279,17 @@ Generate the committed structural smoke report with:
 python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator --output reports/lightgbm_decision_report.md
 ```
 
-Run a native LightGBM dependency check with:
+Generate the native local-M5 LightGBM report with:
 
 ```bash
-python3 -m src.forecasting.lightgbm_models --check-dependency
+python3 -m src.evaluation.lightgbm_decision --real-m5 --max-items 20 --lead-time-days 3 --output reports/lightgbm_decision_report.md
 ```
 
-If this fails on macOS with a missing `libomp.dylib`, install the OpenMP runtime first and rerun
-the report without `--structural-smoke-estimator`. The structural smoke flag is only for validating
-repo plumbing when native LightGBM cannot load locally; keep reports honest about which path was
-used.
+If the dependency check fails on macOS with a missing `libomp.dylib`, install the OpenMP runtime
+first and rerun the report without `--structural-smoke-estimator`. The native path also requires
+`scikit-learn` because LightGBM's sklearn wrapper imports it. The structural smoke flag is only for
+validating repo plumbing when native LightGBM cannot load locally; keep reports honest about which
+path was used.
 
 ## Phase 10 Decision Regret
 
@@ -300,12 +306,21 @@ Generate the committed synthetic no-data report and source table with:
 python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
 ```
 
+Generate the real-evidence selection analysis from a refreshed Phase 8 scale table with:
+
+```bash
+python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+```
+
 Interpretation rules:
 
 - Selection rows use validation-period metrics only.
 - Reported costs for selected rows come from the held-out test table.
 - `oracle_best_cost` is a retrospective test oracle upper bound, not a deployable selector.
 - `regret_reduction_vs_rmse_selection` compares decision-cost selection directly against RMSE-only selection.
+- The `--from-scale-table` mode is a selection analysis over refreshed decision-evidence rows when
+  no separate validation/test split is available; do not describe it as a full rolling validation
+  experiment.
 
 ## Phase 11 Constrained Replenishment
 
@@ -423,13 +438,17 @@ artifacts/manifest.json
 artifacts/run_configs/
 artifacts/report_tables/
 artifacts/plots/README.md
+artifacts/plots/rmse_rank_vs_inventory_cost_rank.png
+artifacts/plots/rank_disagreement_by_lead_time.png
+artifacts/plots/cost_regret_by_uncertainty_source.png
+artifacts/plots/stockout_cost_vs_fill_rate.png
 ```
 
 Interpretation rules:
 
 - Use `artifacts/manifest.json` as the source of truth for final report paths, source tables, reproduction commands, and limitations.
 - The runner preserves an existing bounded local-M5 scale-stability report when present; otherwise it falls back to the synthetic scale-stability demo path.
-- `artifacts/report_tables/` contains plot-ready CSV sources. Actual chart rendering remains deferred.
+- `artifacts/report_tables/` contains plot-ready CSV sources and `artifacts/plots/` contains PNG summaries generated from the scale-stability source table.
 - All inventory costs remain simulated scenario outcomes, not true Walmart inventory costs.
 - Raw M5 CSVs must remain local ignored inputs.
 

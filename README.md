@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: all required and optional roadmap phases are complete. Residual-calibrated quantile forecasts, split conformal intervals, the real M5 subset report, the bounded Phase 8 scale-stability artifact, the Phase 9 LightGBM structural report, the Phase 10 decision-regret report, Phase 11-14 synthetic no-data decision reports, the Phase 15 final evidence package, the Phase 16 interview materials, and the selected Phase 17 rolling-horizon extension have been run locally. The full `100/250/500` item Phase 8 empirical run is supported by CLI but should be treated as a longer local run.
+Current phase: all required and optional roadmap phases are complete. The evidence closeout pass refreshed the real-M5 Phase 8 scale-stability artifact on a 20-item / 3-store subset, connected Phase 10 decision regret to that real scale table, generated final PNG plot artifacts, and regenerated the Phase 9 report with native LightGBM after installing the local `libomp` and `scikit-learn` runtime dependencies. A full `100/250/500` item Phase 8 refresh remains a runtime-limited local job: the 100-item full slice was attempted on 2026-05-03 and stopped after about 20 minutes of active CPU runtime before writing an artifact.
 
 ## Reviewer Quickstart
 
@@ -18,7 +18,7 @@ Read these first:
 
 1. `reports/final_report.md` for the end-to-end forecast-to-decision story.
 2. `artifacts/manifest.json` for every final report, source table, limitation, and reproduction command.
-3. `reports/m5_scale_stability_report.md` for bounded local-M5 rank-disagreement evidence.
+3. `reports/m5_scale_stability_report.md` for refreshed bounded local-M5 rank-disagreement evidence.
 4. `docs/project_one_pager.md` and `docs/interview_qa.md` for interview-ready framing.
 
 Regenerate the final evidence package:
@@ -72,15 +72,16 @@ Completed foundations:
 - Real M5 report comparison between `heuristic_point_envelope` and `residual_calibrated_quantile` uncertainty sources.
 - Real M5 report comparison now also includes `split_conformal_interval` forecasts, with conformal upper bounds exposed as policy-ready `q_*` columns.
 - Phase 8 scale-stability tables summarize rank-disagreement rate, cost regret, best-RMSE model, best-inventory-cost model, fill-rate deltas, stockout-cost reductions, and coverage/calibration errors across lead-time and cost-scenario slices.
-- Bounded Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`.
+- Refreshed bounded Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`; the current committed artifact records `max_items=[20]`, lead times `[1, 3, 7]`, and all three committed cost scenarios.
 - Leakage-safe direct-horizon LightGBM point and quantile baselines, plus LightGBM residual-calibrated and split-conformal variants.
-- Phase 9 structural report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
-- Phase 10 decision-regret report at `reports/decision_regret_report.md`, with source table `reports/tables/selection_regret.csv`.
+- Phase 9 native LightGBM report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
+- Phase 10 real-evidence selection analysis at `reports/decision_regret_report.md`, with source table `reports/tables/selection_regret.csv` built from the refreshed Phase 8 scale table.
 - Phase 11 constrained replenishment report at `reports/constrained_replenishment_report.md`, with source table `reports/tables/constrained_replenishment.csv`.
 - Phase 12 backorder-vs-lost-sales report at `reports/backorder_vs_lost_sales_report.md`, with source table `reports/tables/backorder_vs_lost_sales.csv`.
 - Phase 13 calendar-regime stress report at `reports/calendar_regime_stress_report.md`, with source table `reports/tables/calendar_regime_stress.csv`.
 - Phase 14 bootstrap stability report at `reports/bootstrap_stability_report.md`, with source tables `reports/tables/bootstrap_summary.csv` and `reports/tables/bootstrap_runs.csv`.
 - Phase 15 final evidence package at `artifacts/manifest.json`, with copied run configs under `artifacts/run_configs/`, source tables under `artifacts/report_tables/`, and `reports/final_report.md`.
+- Final PNG evidence plots under `artifacts/plots/`, generated from the Phase 8 scale-stability source table.
 - Phase 16 resume/interview closeout docs under `docs/`.
 - Optional Phase 17 rolling-horizon deployment simulation at `reports/rolling_horizon_report.md`, with source table `reports/tables/rolling_horizon.csv`.
 
@@ -163,23 +164,37 @@ python3 -m src.evaluation.scale_stability --demo
 python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
 
+Full intended Phase 8 refresh, when runtime budget allows:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --max-items 250 --max-items 500 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+```
+
 LightGBM forecast smoke:
 
 ```bash
 python3 -m src.forecasting.lightgbm_models --help
+python3 -m src.forecasting.lightgbm_models --check-dependency
 python3 -m src.evaluation.lightgbm_decision --help
 python3 -m src.evaluation.lightgbm_decision --demo --structural-smoke-estimator --output reports/lightgbm_decision_report.md
+python3 -m src.evaluation.lightgbm_decision --real-m5 --max-items 20 --lead-time-days 3 --output reports/lightgbm_decision_report.md
 ```
 
-Native LightGBM execution requires the optional `lightgbm` package and, on macOS, the OpenMP
-runtime `libomp`. The committed Phase 9 report is labelled as a structural smoke artifact because
-this local machine can import the Python package only after `libomp` is installed.
+Native LightGBM execution requires the optional `lightgbm` package, `scikit-learn`, and, on macOS,
+the OpenMP runtime `libomp`.
 
 Decision-regret smoke:
 
 ```bash
 python3 -m src.evaluation.decision_regret --help
 python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+```
+
+Plot artifact generation:
+
+```bash
+python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots
 ```
 
 Constrained replenishment smoke:

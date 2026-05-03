@@ -31,6 +31,7 @@ def _main_table() -> pd.DataFrame:
                 "forecast_uncertainty_source": "heuristic_point_envelope",
                 "coverage_q_0.80": 0.70,
                 "calibration_error_q_0.80": 0.10,
+                "pinball_loss_q_0.80": 6.0,
             },
             {
                 "scenario": "balanced",
@@ -47,6 +48,7 @@ def _main_table() -> pd.DataFrame:
                 "forecast_uncertainty_source": "split_conformal_interval",
                 "interval_coverage_0.80": 0.82,
                 "interval_width_0.80": 4.0,
+                "pinball_loss_q_0.80": 4.0,
             },
             {
                 "scenario": "high_stockout_penalty",
@@ -63,6 +65,7 @@ def _main_table() -> pd.DataFrame:
                 "forecast_uncertainty_source": "heuristic_point_envelope",
                 "coverage_q_0.80": 0.78,
                 "calibration_error_q_0.80": 0.02,
+                "pinball_loss_q_0.80": 5.0,
             },
         ]
     )
@@ -123,6 +126,7 @@ def test_build_scale_stability_tables_aggregates_by_lead_time_and_scenario() -> 
         "rank_disagreement_by_lead_time",
         "rank_disagreement_by_cost_scenario",
     }
+    assert "pinball_loss_q_0.80" in tables["m5_scale_stability"].columns
     lead_table = tables["rank_disagreement_by_lead_time"].set_index("lead_time_days")
     assert lead_table.loc[1, "rank_disagreement_rate"] == 2 / 3
     assert lead_table.loc[3, "mean_cost_regret_vs_best"] == 10.0

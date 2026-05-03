@@ -320,12 +320,20 @@ def _scale_stability_table(frame: pd.DataFrame) -> pd.DataFrame:
         "coverage_error",
         "calibration_error",
     ]
+    columns.extend(_metric_columns(frame, "pinball_loss_q_"))
+    columns.extend(_metric_columns(frame, "coverage_q_"))
+    columns.extend(_metric_columns(frame, "interval_coverage_"))
+    columns.extend(_metric_columns(frame, "interval_width_"))
     output = frame.copy()
     output["rank_disagreement_rate"] = output["rank_disagreement_flag"].astype(float)
     existing = [column for column in columns if column in output.columns]
     return output[existing].sort_values(
         ["max_items", "lead_time_days", "scenario", "policy", "inventory_cost_rank", "model"]
     )
+
+
+def _metric_columns(frame: pd.DataFrame, prefix: str) -> list[str]:
+    return sorted(column for column in frame.columns if column.startswith(prefix))
 
 
 def _rank_disagreement_summary(frame: pd.DataFrame, group_columns: list[str]) -> pd.DataFrame:
