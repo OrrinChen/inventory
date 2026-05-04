@@ -258,20 +258,21 @@ The full intended run can be slow because it executes the full forecast-to-polic
 every scale, lead-time, scenario, uncertainty-source, model, and policy slice. Keep the report
 honest about the exact `max_items` values that were actually run.
 
-Generate chunked 100-item smoke-grid evidence with:
+Generate chunked 100-item full-grid evidence with:
 
 ```bash
-python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 0 --smoke-grid --resume
-python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 1 --smoke-grid --resume
-python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 2 --smoke-grid --resume
-python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 3 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 0 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 1 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 2 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 3 --resume
 python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
 
-The chunked smoke-grid path is for profiling and partial evidence only. It currently covers
-`lead_time_days=1`, `scenario=balanced`, and `split_conformal_interval`; the report evidence
-status must mark this artifact as partial, not complete. The next evidence refresh should extend
-chunking to the full lead-time/scenario/uncertainty grid before retrying 250 and 500 items.
+The chunked 100-item path covers all default lead times, cost scenarios, and uncertainty sources.
+It writes chunk-level rows: `max_items=100` records configured item coverage and `item_count=25`
+records each chunk's item count. At the current runtime profile, retry 250 and 500 only after
+reducing simulator runtime or reserving a longer local run window.
 
 ## Phase 9 LightGBM Baselines
 

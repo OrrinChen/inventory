@@ -257,12 +257,13 @@ For the full intended local evidence refresh, when runtime budget allows:
 python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --max-items 250 --max-items 500 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
 
-For chunked smoke-grid profiling and partial evidence:
+For chunked 100-item full-grid evidence:
 
 ```bash
 python3 -m pytest tests/test_phase8_scale_runner.py -v
-python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 0 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 0 --resume
 python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
 
 Expected result:
@@ -271,7 +272,8 @@ Expected result:
 scale-stability tables include rank_disagreement_rate, cost_regret_vs_best, best_rmse_model, best_inventory_cost_model, fill_rate_delta, stockout_cost_reduction, coverage_error, and calibration_error
 the report states exact subset size, lead times, cost scenarios, and simulation assumptions
 merged chunk artifacts are marked complete only when item coverage and the expected lead-time/scenario/uncertainty grid are complete
-smoke-grid merged artifacts are marked partial with an explicit grid_incomplete note
+smoke-grid or mixed-grid merged artifacts are marked partial with an explicit grid_incomplete note
+100-item chunked full-grid reports state that rows are chunk-level decision-evidence rows
 the report does not describe simulated inventory costs as real Walmart inventory costs
 raw M5 CSVs remain untracked
 ```

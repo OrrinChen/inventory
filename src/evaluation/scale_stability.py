@@ -317,6 +317,65 @@ def build_real_m5_scale_stability_artifact(
     return ScaleStabilityArtifact(markdown=markdown, tables=tables)
 
 
+def build_merged_chunk_scale_stability_artifact(
+    *,
+    config: ScaleStabilityConfig | None = None,
+    artifact_dir: Path = Path("artifacts/phase8_scale"),
+) -> ScaleStabilityArtifact:
+    """Build a Phase 8 report from merged chunk artifacts."""
+    config = config or ScaleStabilityConfig(max_items_values=(100,))
+    _validate_scale_stability_config(config)
+    frames = []
+    for max_items in config.max_items_values:
+        merged_path = artifact_dir / "merged" / f"m5_scale_stability_{max_items}.csv"
+        if merged_path.exists():
+            frames.append(pd.read_csv(merged_path))
+    if not frames:
+        raise ValueError(
+            "no merged chunk artifacts found; run --merge-chunks before --from-merged-chunks"
+        )
+
+    tables = build_scale_stability_tables(frames)
+    evidence_status = build_evidence_status_table(
+        max_items_values=_evidence_status_max_items(config.max_items_values),
+        current_scale_table=tables["m5_scale_stability"],
+        artifact_dir=artifact_dir,
+        expected_lead_time_days_values=config.lead_time_days_values,
+        expected_scenario_names=config.scenario_names,
+        expected_uncertainty_sources=config.uncertainty_sources,
+    )
+    assumptions = [
+        *_real_m5_assumptions(config),
+        "This report is built from completed chunk artifacts under artifacts/phase8_scale/.",
+        (
+            "Each detail row is a chunk-level decision-evidence row; max_items records the "
+            "configured total item coverage and item_count records the chunk item count."
+        ),
+    ]
+    limitations = [
+        *_real_m5_limitations(config),
+        (
+            "Chunked evidence is not a single monolithic full-M5 run; it is merged from "
+            "completed chunk artifacts with identical grid settings."
+        ),
+    ]
+    commands = [
+        "python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 "
+        "--chunk-size 25 --chunk-index 0 --resume",
+        "python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100",
+        "python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 "
+        "--report-output reports/m5_scale_stability_report.md --table-dir reports/tables",
+    ]
+    markdown = render_scale_stability_report(
+        tables,
+        assumptions=assumptions,
+        limitations=limitations,
+        reproducibility_commands=commands,
+        evidence_status=evidence_status,
+    )
+    return ScaleStabilityArtifact(markdown=markdown, tables=tables)
+
+
 def build_real_m5_scale_stability_chunk(
     *,
     config: ScaleStabilityConfig,
@@ -377,6 +436,7 @@ def build_real_m5_scale_stability_chunk(
         chunk_index=chunk_config.chunk_index,
         build_forecasts=lambda: _build_all_uncertainty_baselines(demand, cutoff, config),
         resume=resume,
+        expected_uncertainty_sources=config.uncertainty_sources,
     )
     forecasts = _filter_uncertainty_sources(forecasts, config.uncertainty_sources)
     forecast_elapsed = time.perf_counter() - forecast_started
@@ -941,6 +1001,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--smoke-grid", action="store_true")
     parser.add_argument("--merge-chunks", action="store_true")
+    parser.add_argument("--from-merged-chunks", action="store_true")
     parser.add_argument("--include-incomplete", action="store_true")
     parser.add_argument("--artifact-dir", type=Path, default=Path("artifacts/phase8_scale"))
     parser.add_argument("--cache-dir", type=Path, default=Path("artifacts/cache"))
@@ -972,11 +1033,24 @@ def main() -> None:
         return
     if args.demo and args.real_m5:
         parser.error("choose only one of --demo or --real-m5")
-    if not args.demo and not args.real_m5:
+    if not args.demo and not args.real_m5 and not args.from_merged_chunks:
         parser.print_help()
         return
 
     scale_config = _scale_config_from_args(args)
+    if args.from_merged_chunks:
+        artifact = build_merged_chunk_scale_stability_artifact(
+            config=scale_config,
+            artifact_dir=args.artifact_dir,
+        )
+        write_scale_stability_artifacts(
+            artifact.tables,
+            artifact.markdown,
+            args.report_output,
+            args.table_dir,
+        )
+        print(args.report_output)
+        return
     if args.real_m5 and args.chunk_size is not None and args.chunk_index is not None:
         if len(scale_config.max_items_values) != 1:
             parser.error("chunked execution requires exactly one --max-items value")

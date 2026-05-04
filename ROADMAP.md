@@ -27,7 +27,7 @@ Completed:
 - Phase 15 Final Evidence Package: one-command report packaging, artifact manifest, copied run configs, report-table archive, and hardened docs.
 - Phase 16 Resume and Interview Closeout: case study, interview Q&A, resume bullets, one-pager, and docs tests.
 - Optional Phase 17 Research Extension: selected online rolling-horizon deployment simulation, report, source table, config, tests, and final-package integration.
-- Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and added chunked Phase 8 smoke-grid evidence tooling.
+- Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and completed chunked 100-item Phase 8 full-grid evidence.
 
 Current phase:
 
@@ -40,7 +40,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 17, do not add new roadmap scope. The next useful work is extending the chunked Phase 8 runner from the completed 100-item smoke-grid artifact to the full 100-item grid, then retrying 250 and 500 only after runtime profile is acceptable. The current report must keep the 100-item merged chunk artifact labelled partial because it only covers `lead_time_days=1`, `scenario=balanced`, and `split_conformal_interval`.
+If continuing after Phase 17, do not add new roadmap scope. The next useful work is runtime reduction for the Phase 8 simulator loop before retrying 250 and 500 item evidence. The current report marks the chunked 100-item full-grid artifact as completed and keeps 250/500 as not run.
 ```
 
 ## Project Positioning
@@ -528,8 +528,8 @@ Target claim:
 Implementation note:
 
 ```text
-The committed Phase 8 artifact is a bounded local-M5 smoke run so routine validation remains practical.
-The CLI supports the full intended 100/250/500 item run; large empirical runs should be executed locally when runtime budget allows, and the report must state the exact max_items values actually run.
+The committed Phase 8 artifact is a bounded chunked local-M5 100-item full-grid run.
+The CLI supports the full intended 100/250/500 item run; 250 and 500 should be executed after runtime reduction or with a longer local run window, and the report must state the exact max_items values actually run.
 ```
 
 ## Phase 9: LightGBM Point and Quantile Baselines

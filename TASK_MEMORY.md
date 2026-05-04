@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/financial-evidence-release-packaging`
-Latest commit: `feat: add chunked Phase 8 evidence runner`
+Latest commit: `feat: complete 100-item Phase 8 evidence grid`
 Current phase: MVP complete; all required and optional roadmap phases completed
-Main blocker: the full Phase 8 `100/250/500` real-M5 refresh remains incomplete; 100-item smoke-grid chunks are complete, but the full lead-time/scenario/uncertainty grid is still pending
-Next recommended action: extend the chunked Phase 8 runner from smoke-grid to the full 100-item grid, then repeat for 250 and 500 only after runtime profile is acceptable; keep the current resume claim scoped to refreshed 20-item / 3-store full-grid evidence, 100-item partial smoke-grid evidence, and native LightGBM 20-item evidence
+Main blocker: 100-item Phase 8 full-grid evidence is complete, but 250 and 500 remain runtime-limited in the current simulator loop
+Next recommended action: reduce Phase 8 simulator runtime before retrying 250 and 500 item evidence; keep the current resume claim scoped to chunked 100-item full-grid evidence and native LightGBM 20-item evidence
 
 ## Current Project State
 
@@ -18,6 +18,45 @@ Project name: Decision-Focused Inventory Optimization under Uncertainty
 This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-04 100-Item Full-Grid Evidence Refresh
+
+Commit: `feat: complete 100-item Phase 8 evidence grid`
+
+What changed:
+
+- Fixed forecast-cache resume behavior so a smoke-grid cache cannot be reused for a full-grid chunk when expected uncertainty sources are missing.
+- Tightened evidence-status grid checks so a mixed full-grid/smoke-grid chunk set cannot be marked completed by unioning grid values across chunks.
+- Added `--from-merged-chunks` to `src.evaluation.scale_stability` so formal reports can be regenerated from completed chunk artifacts instead of one-off scripts.
+- Completed four 25-item chunks for the 100-item Phase 8 full grid: lead times `[1, 3, 7]`, scenarios `balanced`, `high_stockout_penalty`, `high_overstock_penalty`, and uncertainty sources `heuristic_point_envelope`, `residual_calibrated_quantile`, `split_conformal_interval`.
+- Merged the chunks into `artifacts/phase8_scale/merged/m5_scale_stability_100.csv`.
+- Refreshed `reports/m5_scale_stability_report.md` and `reports/tables/m5_scale_stability.csv` from merged chunk evidence.
+- Regenerated `reports/decision_regret_report.md`, `reports/tables/selection_regret.csv`, final PNG plots, and `artifacts/manifest.json` from the refreshed 100-item evidence table.
+
+Evidence status:
+
+- Official Phase 8 report table: `reports/tables/m5_scale_stability.csv`, 1296 rows, `max_items=[100]`, `lead_time_days=[1, 3, 7]`, scenarios `balanced`, `high_overstock_penalty`, and `high_stockout_penalty`, uncertainty sources `heuristic_point_envelope`, `residual_calibrated_quantile`, and `split_conformal_interval`.
+- Chunked 100-item report semantics: rows are chunk-level decision-evidence rows. `max_items=100` records configured total item coverage; `item_count=25` records the chunk item count.
+- Evidence status table: `100=completed`, `250=not_run`, `500=not_run`.
+- Decision-regret table: `reports/tables/selection_regret.csv`, 9 rows from refreshed 100-item decision-evidence rows.
+- Runtime profile: each 25-item full-grid chunk took roughly 13-20 minutes of simulation-heavy wall time. The simulator stages dominate runtime, especially lead-time scenarios with 226800 daily simulation rows per lead-time slice.
+
+Validation so far:
+
+- `python3 -m pytest tests/test_phase8_scale_runner.py -q` passed with 10 tests after cache/grid guard fixes.
+- `python3 -m pytest tests/test_scale_stability.py tests/test_phase8_scale_runner.py -q` passed with 14 tests after adding merged-chunk report tests.
+- `python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100` passed.
+- `python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables` passed.
+- `python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv` passed.
+- `python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots` passed.
+- `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml` passed.
+
+Known limitations:
+
+- 250-item and 500-item Phase 8 evidence are not run. At the current runtime profile, they should not be attempted blindly in the same path.
+- The current 100-item evidence is chunked, not a single monolithic 100-item simulator run.
+- Decision regret remains a selection analysis over refreshed decision-evidence rows because Phase 8 does not yet contain a separate rolling validation/test split.
+- Inventory costs remain simulated scenario outcomes from M5 demand, not true Walmart replenishment logs.
 
 ### 2026-05-04 Chunked Phase 8 Evidence Runner
 

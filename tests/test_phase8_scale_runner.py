@@ -62,6 +62,17 @@ def _forecast_rows() -> pd.DataFrame:
     )
 
 
+def _heuristic_forecast_rows() -> pd.DataFrame:
+    rows = _forecast_rows().copy()
+    rows["model"] = "moving_average_28"
+    rows["forecast_uncertainty_source"] = "heuristic_point_envelope"
+    return rows
+
+
+def _full_grid_forecast_rows() -> pd.DataFrame:
+    return pd.concat([_heuristic_forecast_rows(), _forecast_rows()], ignore_index=True)
+
+
 def test_runtime_profiler_records_required_columns() -> None:
     profiler = RuntimeProfiler(run_id="phase8-test")
 
@@ -285,6 +296,59 @@ def test_evidence_status_table_does_not_mark_smoke_grid_complete(
     assert "grid_incomplete" in status.loc[100, "notes"]
 
 
+def test_evidence_status_table_does_not_mark_mixed_chunk_grids_complete(
+    tmp_path: Path,
+) -> None:
+    artifact_dir = tmp_path / "phase8_scale"
+    merged_dir = artifact_dir / "merged"
+    merged_dir.mkdir(parents=True)
+    _scale_rows(max_items=100).to_csv(merged_dir / "m5_scale_stability_100.csv", index=False)
+    for chunk_index in range(4):
+        write_chunk_artifacts(
+            config=Phase8ChunkConfig(
+                max_items=100,
+                chunk_index=chunk_index,
+                chunk_size=25,
+                artifact_dir=artifact_dir,
+                lead_time_days_values=(1, 3, 7) if chunk_index == 0 else (1,),
+                scenario_names=(
+                    "balanced",
+                    "high_stockout_penalty",
+                    "high_overstock_penalty",
+                )
+                if chunk_index == 0
+                else ("balanced",),
+                uncertainty_sources=(
+                    "heuristic_point_envelope",
+                    "residual_calibrated_quantile",
+                    "split_conformal_interval",
+                )
+                if chunk_index == 0
+                else ("split_conformal_interval",),
+            ),
+            scale_rows=_scale_rows(max_items=100),
+            forecast_metrics=pd.DataFrame(),
+            decision_metrics=pd.DataFrame(),
+            profile_rows=pd.DataFrame(),
+            status="completed",
+        )
+
+    status = build_evidence_status_table(
+        max_items_values=[100],
+        artifact_dir=artifact_dir,
+        expected_lead_time_days_values=[1, 3, 7],
+        expected_scenario_names=["balanced", "high_stockout_penalty", "high_overstock_penalty"],
+        expected_uncertainty_sources=[
+            "heuristic_point_envelope",
+            "residual_calibrated_quantile",
+            "split_conformal_interval",
+        ],
+    ).set_index("max_items")
+
+    assert status.loc[100, "status"] == "partial"
+    assert "grid_incomplete" in status.loc[100, "notes"]
+
+
 def test_forecast_cache_reuses_existing_artifact(tmp_path: Path) -> None:
     calls = {"count": 0}
 
@@ -317,6 +381,43 @@ def test_forecast_cache_reuses_existing_artifact(tmp_path: Path) -> None:
         / "chunk_000"
         / "split_conformal_interval.csv"
     ).exists()
+
+
+def test_forecast_cache_rebuilds_when_expected_uncertainty_sources_are_missing(
+    tmp_path: Path,
+) -> None:
+    calls = {"count": 0}
+
+    def build_forecasts() -> pd.DataFrame:
+        calls["count"] += 1
+        return _forecast_rows() if calls["count"] == 1 else _full_grid_forecast_rows()
+
+    first = get_or_build_forecast_cache(
+        cache_dir=tmp_path / "cache",
+        max_items=100,
+        chunk_index=0,
+        build_forecasts=build_forecasts,
+        resume=False,
+        expected_uncertainty_sources=["split_conformal_interval"],
+    )
+    second = get_or_build_forecast_cache(
+        cache_dir=tmp_path / "cache",
+        max_items=100,
+        chunk_index=0,
+        build_forecasts=build_forecasts,
+        resume=True,
+        expected_uncertainty_sources=[
+            "heuristic_point_envelope",
+            "split_conformal_interval",
+        ],
+    )
+
+    assert calls["count"] == 2
+    assert set(first["forecast_uncertainty_source"]) == {"split_conformal_interval"}
+    assert set(second["forecast_uncertainty_source"]) == {
+        "heuristic_point_envelope",
+        "split_conformal_interval",
+    }
 
 
 def test_scale_report_includes_evidence_status_without_overclaiming() -> None:

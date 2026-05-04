@@ -313,11 +313,17 @@ def get_or_build_forecast_cache(
     chunk_index: int,
     build_forecasts: Callable[[], pd.DataFrame],
     resume: bool,
+    expected_uncertainty_sources: Sequence[str] | None = None,
 ) -> pd.DataFrame:
     """Load cached forecast rows when available; otherwise build and persist them."""
     combined_path = _combined_forecast_cache_path(cache_dir, max_items, chunk_index)
     if resume and combined_path.exists():
-        return _read_forecast_cache(combined_path)
+        cached = _read_forecast_cache(combined_path)
+        if _forecast_cache_has_uncertainty_sources(
+            cached,
+            expected_uncertainty_sources=expected_uncertainty_sources,
+        ):
+            return cached
 
     forecasts = build_forecasts().copy()
     combined_path.parent.mkdir(parents=True, exist_ok=True)
@@ -355,6 +361,18 @@ def _read_forecast_cache(path: Path) -> pd.DataFrame:
     if "date" in frame.columns:
         frame["date"] = frame["date"].astype(str)
     return frame
+
+
+def _forecast_cache_has_uncertainty_sources(
+    forecasts: pd.DataFrame,
+    expected_uncertainty_sources: Sequence[str] | None,
+) -> bool:
+    if not expected_uncertainty_sources:
+        return True
+    if "forecast_uncertainty_source" not in forecasts.columns:
+        return False
+    observed = set(forecasts["forecast_uncertainty_source"].dropna().astype(str).unique())
+    return set(map(str, expected_uncertainty_sources)) <= observed
 
 
 def _chunk_config_payload(config: Phase8ChunkConfig) -> dict[str, object]:
@@ -435,21 +453,64 @@ def _chunk_grid_complete(
 ) -> bool:
     if not statuses:
         return True
-    lead_times, scenarios, uncertainty_sources = _completed_chunk_grid_values(statuses)
-    return (
-        set(map(int, expected_lead_time_days_values)) <= lead_times
-        and set(map(str, expected_scenario_names)) <= scenarios
-        and set(map(str, expected_uncertainty_sources)) <= uncertainty_sources
+    completed = [status for status in statuses if status.get("status") == "completed"]
+    return bool(completed) and all(
+        _status_grid_complete(
+            status,
+            expected_lead_time_days_values=expected_lead_time_days_values,
+            expected_scenario_names=expected_scenario_names,
+            expected_uncertainty_sources=expected_uncertainty_sources,
+        )
+        for status in completed
     )
 
 
 def _chunk_grid_notes(statuses: list[dict[str, object]]) -> str:
     lead_times, scenarios, uncertainty_sources = _completed_chunk_grid_values(statuses)
+    incomplete_ranges = [
+        f"{int(status.get('item_start', 0))}:{int(status.get('item_end', 0))}"
+        for status in statuses
+        if status.get("status") == "completed"
+        and not _status_grid_complete(
+            status,
+            expected_lead_time_days_values=(1, 3, 7),
+            expected_scenario_names=(
+                "balanced",
+                "high_stockout_penalty",
+                "high_overstock_penalty",
+            ),
+            expected_uncertainty_sources=(
+                "heuristic_point_envelope",
+                "residual_calibrated_quantile",
+                "split_conformal_interval",
+            ),
+        )
+    ]
+    incomplete_detail = (
+        f", incomplete_chunk_ranges={incomplete_ranges}" if incomplete_ranges else ""
+    )
     return (
         "grid_incomplete: "
         f"lead_times={sorted(lead_times)}, "
         f"scenarios={sorted(scenarios)}, "
         f"uncertainty_sources={sorted(uncertainty_sources)}"
+        f"{incomplete_detail}"
+    )
+
+
+def _status_grid_complete(
+    status: dict[str, object],
+    expected_lead_time_days_values: Sequence[int],
+    expected_scenario_names: Sequence[str],
+    expected_uncertainty_sources: Sequence[str],
+) -> bool:
+    lead_times = {int(value) for value in status.get("lead_times", []) or []}
+    scenarios = {str(value) for value in status.get("cost_scenarios", []) or []}
+    uncertainty_sources = {str(value) for value in status.get("uncertainty_sources", []) or []}
+    return (
+        set(map(int, expected_lead_time_days_values)) <= lead_times
+        and set(map(str, expected_scenario_names)) <= scenarios
+        and set(map(str, expected_uncertainty_sources)) <= uncertainty_sources
     )
 
 

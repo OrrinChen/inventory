@@ -4,9 +4,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.evaluation.phase8_scale_runner import Phase8ChunkConfig, write_chunk_artifacts
 from src.evaluation.scale_stability import (
     ScaleRunMetadata,
+    ScaleStabilityConfig,
     annotate_scale_run_table,
+    build_merged_chunk_scale_stability_artifact,
     build_scale_stability_tables,
     render_scale_stability_report,
     write_scale_stability_artifacts,
@@ -173,3 +176,58 @@ def test_render_and_write_scale_stability_artifacts(tmp_path: Path) -> None:
     assert (table_dir / "m5_scale_stability.csv").exists()
     assert (table_dir / "rank_disagreement_by_lead_time.csv").exists()
     assert (table_dir / "rank_disagreement_by_cost_scenario.csv").exists()
+
+
+def test_build_merged_chunk_scale_stability_artifact_marks_completed_full_grid(
+    tmp_path: Path,
+) -> None:
+    artifact_dir = tmp_path / "phase8_scale"
+    merged_dir = artifact_dir / "merged"
+    merged_dir.mkdir(parents=True)
+    annotated = annotate_scale_run_table(
+        _main_table(),
+        ScaleRunMetadata(
+            max_items=100,
+            item_count=25,
+            item_store_count=75,
+            store_count=3,
+            horizon_days=28,
+            lead_time_days=1,
+        ),
+    )
+    annotated.to_csv(merged_dir / "m5_scale_stability_100.csv", index=False)
+    for chunk_index in range(4):
+        write_chunk_artifacts(
+            config=Phase8ChunkConfig(
+                max_items=100,
+                chunk_index=chunk_index,
+                chunk_size=25,
+                artifact_dir=artifact_dir,
+                lead_time_days_values=(1, 3, 7),
+                scenario_names=(
+                    "balanced",
+                    "high_stockout_penalty",
+                    "high_overstock_penalty",
+                ),
+                uncertainty_sources=(
+                    "heuristic_point_envelope",
+                    "residual_calibrated_quantile",
+                    "split_conformal_interval",
+                ),
+            ),
+            scale_rows=annotated,
+            forecast_metrics=pd.DataFrame(),
+            decision_metrics=pd.DataFrame(),
+            profile_rows=pd.DataFrame(),
+            status="completed",
+        )
+
+    artifact = build_merged_chunk_scale_stability_artifact(
+        config=ScaleStabilityConfig(max_items_values=(100,)),
+        artifact_dir=artifact_dir,
+    )
+
+    assert "## Evidence Status" in artifact.markdown
+    assert "completed" in artifact.markdown
+    assert "chunk-level decision-evidence row" in artifact.markdown
+    assert artifact.tables["m5_scale_stability"]["max_items"].unique().tolist() == [100]
