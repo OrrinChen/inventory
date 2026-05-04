@@ -26,8 +26,10 @@ from src.evaluation.phase8_scale_runner import (
     RuntimeProfiler,
     append_profile_rows,
     build_evidence_status_table,
+    cache_phase8_simulation_summaries,
     get_or_build_forecast_cache,
     merge_completed_chunks,
+    phase8_config_hash,
     write_chunk_artifacts,
 )
 
@@ -471,6 +473,7 @@ def build_real_m5_scale_stability_chunk(
             scenario_names=config.scenario_names,
             initial_inventory=config.initial_inventory,
             lead_time_days=lead_time_days,
+            summary_only=True,
         )
         simulation_elapsed = time.perf_counter() - simulation_started
         metadata = ScaleRunMetadata(
@@ -487,6 +490,27 @@ def build_real_m5_scale_stability_chunk(
         annotated_runs.append(annotate_scale_run_table(result.main_table, metadata))
         forecast_metrics.append(result.forecast_metrics.assign(lead_time_days=lead_time_days))
         decision_metrics.append(result.summary.assign(lead_time_days=lead_time_days))
+        grid_mode = _phase8_grid_mode(chunk_config)
+        cache_phase8_simulation_summaries(
+            cache_dir=chunk_config.cache_dir,
+            rows=result.main_table,
+            max_items=chunk_config.max_items,
+            chunk_index=chunk_config.chunk_index,
+            horizon_days=config.horizon_days,
+            split_id=f"cutoff={pd.Timestamp(cutoff).date()}",
+            config_hash=phase8_config_hash(
+                {
+                    "scenario_names": config.scenario_names,
+                    "uncertainty_sources": config.uncertainty_sources,
+                    "lead_time_days_values": config.lead_time_days_values,
+                    "initial_inventory": config.initial_inventory,
+                    "horizon_days": config.horizon_days,
+                    "summary_only": True,
+                    "grid_mode": grid_mode,
+                }
+            ),
+            grid_mode=grid_mode,
+        )
         profiler.record_stage(
             config=chunk_config,
             stage="evaluate_forecast_metrics",
@@ -501,7 +525,7 @@ def build_real_m5_scale_stability_chunk(
             config=chunk_config,
             stage="simulate_policy",
             elapsed_seconds=simulation_elapsed,
-            row_count=len(result.daily),
+            row_count=len(result.summary),
             item_count=item_count,
             item_store_series_count=item_store_series_count,
             store_count=store_count,
@@ -716,6 +740,21 @@ def _filter_uncertainty_sources(
     if output.empty:
         raise ValueError(f"no forecast rows match uncertainty_sources={sorted(selected)}")
     return output
+
+
+def _phase8_grid_mode(chunk_config: Phase8ChunkConfig) -> str:
+    full_grid = (
+        tuple(chunk_config.lead_time_days_values) == (1, 3, 7)
+        and tuple(chunk_config.scenario_names)
+        == ("balanced", "high_stockout_penalty", "high_overstock_penalty")
+        and tuple(chunk_config.uncertainty_sources)
+        == (
+            "heuristic_point_envelope",
+            "residual_calibrated_quantile",
+            "split_conformal_interval",
+        )
+    )
+    return "full" if full_grid else "smoke_or_custom"
 
 
 def _demo_main_table() -> pd.DataFrame:

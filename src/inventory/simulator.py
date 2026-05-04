@@ -130,6 +130,106 @@ def simulate_lost_sales(
     return SimulationResult(daily=daily.reset_index(drop=True), summary=summary)
 
 
+def simulate_lost_sales_summary_only(
+    demand: pd.DataFrame,
+    forecast: pd.DataFrame,
+    policy: ForecastOrderUpToPolicy,
+    config: InventorySimulationConfig,
+    costs: CostConfig,
+) -> SimulationResult:
+    """Run the lost-sales simulator without materializing daily trace rows.
+
+    This optimized path is for large Phase 8 grids where only policy-level summaries are
+    needed. `simulate_lost_sales` remains the trace-producing correctness reference.
+    """
+    _validate_simulation_inputs(demand, forecast, config)
+    demand_frame = demand.copy()
+    forecast_frame = forecast.copy()
+    demand_frame[config.date_column] = pd.to_datetime(demand_frame[config.date_column])
+    forecast_frame[config.date_column] = pd.to_datetime(forecast_frame[config.date_column])
+
+    totals = {
+        "periods": 0.0,
+        "total_demand": 0.0,
+        "fulfilled_demand": 0.0,
+        "lost_sales": 0.0,
+        "holding_cost": 0.0,
+        "stockout_cost": 0.0,
+        "ordering_cost": 0.0,
+        "total_cost": 0.0,
+        "tail_shortage_risk": 0.0,
+    }
+    no_stockout_days = 0.0
+    ending_inventory = 0.0
+
+    for group_id, group_demand in demand_frame.groupby(config.group_column, sort=True):
+        group_forecast = forecast_frame[forecast_frame[config.group_column] == group_id]
+        pipeline = OrderPipeline()
+        on_hand = _initial_inventory_for(group_id, config.initial_inventory)
+
+        for _, row in group_demand.sort_values(config.date_column).iterrows():
+            current_date = pd.Timestamp(row[config.date_column])
+            incoming_order_units = pipeline.receive(current_date)
+            on_hand_available = float(on_hand) + incoming_order_units
+            daily_demand = float(row[config.demand_column])
+            fulfilled_demand = min(on_hand_available, daily_demand)
+            lost_sales = max(daily_demand - on_hand_available, 0.0)
+            ending_on_hand = on_hand_available - fulfilled_demand
+
+            inventory_position_before_order = ending_on_hand + pipeline.pending_quantity()
+            decision = _policy_decision(
+                policy,
+                current_date=current_date,
+                group_forecast=group_forecast,
+                inventory_position=inventory_position_before_order,
+                date_column=config.date_column,
+                forecast_column=config.forecast_column,
+            )
+            order_quantity = decision.order_quantity
+            order_arrival_date = current_date + pd.Timedelta(days=config.lead_time_days)
+            pipeline.place(current_date, order_arrival_date, order_quantity)
+
+            holding_cost = costs.holding_cost(ending_on_hand)
+            stockout_cost = costs.stockout_cost(lost_sales)
+            ordering_cost = costs.ordering_cost(order_quantity)
+            total_cost = holding_cost + stockout_cost + ordering_cost
+
+            totals["periods"] += 1.0
+            totals["total_demand"] += daily_demand
+            totals["fulfilled_demand"] += fulfilled_demand
+            totals["lost_sales"] += lost_sales
+            totals["holding_cost"] += holding_cost
+            totals["stockout_cost"] += stockout_cost
+            totals["ordering_cost"] += ordering_cost
+            totals["total_cost"] += total_cost
+            totals["tail_shortage_risk"] += decision.tail_shortage_risk
+            no_stockout_days += 1.0 if lost_sales == 0 else 0.0
+            on_hand = ending_on_hand
+
+        ending_inventory += float(on_hand)
+
+    total_demand = totals["total_demand"]
+    periods = totals["periods"]
+    lost_sales_units = totals["lost_sales"]
+    summary = {
+        "periods": totals["periods"],
+        "total_demand": totals["total_demand"],
+        "fulfilled_demand": totals["fulfilled_demand"],
+        "lost_sales": lost_sales_units,
+        "lost_sales_units": lost_sales_units,
+        "fill_rate": totals["fulfilled_demand"] / total_demand if total_demand > 0 else 1.0,
+        "service_level": no_stockout_days / periods if periods > 0 else 1.0,
+        "holding_cost": totals["holding_cost"],
+        "stockout_cost": totals["stockout_cost"],
+        "ordering_cost": totals["ordering_cost"],
+        "total_cost": totals["total_cost"],
+        "tail_shortage_risk": totals["tail_shortage_risk"],
+        "ending_inventory": ending_inventory,
+        "policy": policy.name,
+    }
+    return SimulationResult(daily=pd.DataFrame(), summary=summary)
+
+
 def simulate_policy_set(
     demand: pd.DataFrame,
     forecast: pd.DataFrame,
@@ -148,6 +248,33 @@ def simulate_policy_set(
     daily = pd.concat([result.daily for result in results], ignore_index=True)
     summary = pd.DataFrame([result.summary for result in results])
     return PolicyComparisonResult(daily=daily, summary=summary)
+
+
+def simulate_policy_set_summary_only(
+    demand: pd.DataFrame,
+    forecast: pd.DataFrame,
+    policies: Iterable[ForecastOrderUpToPolicy],
+    config: InventorySimulationConfig,
+    costs: CostConfig,
+) -> PolicyComparisonResult:
+    """Evaluate multiple policies without materializing daily traces."""
+    results = [
+        simulate_lost_sales_summary_only(
+            demand,
+            forecast,
+            policy=policy,
+            config=config,
+            costs=costs,
+        )
+        for policy in policies
+    ]
+    if not results:
+        raise ValueError("at least one policy is required")
+
+    return PolicyComparisonResult(
+        daily=pd.DataFrame(),
+        summary=pd.DataFrame([result.summary for result in results]),
+    )
 
 
 def _validate_simulation_inputs(

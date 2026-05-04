@@ -16,6 +16,10 @@ from src.evaluation.lightgbm_decision import (
     _structural_smoke_model_factory,
     build_demo_lightgbm_decision_artifact,
 )
+from src.evaluation.phase8_runtime import (
+    build_phase8_runtime_hotspots,
+    render_phase8_runtime_report,
+)
 from src.evaluation.regime_stress import build_demo_regime_stress_artifact
 from src.evaluation.rolling_horizon import build_demo_rolling_horizon_artifact
 from src.evaluation.scale_stability import build_demo_scale_stability_artifact
@@ -182,6 +186,20 @@ def _report_specs() -> tuple[ReportSpec, ...]:
             ),
         ),
         ReportSpec(
+            name="phase8_runtime",
+            output_name="phase8_runtime_report.md",
+            mode="phase8c_runtime_hotspots_or_static_demo",
+            reproduction_command=(
+                "python3 -m src.evaluation.phase8_runtime "
+                "--report-output reports/phase8_runtime_report.md "
+                "--hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark"
+            ),
+            limitations=(
+                "Hotspot report depends on available Phase 8 profile artifacts.",
+                "Benchmark rows are small-fixture runtime checks, not full-M5 runtime proof.",
+            ),
+        ),
+        ReportSpec(
             name="constrained_replenishment",
             output_name="constrained_replenishment_report.md",
             mode="synthetic_demo",
@@ -282,6 +300,14 @@ def _build_report_artifact(spec: ReportSpec, config: FinalEvidenceConfig) -> Rep
         )
         if existing is not None:
             return existing
+    if (
+        spec.name == "phase8_runtime"
+        and config.preserve_existing_reports
+        and (config.report_dir / spec.output_name).exists()
+    ):
+        existing = _existing_runtime_artifact(config.report_dir / spec.output_name)
+        if existing is not None:
+            return existing
     if spec.name == "final_report":
         return build_demo_report()
     if spec.name == "m5_scale_stability":
@@ -295,6 +321,57 @@ def _build_report_artifact(spec: ReportSpec, config: FinalEvidenceConfig) -> Rep
     if spec.name == "decision_regret":
         artifact = build_demo_decision_regret_artifact()
         return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "phase8_runtime":
+        hotspots = build_phase8_runtime_hotspots(
+            pd.DataFrame(
+                [
+                    {
+                        "max_items": 100,
+                        "chunk_index": 0,
+                        "lead_time_days": 1,
+                        "cost_scenario": "all",
+                        "uncertainty_source": "all",
+                        "forecast_model": "all",
+                        "policy_name": "all",
+                        "stage": "simulate_policy",
+                        "elapsed_seconds": 90.0,
+                        "row_count": 108,
+                        "item_store_series_count": 75,
+                    },
+                    {
+                        "max_items": 100,
+                        "chunk_index": 0,
+                        "lead_time_days": "all",
+                        "cost_scenario": "all",
+                        "uncertainty_source": "all",
+                        "forecast_model": "all",
+                        "policy_name": "all",
+                        "stage": "build_forecasts",
+                        "elapsed_seconds": 10.0,
+                        "row_count": 6300,
+                        "item_store_series_count": 75,
+                    },
+                ]
+            )
+        )
+        benchmark = pd.DataFrame(
+            [
+                {
+                    "benchmark_name": "phase8_summary_only_static_demo",
+                    "baseline_runtime_seconds": 2.0,
+                    "optimized_runtime_seconds": 1.0,
+                    "speedup": 2.0,
+                    "notes": "static final-package demo; run phase8_runtime --benchmark locally",
+                }
+            ]
+        )
+        return ReportArtifact(
+            markdown=render_phase8_runtime_report(hotspots, benchmark),
+            tables={
+                "phase8_runtime_hotspots": hotspots,
+                "phase8_runtime_benchmark": benchmark,
+            },
+        )
     if spec.name == "constrained_replenishment":
         artifact = build_demo_constrained_replenishment_artifact()
         return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
@@ -354,6 +431,18 @@ def _existing_single_table_artifact(
         markdown=report_path.read_text(encoding="utf-8"),
         tables={table_name: pd.read_csv(table_path)},
     )
+
+
+def _existing_runtime_artifact(report_path: Path) -> ReportArtifact | None:
+    table_dir = report_path.parent / "tables"
+    table_paths = {
+        "phase8_runtime_hotspots": table_dir / "phase8_runtime_hotspots.csv",
+        "phase8_runtime_benchmark": table_dir / "phase8_runtime_benchmark.csv",
+    }
+    existing = {name: pd.read_csv(path) for name, path in table_paths.items() if path.exists()}
+    if not existing:
+        return None
+    return ReportArtifact(markdown=report_path.read_text(encoding="utf-8"), tables=existing)
 
 
 def _write_report_and_tables(

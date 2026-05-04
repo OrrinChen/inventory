@@ -4,9 +4,9 @@
 
 Current branch: `codex/financial-evidence-release-packaging`
 Latest commit: `feat: complete 100-item Phase 8 evidence grid`
-Current phase: MVP complete; all required and optional roadmap phases completed
-Main blocker: 100-item Phase 8 full-grid evidence is complete, but 250 and 500 remain runtime-limited in the current simulator loop
-Next recommended action: reduce Phase 8 simulator runtime before retrying 250 and 500 item evidence; keep the current resume claim scoped to chunked 100-item full-grid evidence and native LightGBM 20-item evidence
+Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8C runtime scaling readiness completed
+Main blocker: 100-item Phase 8 full-grid evidence is complete, but 250 and 500 remain not run
+Next recommended action: use the Phase 8C summary-only chunk path for a bounded 250-item chunked dry run before deciding whether 500 is practical; keep the current resume claim scoped to chunked 100-item full-grid evidence and native LightGBM 20-item evidence
 
 ## Current Project State
 
@@ -15,9 +15,50 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-05 Phase 8C Simulation Runtime Reduction
+
+Commit: `feat: add Phase 8C runtime scaling readiness`
+
+What changed:
+
+- Added `src/evaluation/phase8_runtime.py` to build `reports/phase8_runtime_report.md`, `reports/tables/phase8_runtime_hotspots.csv`, and `reports/tables/phase8_runtime_benchmark.csv`.
+- Loaded existing Phase 8 chunk profile CSVs under `artifacts/phase8_scale/runs/` and inferred `chunk_index` from the chunk directory name.
+- Added summary-only lost-sales simulation functions for Phase 8 chunks that avoid materializing daily trace rows when only policy summaries are needed.
+- Kept `simulate_lost_sales` as the trace-producing correctness reference and added fixture equivalence tests for total cost, holding cost, stockout cost, fill rate, lost-sales units, and ending inventory.
+- Added simulation-summary cache key helpers under `artifacts/cache/simulation_summaries/`. Cache keys include max_items, chunk_index, forecast model, uncertainty source, lead time, cost scenario, policy, horizon, split id, grid mode, and config hash.
+- Updated the Phase 8 chunk runner to use `summary_only=True` for future chunks and to write cacheable simulation-summary artifacts. Existing 100-item evidence was not rerun.
+- Integrated the Phase 8C runtime report into `artifacts/manifest.json` and final report-table archives.
+
+Evidence status:
+
+- `reports/tables/phase8_runtime_hotspots.csv` has 56 hotspot rows from existing 100-item chunk profile artifacts.
+- The profile represented in `reports/phase8_runtime_report.md` totals about 4132 seconds and is dominated by `simulate_policy` stages.
+- The small fixture benchmark recorded a summary-only speedup over the trace-producing simulator path. Exact timing is machine-local and should be interpreted as a smoke benchmark, not a full-M5 runtime proof.
+- 250-item and 500-item evidence remain `not_run`; Phase 8C does not claim new empirical evidence.
+
+Validation so far:
+
+- `python3 -m pytest tests/test_phase8_runtime.py tests/test_phase8_scale_runner.py tests/test_inventory_simulator.py -q` passed with 22 tests.
+- `python3 -m pytest tests/test_main_experiment.py tests/test_final_evidence_package.py -q` passed with 7 tests.
+- `python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv` passed.
+- `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml` passed and refreshed `artifacts/manifest.json`.
+- `python3 -m pytest -q` passed with 112 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- .` passed.
+- `git status --short -- data/raw/m5` returned no rows.
+- CLI help smoke checks passed for `src.evaluation.scale_stability`, `src.evaluation.decision_regret`, `src.evaluation.lightgbm_decision`, and `src.evaluation.phase8_runtime`.
+
+Known limitations:
+
+- Existing 100-item full-grid evidence was generated before the summary-only chunk path; the optimization is for future chunk runs.
+- The runtime benchmark is a small fixture benchmark, not a measured 250/500 full-grid run.
+- The simulation-summary cache helpers currently persist safe artifacts for future reuse; they do not overclaim an automatic 250/500 evidence completion.
+- Decision regret remains a selection analysis over refreshed decision-evidence rows because Phase 8 does not yet contain a separate rolling validation/test split.
 
 ### 2026-05-04 100-Item Full-Grid Evidence Refresh
 

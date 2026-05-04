@@ -33,6 +33,7 @@ from src.inventory.policies import (
 from src.inventory.simulator import (
     InventorySimulationConfig,
     simulate_policy_set,
+    simulate_policy_set_summary_only,
 )
 
 QUANTILE_Z_SCORES = {
@@ -70,6 +71,7 @@ def run_main_experiment(
     date_column: str = "date",
     demand_column: str = "demand",
     forecast_column: str = "forecast",
+    summary_only: bool = False,
 ) -> MainExperimentResult:
     """Run the RMSE-vs-inventory-cost experiment across models, policies, and scenarios."""
     _validate_main_inputs(
@@ -112,20 +114,25 @@ def run_main_experiment(
                 demand_column=demand_column,
                 forecast_column=forecast_column,
             )
-            comparison = simulate_policy_set(
+            simulate = simulate_policy_set_summary_only if summary_only else simulate_policy_set
+            comparison = simulate(
                 demand=demand,
                 forecast=model_forecast,
                 policies=scenario_policies,
                 config=config,
                 costs=costs,
             )
-            daily = _annotate_result_frame(
-                comparison.daily,
-                scenario=scenario_name,
-                model=str(model_name),
-                holding_cost_per_unit=costs.holding_cost_per_unit,
-                stockout_cost_per_unit=costs.stockout_cost_per_unit,
-                lead_time_days=lead_time_days,
+            daily = (
+                _annotate_result_frame(
+                    comparison.daily,
+                    scenario=scenario_name,
+                    model=str(model_name),
+                    holding_cost_per_unit=costs.holding_cost_per_unit,
+                    stockout_cost_per_unit=costs.stockout_cost_per_unit,
+                    lead_time_days=lead_time_days,
+                )
+                if not comparison.daily.empty
+                else pd.DataFrame()
             )
             summary = _annotate_result_frame(
                 comparison.summary,
@@ -138,7 +145,8 @@ def run_main_experiment(
             daily_frames.append(daily)
             summary_frames.append(summary)
 
-    daily = pd.concat(daily_frames, ignore_index=True)
+    non_empty_daily = [frame for frame in daily_frames if not frame.empty]
+    daily = pd.concat(non_empty_daily, ignore_index=True) if non_empty_daily else pd.DataFrame()
     summary = pd.concat(summary_frames, ignore_index=True)
     main_table = build_rmse_cost_rank_table(summary, forecast_metrics)
     return MainExperimentResult(

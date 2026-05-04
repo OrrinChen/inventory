@@ -28,6 +28,7 @@ Completed:
 - Phase 16 Resume and Interview Closeout: case study, interview Q&A, resume bullets, one-pager, and docs tests.
 - Optional Phase 17 Research Extension: selected online rolling-horizon deployment simulation, report, source table, config, tests, and final-package integration.
 - Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and completed chunked 100-item Phase 8 full-grid evidence.
+- Phase 8C Simulation Runtime Reduction: runtime hotspot report, safe simulation-summary cache keys, summary-only simulator path, benchmark artifact, and final-package manifest integration.
 
 Current phase:
 
@@ -40,7 +41,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 17, do not add new roadmap scope. The next useful work is runtime reduction for the Phase 8 simulator loop before retrying 250 and 500 item evidence. The current report marks the chunked 100-item full-grid artifact as completed and keeps 250/500 as not run.
+If continuing after Phase 8C, do not add new roadmap scope. The next useful work is to use the optimized summary-only Phase 8 path for a bounded 250-item chunked dry run, then decide whether a 500-item run is practical. The current report marks the chunked 100-item full-grid artifact as completed and keeps 250/500 as not run.
 ```
 
 ## Project Positioning
@@ -504,6 +505,9 @@ Artifacts:
 - [x] `reports/tables/m5_scale_stability.csv`.
 - [x] `reports/tables/rank_disagreement_by_lead_time.csv`.
 - [x] `reports/tables/rank_disagreement_by_cost_scenario.csv`.
+- [x] `reports/phase8_runtime_report.md`.
+- [x] `reports/tables/phase8_runtime_hotspots.csv`.
+- [x] `reports/tables/phase8_runtime_benchmark.csv`.
 - [x] Fixture-backed tests for scale/stability table construction.
 
 Acceptance criteria:
@@ -530,6 +534,7 @@ Implementation note:
 ```text
 The committed Phase 8 artifact is a bounded chunked local-M5 100-item full-grid run.
 The CLI supports the full intended 100/250/500 item run; 250 and 500 should be executed after runtime reduction or with a longer local run window, and the report must state the exact max_items values actually run.
+Phase 8C reduced the next-run cost by adding summary-only simulation for Phase 8 chunks and cacheable simulation-summary artifacts. It did not create 250 or 500 evidence.
 ```
 
 ## Phase 9: LightGBM Point and Quantile Baselines

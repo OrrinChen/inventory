@@ -50,12 +50,13 @@ def test_final_evidence_package_writes_manifest_reports_and_artifact_dirs(tmp_pa
     assert manifest["project"] == "Decision-Focused Inventory Optimization under Uncertainty"
     assert manifest["thesis"] == "forecast accuracy != decision quality"
     assert "simulated scenario outcomes" in manifest["inventory_cost_statement"]
-    assert len(manifest["reports"]) == 9
+    assert len(manifest["reports"]) == 10
     assert {report["name"] for report in manifest["reports"]} == {
         "final_report",
         "m5_scale_stability",
         "lightgbm_decision",
         "decision_regret",
+        "phase8_runtime",
         "constrained_replenishment",
         "backorder_vs_lost_sales",
         "calendar_regime_stress",
@@ -89,6 +90,7 @@ def test_final_evidence_package_copies_run_configs_and_records_source_tables(
     assert report_table_paths
     assert all(Path(path).exists() for path in report_table_paths)
     assert any("final_report__rmse_vs_inventory_cost.csv" in path for path in report_table_paths)
+    assert any("phase8_runtime__phase8_runtime_hotspots.csv" in path for path in report_table_paths)
     assert any("rolling_horizon__rolling_horizon_daily.csv" in path for path in report_table_paths)
 
 

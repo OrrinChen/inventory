@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import pandas as pd
 PROFILE_COLUMNS = [
     "run_id",
     "max_items",
+    "chunk_index",
     "store_count",
     "item_count",
     "item_store_series_count",
@@ -70,6 +72,7 @@ class RuntimeProfiler:
         self,
         *,
         max_items: int,
+        chunk_index: int | str = "all",
         store_count: int,
         item_count: int,
         item_store_series_count: int,
@@ -86,6 +89,7 @@ class RuntimeProfiler:
             {
                 "run_id": self.run_id,
                 "max_items": int(max_items),
+                "chunk_index": chunk_index,
                 "store_count": int(store_count),
                 "item_count": int(item_count),
                 "item_store_series_count": int(item_store_series_count),
@@ -118,6 +122,7 @@ class RuntimeProfiler:
     ) -> None:
         self.record(
             max_items=config.max_items,
+            chunk_index=config.chunk_index,
             store_count=store_count,
             item_count=item_count,
             item_store_series_count=item_store_series_count,
@@ -373,6 +378,110 @@ def _forecast_cache_has_uncertainty_sources(
         return False
     observed = set(forecasts["forecast_uncertainty_source"].dropna().astype(str).unique())
     return set(map(str, expected_uncertainty_sources)) <= observed
+
+
+def simulation_summary_cache_key(
+    *,
+    max_items: int,
+    chunk_index: int,
+    forecast_model: str,
+    uncertainty_source: str,
+    lead_time_days: int,
+    cost_scenario: str,
+    policy_name: str,
+    horizon_days: int,
+    split_id: str,
+    config_hash: str,
+    grid_mode: str,
+) -> str:
+    """Return a stable cache key for one Phase 8 simulation-summary slice."""
+    payload = {
+        "max_items": int(max_items),
+        "chunk_index": int(chunk_index),
+        "forecast_model": str(forecast_model),
+        "uncertainty_source": str(uncertainty_source),
+        "lead_time_days": int(lead_time_days),
+        "cost_scenario": str(cost_scenario),
+        "policy_name": str(policy_name),
+        "horizon_days": int(horizon_days),
+        "split_id": str(split_id),
+        "config_hash": str(config_hash),
+        "grid_mode": str(grid_mode),
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()[:24]
+
+
+def write_simulation_summary_cache(
+    *,
+    cache_dir: Path,
+    cache_key: str,
+    summary_rows: pd.DataFrame,
+) -> Path:
+    """Write cacheable simulation-summary rows for future Phase 8 reuse."""
+    path = cache_dir / "simulation_summaries" / f"{cache_key}.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    summary_rows.to_csv(path, index=False)
+    return path
+
+
+def read_simulation_summary_cache(path: Path) -> pd.DataFrame:
+    """Read cached simulation-summary rows."""
+    return pd.read_csv(path)
+
+
+def cache_phase8_simulation_summaries(
+    *,
+    cache_dir: Path,
+    rows: pd.DataFrame,
+    max_items: int,
+    chunk_index: int,
+    horizon_days: int,
+    split_id: str,
+    config_hash: str,
+    grid_mode: str,
+) -> list[Path]:
+    """Persist one cache artifact per result-affecting Phase 8 summary slice."""
+    required = {
+        "model",
+        "forecast_uncertainty_source",
+        "lead_time_days",
+        "scenario",
+        "policy",
+    }
+    missing = required - set(rows.columns)
+    if missing:
+        raise ValueError(f"simulation summary rows missing cache key columns: {sorted(missing)}")
+
+    paths = []
+    for _, row in rows.iterrows():
+        cache_key = simulation_summary_cache_key(
+            max_items=max_items,
+            chunk_index=chunk_index,
+            forecast_model=str(row["model"]),
+            uncertainty_source=str(row["forecast_uncertainty_source"]),
+            lead_time_days=int(row["lead_time_days"]),
+            cost_scenario=str(row["scenario"]),
+            policy_name=str(row["policy"]),
+            horizon_days=horizon_days,
+            split_id=split_id,
+            config_hash=config_hash,
+            grid_mode=grid_mode,
+        )
+        paths.append(
+            write_simulation_summary_cache(
+                cache_dir=cache_dir,
+                cache_key=cache_key,
+                summary_rows=pd.DataFrame([row.to_dict()]),
+            )
+        )
+    return paths
+
+
+def phase8_config_hash(payload: Mapping[str, object] | dict[str, object]) -> str:
+    """Hash the relevant Phase 8 config fields that affect simulation outputs."""
+    encoded = json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()[:24]
 
 
 def _chunk_config_payload(config: Phase8ChunkConfig) -> dict[str, object]:

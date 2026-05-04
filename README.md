@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: all required and optional roadmap phases are complete. The evidence closeout pass now includes a chunked 100-item real-M5 Phase 8 full-grid artifact across 3 lead times, 3 cost scenarios, and 3 uncertainty sources. The official scale-stability report is built from four completed 25-item chunks and marks `max_items=100` as completed; `250` and `500` remain not run because the 100-item full-grid profile is already a long local job. Phase 10 decision regret, final PNG plots, the final evidence manifest, and the Phase 9 native LightGBM report have been refreshed from the current evidence tables.
+Current phase: all required and optional roadmap phases are complete. The evidence closeout pass now includes a chunked 100-item real-M5 Phase 8 full-grid artifact across 3 lead times, 3 cost scenarios, and 3 uncertainty sources. The official scale-stability report is built from four completed 25-item chunks and marks `max_items=100` as completed; `250` and `500` remain not run because the 100-item full-grid profile is already a long local job. Phase 8C now adds runtime hotspot reporting, safe simulation-summary cache keys, and a summary-only simulator path so future 250/500 evidence attempts are less expensive. Phase 10 decision regret, final PNG plots, the final evidence manifest, and the Phase 9 native LightGBM report have been refreshed from the current evidence tables.
 
 ## Reviewer Quickstart
 
@@ -74,6 +74,7 @@ Completed foundations:
 - Phase 8 scale-stability tables summarize rank-disagreement rate, cost regret, best-RMSE model, best-inventory-cost model, fill-rate deltas, stockout-cost reductions, and coverage/calibration errors across lead-time and cost-scenario slices.
 - Refreshed chunked Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`; the current official report table records `max_items=[100]`, lead times `[1, 3, 7]`, all three committed cost scenarios, and all three uncertainty sources.
 - Chunked Phase 8 runner artifacts under `artifacts/phase8_scale/` record the completed 100-item full-grid run split into four 25-item chunks. The merged CSV at `artifacts/phase8_scale/merged/m5_scale_stability_100.csv` is the current official Phase 8 evidence source. Detail rows are chunk-level rows: `max_items=100` records configured item coverage, while `item_count=25` records the chunk size.
+- Phase 8C runtime report at `reports/phase8_runtime_report.md`, with hotspot table `reports/tables/phase8_runtime_hotspots.csv` and benchmark table `reports/tables/phase8_runtime_benchmark.csv`. The report shows that the original 100-item profile is dominated by `simulate_policy` stages and documents the summary-only simulator path for future chunks.
 - Leakage-safe direct-horizon LightGBM point and quantile baselines, plus LightGBM residual-calibrated and split-conformal variants.
 - Phase 9 native LightGBM report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
 - Phase 10 real-evidence selection analysis at `reports/decision_regret_report.md`, with source table `reports/tables/selection_regret.csv` built from the refreshed Phase 8 scale table.
@@ -183,6 +184,15 @@ python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 -
 ```
 
 The 100-item chunked command is now the official bounded full-grid evidence path. At the current runtime profile, `250` and `500` should be run only after simulator runtime is reduced or a longer local run window is available.
+
+Phase 8C runtime hotspot and benchmark artifacts:
+
+```bash
+python3 -m src.evaluation.phase8_runtime --help
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+```
+
+The Phase 8C report is a scaling-readiness artifact. It does not claim that `250` or `500` evidence exists; it explains where the 100-item runtime went and what is safe to cache before attempting larger runs.
 
 LightGBM forecast smoke:
 

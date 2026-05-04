@@ -72,6 +72,20 @@
     },
     {
       "limitations": [
+        "Hotspot report depends on available Phase 8 profile artifacts.",
+        "Benchmark rows are small-fixture runtime checks, not full-M5 runtime proof."
+      ],
+      "mode": "phase8c_runtime_hotspots_or_static_demo",
+      "name": "phase8_runtime",
+      "path": "reports/phase8_runtime_report.md",
+      "reproduction_command": "python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark",
+      "source_tables": [
+        "artifacts/report_tables/phase8_runtime__phase8_runtime_hotspots.csv",
+        "artifacts/report_tables/phase8_runtime__phase8_runtime_benchmark.csv"
+      ]
+    },
+    {
+      "limitations": [
         "Synthetic no-data artifact validates allocation mechanics.",
         "The optimizer is a transparent marginal-benefit allocator, not a full MILP."
       ],

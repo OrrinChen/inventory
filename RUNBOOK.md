@@ -274,6 +274,24 @@ It writes chunk-level rows: `max_items=100` records configured item coverage and
 records each chunk's item count. At the current runtime profile, retry 250 and 500 only after
 reducing simulator runtime or reserving a longer local run window.
 
+## Phase 8C Runtime Hotspots and Scaling Readiness
+
+Generate Phase 8 runtime hotspot and benchmark artifacts with:
+
+```bash
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+```
+
+This command reads chunk profile CSVs under `artifacts/phase8_scale/runs/`, infers
+`chunk_index` from chunk directories, writes hotspot rows grouped by stage/scale/chunk/lead time,
+and runs a small trace-vs-summary-only simulator benchmark. The benchmark is a scaling-readiness
+check only; it is not a full M5 rerun.
+
+Future Phase 8 chunk runs use the summary-only simulator path when only policy summaries are
+needed. Cacheable simulation-summary artifacts are keyed by max_items, chunk, forecast model,
+uncertainty source, lead time, cost scenario, policy, horizon, split id, grid mode, and config hash.
+Do not reuse smoke-grid cache for full-grid runs.
+
 ## Phase 9 LightGBM Baselines
 
 Validate the LightGBM feature and report plumbing with:

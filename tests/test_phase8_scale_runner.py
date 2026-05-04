@@ -10,7 +10,10 @@ from src.evaluation.phase8_scale_runner import (
     build_evidence_status_table,
     get_or_build_forecast_cache,
     merge_completed_chunks,
+    read_simulation_summary_cache,
+    simulation_summary_cache_key,
     write_chunk_artifacts,
+    write_simulation_summary_cache,
 )
 from src.evaluation.scale_stability import render_scale_stability_report
 
@@ -442,3 +445,68 @@ def test_scale_report_includes_evidence_status_without_overclaiming() -> None:
     assert "## Evidence Status" in markdown
     assert "runtime blocker" in markdown
     assert "100 / 250 / 500 completed" not in markdown
+
+
+def test_simulation_summary_cache_key_changes_for_result_affecting_inputs() -> None:
+    base = {
+        "max_items": 100,
+        "chunk_index": 0,
+        "forecast_model": "moving_average_28",
+        "uncertainty_source": "split_conformal_interval",
+        "lead_time_days": 1,
+        "cost_scenario": "balanced",
+        "policy_name": "newsvendor",
+        "horizon_days": 28,
+        "split_id": "cutoff=2016-04-24",
+        "config_hash": "abc123",
+        "grid_mode": "full",
+    }
+
+    original = simulation_summary_cache_key(**base)
+
+    for changed_key, changed_value in [
+        ("lead_time_days", 3),
+        ("cost_scenario", "high_stockout_penalty"),
+        ("uncertainty_source", "heuristic_point_envelope"),
+        ("grid_mode", "smoke"),
+    ]:
+        modified = {**base, changed_key: changed_value}
+        assert simulation_summary_cache_key(**modified) != original
+
+
+def test_simulation_summary_cache_round_trip_preserves_fixture_rows(tmp_path: Path) -> None:
+    rows = pd.DataFrame(
+        [
+            {
+                "scenario": "balanced",
+                "policy": "newsvendor",
+                "model": "moving_average_28",
+                "forecast_uncertainty_source": "split_conformal_interval",
+                "total_cost": 100.0,
+                "fill_rate": 0.9,
+            }
+        ]
+    )
+    cache_key = simulation_summary_cache_key(
+        max_items=100,
+        chunk_index=0,
+        forecast_model="moving_average_28",
+        uncertainty_source="split_conformal_interval",
+        lead_time_days=1,
+        cost_scenario="balanced",
+        policy_name="newsvendor",
+        horizon_days=28,
+        split_id="cutoff=2016-04-24",
+        config_hash="abc123",
+        grid_mode="full",
+    )
+
+    cache_path = write_simulation_summary_cache(
+        cache_dir=tmp_path / "cache",
+        cache_key=cache_key,
+        summary_rows=rows,
+    )
+    cached = read_simulation_summary_cache(cache_path)
+
+    assert "simulation_summaries" in str(cache_path)
+    pd.testing.assert_frame_equal(rows, cached)

@@ -278,6 +278,29 @@ the report does not describe simulated inventory costs as real Walmart inventory
 raw M5 CSVs remain untracked
 ```
 
+## Phase 8C Runtime Validation
+
+Run these after changing the Phase 8 runner, simulator, runtime profiler, or cache keys:
+
+```bash
+python3 -m pytest tests/test_phase8_runtime.py -v
+python3 -m pytest tests/test_phase8_scale_runner.py -v
+python3 -m pytest tests/test_inventory_simulator.py -v
+python3 -m src.evaluation.phase8_runtime --help
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+```
+
+Expected result:
+
+```text
+phase8_runtime_hotspots.csv includes stage, max_items, chunk_index, lead_time_days, cost_scenario, uncertainty_source, forecast_model, policy_name, elapsed_seconds, percent_of_total_runtime, row_count, and item_store_series_count
+phase8_runtime_report.md identifies simulate_policy as the dominant 100-item hotspot when current profile artifacts are available
+phase8_runtime_benchmark.csv records baseline_runtime_seconds, optimized_runtime_seconds, speedup, and notes
+cache keys change when lead time, cost scenario, uncertainty source, or grid mode changes
+summary-only simulator outputs match the trace-producing simulator on fixture data for core cost, fill-rate, lost-sales, and ending-inventory metrics
+the report does not claim 250 or 500 evidence exists
+```
+
 ## LightGBM Forecast Validation
 
 Run these once Phase 9 LightGBM baseline modules exist:
