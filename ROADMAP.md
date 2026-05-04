@@ -27,7 +27,7 @@ Completed:
 - Phase 15 Final Evidence Package: one-command report packaging, artifact manifest, copied run configs, report-table archive, and hardened docs.
 - Phase 16 Resume and Interview Closeout: case study, interview Q&A, resume bullets, one-pager, and docs tests.
 - Optional Phase 17 Research Extension: selected online rolling-horizon deployment simulation, report, source table, config, tests, and final-package integration.
-- Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, and generated final PNG plot artifacts.
+- Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and added chunked Phase 8 smoke-grid evidence tooling.
 
 Current phase:
 
@@ -40,7 +40,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 17, do not add new roadmap scope. The next useful work is optimizing or batching the Phase 8 scale runner before retrying the `100/250/500` real-M5 evidence refresh; the 2026-05-03 full 100-item attempt was stopped after about 20 minutes of active CPU runtime before writing an artifact.
+If continuing after Phase 17, do not add new roadmap scope. The next useful work is extending the chunked Phase 8 runner from the completed 100-item smoke-grid artifact to the full 100-item grid, then retrying 250 and 500 only after runtime profile is acceptable. The current report must keep the 100-item merged chunk artifact labelled partial because it only covers `lead_time_days=1`, `scenario=balanced`, and `split_conformal_interval`.
 ```
 
 ## Project Positioning

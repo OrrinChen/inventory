@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +20,15 @@ from src.evaluation.main_experiment import (
     build_calibrated_baseline_forecast_set,
     build_conformal_baseline_forecast_set,
     run_main_experiment,
+)
+from src.evaluation.phase8_scale_runner import (
+    Phase8ChunkConfig,
+    RuntimeProfiler,
+    append_profile_rows,
+    build_evidence_status_table,
+    get_or_build_forecast_cache,
+    merge_completed_chunks,
+    write_chunk_artifacts,
 )
 
 
@@ -58,6 +68,11 @@ class ScaleStabilityConfig:
     moving_average_window: int = 28
     seasonal_period: int = 7
     calibration_window_days: int = 28
+    uncertainty_sources: tuple[str, ...] = (
+        "heuristic_point_envelope",
+        "residual_calibrated_quantile",
+        "split_conformal_interval",
+    )
     conformal_confidence_levels: tuple[float, ...] = (0.50, 0.80, 0.90, 0.95)
 
 
@@ -153,6 +168,7 @@ def render_scale_stability_report(
     assumptions: Sequence[str] | None = None,
     limitations: Sequence[str] | None = None,
     reproducibility_commands: Sequence[str] | None = None,
+    evidence_status: pd.DataFrame | None = None,
 ) -> str:
     """Render a Markdown report for Phase 8 scale-stability evidence."""
     _validate_scale_tables(tables)
@@ -164,6 +180,11 @@ def render_scale_stability_report(
         f"# {title}",
         "## Problem Framing\n\nThe core thesis remains `forecast accuracy != decision quality`.",
         _list_section("Dataset and Simulation Assumptions", assumptions),
+        *(
+            [_table_section("Evidence Status", evidence_status)]
+            if evidence_status is not None
+            else []
+        ),
         _table_section(
             "Rank Disagreement by Lead Time",
             tables["rank_disagreement_by_lead_time"],
@@ -279,13 +300,196 @@ def build_real_m5_scale_stability_artifact(
             )
 
     tables = build_scale_stability_tables(annotated_runs)
+    evidence_status = build_evidence_status_table(
+        max_items_values=_evidence_status_max_items(config.max_items_values),
+        current_scale_table=tables["m5_scale_stability"],
+        expected_lead_time_days_values=config.lead_time_days_values,
+        expected_scenario_names=config.scenario_names,
+        expected_uncertainty_sources=config.uncertainty_sources,
+    )
     markdown = render_scale_stability_report(
         tables,
         assumptions=_real_m5_assumptions(config),
         limitations=_real_m5_limitations(config),
         reproducibility_commands=_real_m5_repro_commands(config),
+        evidence_status=evidence_status,
     )
     return ScaleStabilityArtifact(markdown=markdown, tables=tables)
+
+
+def build_real_m5_scale_stability_chunk(
+    *,
+    config: ScaleStabilityConfig,
+    chunk_config: Phase8ChunkConfig,
+    resume: bool = False,
+) -> Path:
+    """Run one chunked Phase 8 local-M5 scale artifact."""
+    _validate_scale_stability_config(config)
+    profiler = RuntimeProfiler(run_id=chunk_config.run_id)
+    started = time.perf_counter()
+    subset_config = load_subset_config(config.data_config_path)
+    paths = data_paths_from_config(subset_config)
+    frames = load_m5_frames(paths)
+    demand = build_item_store_demand(
+        sales=frames.sales,
+        calendar=frames.calendar,
+        prices=frames.prices,
+        subset=DataSubsetConfig(
+            categories=config.categories,
+            departments=config.departments,
+            stores=config.stores,
+            max_items=chunk_config.max_items,
+        ),
+        intermittent_lookback_days=_intermittent_lookback_days(subset_config),
+    )
+    demand = _select_item_chunk(demand, chunk_config)
+    demand["date"] = pd.to_datetime(demand["date"])
+    item_count = int(demand["item_id"].nunique()) if "item_id" in demand else 0
+    item_store_series_count = int(demand["id"].nunique())
+    store_count = int(demand["store_id"].nunique()) if "store_id" in demand else 0
+    profiler.record_stage(
+        config=chunk_config,
+        stage="load_m5_subset",
+        elapsed_seconds=time.perf_counter() - started,
+        row_count=len(demand),
+        item_count=item_count,
+        item_store_series_count=item_store_series_count,
+        store_count=store_count,
+    )
+    profiler.record_stage(
+        config=chunk_config,
+        stage="build_features",
+        elapsed_seconds=0.0,
+        row_count=len(demand),
+        item_count=item_count,
+        item_store_series_count=item_store_series_count,
+        store_count=store_count,
+    )
+
+    last_date = pd.Timestamp(demand["date"].max())
+    cutoff = last_date - pd.Timedelta(days=config.horizon_days)
+    evaluation_demand = demand[(demand["date"] > cutoff) & (demand["date"] <= last_date)].copy()
+
+    forecast_started = time.perf_counter()
+    forecasts = get_or_build_forecast_cache(
+        cache_dir=chunk_config.cache_dir,
+        max_items=chunk_config.max_items,
+        chunk_index=chunk_config.chunk_index,
+        build_forecasts=lambda: _build_all_uncertainty_baselines(demand, cutoff, config),
+        resume=resume,
+    )
+    forecasts = _filter_uncertainty_sources(forecasts, config.uncertainty_sources)
+    forecast_elapsed = time.perf_counter() - forecast_started
+    profiler.record_stage(
+        config=chunk_config,
+        stage="build_forecasts",
+        elapsed_seconds=forecast_elapsed,
+        row_count=len(forecasts),
+        item_count=item_count,
+        item_store_series_count=item_store_series_count,
+        store_count=store_count,
+    )
+    profiler.record_stage(
+        config=chunk_config,
+        stage="build_uncertainty",
+        elapsed_seconds=0.0,
+        row_count=len(forecasts),
+        item_count=item_count,
+        item_store_series_count=item_store_series_count,
+        store_count=store_count,
+    )
+
+    annotated_runs = []
+    forecast_metrics = []
+    decision_metrics = []
+    for lead_time_days in config.lead_time_days_values:
+        simulation_started = time.perf_counter()
+        result = run_main_experiment(
+            demand=evaluation_demand,
+            forecasts=forecasts,
+            scenario_path=config.cost_scenario_path,
+            scenario_names=config.scenario_names,
+            initial_inventory=config.initial_inventory,
+            lead_time_days=lead_time_days,
+        )
+        simulation_elapsed = time.perf_counter() - simulation_started
+        metadata = ScaleRunMetadata(
+            max_items=chunk_config.max_items,
+            item_count=item_count,
+            item_store_count=item_store_series_count,
+            store_count=store_count,
+            horizon_days=config.horizon_days,
+            lead_time_days=lead_time_days,
+            date_min=str(pd.Timestamp(demand["date"].min()).date()),
+            date_max=str(pd.Timestamp(last_date).date()),
+            forecast_cutoff=str(pd.Timestamp(cutoff).date()),
+        )
+        annotated_runs.append(annotate_scale_run_table(result.main_table, metadata))
+        forecast_metrics.append(result.forecast_metrics.assign(lead_time_days=lead_time_days))
+        decision_metrics.append(result.summary.assign(lead_time_days=lead_time_days))
+        profiler.record_stage(
+            config=chunk_config,
+            stage="evaluate_forecast_metrics",
+            elapsed_seconds=0.0,
+            row_count=len(result.forecast_metrics),
+            item_count=item_count,
+            item_store_series_count=item_store_series_count,
+            store_count=store_count,
+            lead_time_days=lead_time_days,
+        )
+        profiler.record_stage(
+            config=chunk_config,
+            stage="simulate_policy",
+            elapsed_seconds=simulation_elapsed,
+            row_count=len(result.daily),
+            item_count=item_count,
+            item_store_series_count=item_store_series_count,
+            store_count=store_count,
+            lead_time_days=lead_time_days,
+        )
+        profiler.record_stage(
+            config=chunk_config,
+            stage="summarize_decision_metrics",
+            elapsed_seconds=0.0,
+            row_count=len(result.summary),
+            item_count=item_count,
+            item_store_series_count=item_store_series_count,
+            store_count=store_count,
+            lead_time_days=lead_time_days,
+        )
+
+    report_started = time.perf_counter()
+    scale_rows = pd.concat(annotated_runs, ignore_index=True)
+    profiler.record_stage(
+        config=chunk_config,
+        stage="build_report_tables",
+        elapsed_seconds=time.perf_counter() - report_started,
+        row_count=len(scale_rows),
+        item_count=item_count,
+        item_store_series_count=item_store_series_count,
+        store_count=store_count,
+    )
+    write_started = time.perf_counter()
+    profile_rows = profiler.to_frame()
+    chunk_dir = write_chunk_artifacts(
+        config=chunk_config,
+        scale_rows=scale_rows,
+        forecast_metrics=pd.concat(forecast_metrics, ignore_index=True),
+        decision_metrics=pd.concat(decision_metrics, ignore_index=True),
+        profile_rows=profile_rows,
+        status="completed",
+    )
+    profiler.record_stage(
+        config=chunk_config,
+        stage="write_artifacts",
+        elapsed_seconds=time.perf_counter() - write_started,
+        row_count=len(scale_rows),
+        item_count=item_count,
+        item_store_series_count=item_store_series_count,
+        store_count=store_count,
+    )
+    append_profile_rows(chunk_config.profile_output, profiler.to_frame())
+    return chunk_dir
 
 
 def _scale_stability_table(frame: pd.DataFrame) -> pd.DataFrame:
@@ -388,31 +592,70 @@ def _build_all_uncertainty_baselines(
     cutoff: pd.Timestamp,
     config: ScaleStabilityConfig,
 ) -> pd.DataFrame:
-    heuristic = build_baseline_forecast_set(
-        demand=demand,
-        cutoff_date=cutoff,
-        horizon=config.horizon_days,
-        seasonal_period=config.seasonal_period,
-        moving_average_window=config.moving_average_window,
-    )
-    calibrated = build_calibrated_baseline_forecast_set(
-        demand=demand,
-        cutoff_date=cutoff,
-        horizon=config.horizon_days,
-        calibration_window_days=config.calibration_window_days,
-        seasonal_period=config.seasonal_period,
-        moving_average_window=config.moving_average_window,
-    )
-    conformal = build_conformal_baseline_forecast_set(
-        demand=demand,
-        cutoff_date=cutoff,
-        horizon=config.horizon_days,
-        calibration_window_days=config.calibration_window_days,
-        confidence_levels=config.conformal_confidence_levels,
-        seasonal_period=config.seasonal_period,
-        moving_average_window=config.moving_average_window,
-    )
-    return pd.concat([heuristic, calibrated, conformal], ignore_index=True)
+    frames = []
+    sources = set(config.uncertainty_sources)
+    if "heuristic_point_envelope" in sources:
+        frames.append(
+            build_baseline_forecast_set(
+                demand=demand,
+                cutoff_date=cutoff,
+                horizon=config.horizon_days,
+                seasonal_period=config.seasonal_period,
+                moving_average_window=config.moving_average_window,
+            )
+        )
+    if "residual_calibrated_quantile" in sources:
+        frames.append(
+            build_calibrated_baseline_forecast_set(
+                demand=demand,
+                cutoff_date=cutoff,
+                horizon=config.horizon_days,
+                calibration_window_days=config.calibration_window_days,
+                seasonal_period=config.seasonal_period,
+                moving_average_window=config.moving_average_window,
+            )
+        )
+    if "split_conformal_interval" in sources:
+        frames.append(
+            build_conformal_baseline_forecast_set(
+                demand=demand,
+                cutoff_date=cutoff,
+                horizon=config.horizon_days,
+                calibration_window_days=config.calibration_window_days,
+                confidence_levels=config.conformal_confidence_levels,
+                seasonal_period=config.seasonal_period,
+                moving_average_window=config.moving_average_window,
+            )
+        )
+    if not frames:
+        raise ValueError("uncertainty_sources must include at least one supported source")
+    return pd.concat(frames, ignore_index=True)
+
+
+def _select_item_chunk(demand: pd.DataFrame, chunk_config: Phase8ChunkConfig) -> pd.DataFrame:
+    if "item_id" not in demand.columns:
+        return demand.copy()
+    item_ids = sorted(demand["item_id"].astype(str).unique())
+    selected = set(item_ids[chunk_config.item_start : chunk_config.item_end])
+    if not selected:
+        raise ValueError(
+            f"chunk {chunk_config.chunk_index} selected no items for max_items="
+            f"{chunk_config.max_items}, chunk_size={chunk_config.chunk_size}"
+        )
+    return demand[demand["item_id"].astype(str).isin(selected)].copy()
+
+
+def _filter_uncertainty_sources(
+    forecasts: pd.DataFrame,
+    uncertainty_sources: Sequence[str],
+) -> pd.DataFrame:
+    if "forecast_uncertainty_source" not in forecasts.columns:
+        return forecasts.copy()
+    selected = set(uncertainty_sources)
+    output = forecasts[forecasts["forecast_uncertainty_source"].isin(selected)].copy()
+    if output.empty:
+        raise ValueError(f"no forecast rows match uncertainty_sources={sorted(selected)}")
+    return output
 
 
 def _demo_main_table() -> pd.DataFrame:
@@ -578,6 +821,10 @@ def _repeat_args(flag: str, values: Sequence[object]) -> list[str]:
     return rendered
 
 
+def _evidence_status_max_items(values: Sequence[int]) -> list[int]:
+    return sorted(set(int(value) for value in (*values, 20, 100, 250, 500)))
+
+
 def _intermittent_lookback_days(config: Mapping[str, object]) -> int:
     feature_policy = config.get("feature_policy", {})
     if not isinstance(feature_policy, Mapping):
@@ -652,6 +899,14 @@ def _validate_scale_stability_config(config: ScaleStabilityConfig) -> None:
         raise ValueError("horizon_days must be positive")
     if config.calibration_window_days <= 0:
         raise ValueError("calibration_window_days must be positive")
+    supported_sources = {
+        "heuristic_point_envelope",
+        "residual_calibrated_quantile",
+        "split_conformal_interval",
+    }
+    unsupported = set(config.uncertainty_sources) - supported_sources
+    if unsupported:
+        raise ValueError(f"unsupported uncertainty_sources: {sorted(unsupported)}")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -664,6 +919,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--department", action="append", dest="departments", default=None)
     parser.add_argument("--store", action="append", dest="stores", default=None)
     parser.add_argument("--scenario", action="append", dest="scenarios", default=None)
+    parser.add_argument(
+        "--uncertainty-source",
+        action="append",
+        dest="uncertainty_sources",
+        default=None,
+    )
     parser.add_argument("--max-items", action="append", type=int, dest="max_items", default=None)
     parser.add_argument(
         "--lead-time-days",
@@ -675,6 +936,19 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--horizon-days", type=int, default=28)
     parser.add_argument("--calibration-window-days", type=int, default=28)
     parser.add_argument("--initial-inventory", type=float, default=0.0)
+    parser.add_argument("--chunk-size", type=int, default=None)
+    parser.add_argument("--chunk-index", type=int, default=None)
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--smoke-grid", action="store_true")
+    parser.add_argument("--merge-chunks", action="store_true")
+    parser.add_argument("--include-incomplete", action="store_true")
+    parser.add_argument("--artifact-dir", type=Path, default=Path("artifacts/phase8_scale"))
+    parser.add_argument("--cache-dir", type=Path, default=Path("artifacts/cache"))
+    parser.add_argument(
+        "--profile-output",
+        type=Path,
+        default=Path("artifacts/profile/phase8_runtime_profile.csv"),
+    )
     parser.add_argument(
         "--report-output",
         type=Path,
@@ -687,33 +961,47 @@ def _build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
+    if args.merge_chunks:
+        for max_items in args.max_items or (100, 250, 500):
+            path = merge_completed_chunks(
+                artifact_dir=args.artifact_dir,
+                max_items=max_items,
+                include_incomplete=args.include_incomplete,
+            )
+            print(path)
+        return
     if args.demo and args.real_m5:
         parser.error("choose only one of --demo or --real-m5")
     if not args.demo and not args.real_m5:
         parser.print_help()
         return
 
+    scale_config = _scale_config_from_args(args)
+    if args.real_m5 and args.chunk_size is not None and args.chunk_index is not None:
+        if len(scale_config.max_items_values) != 1:
+            parser.error("chunked execution requires exactly one --max-items value")
+        chunk_dir = build_real_m5_scale_stability_chunk(
+            config=scale_config,
+            chunk_config=Phase8ChunkConfig(
+                max_items=scale_config.max_items_values[0],
+                chunk_index=args.chunk_index,
+                chunk_size=args.chunk_size,
+                artifact_dir=args.artifact_dir,
+                cache_dir=args.cache_dir,
+                profile_output=args.profile_output,
+                lead_time_days_values=scale_config.lead_time_days_values,
+                scenario_names=scale_config.scenario_names,
+                uncertainty_sources=scale_config.uncertainty_sources,
+            ),
+            resume=args.resume,
+        )
+        print(chunk_dir)
+        return
+
     artifact = (
         build_demo_scale_stability_artifact()
         if args.demo
-        else build_real_m5_scale_stability_artifact(
-            ScaleStabilityConfig(
-                data_config_path=args.config,
-                cost_scenario_path=args.cost_scenarios,
-                categories=tuple(args.categories or ("FOODS",)),
-                departments=tuple(args.departments or ("FOODS_1",)),
-                stores=tuple(args.stores or ("CA_1", "CA_2", "CA_3")),
-                max_items_values=tuple(args.max_items or (100, 250, 500)),
-                lead_time_days_values=tuple(args.lead_time_days or (1, 3, 7)),
-                scenario_names=tuple(
-                    args.scenarios
-                    or ("balanced", "high_stockout_penalty", "high_overstock_penalty")
-                ),
-                horizon_days=args.horizon_days,
-                calibration_window_days=args.calibration_window_days,
-                initial_inventory=args.initial_inventory,
-            )
-        )
+        else build_real_m5_scale_stability_artifact(scale_config)
     )
     write_scale_stability_artifacts(
         artifact.tables,
@@ -722,6 +1010,39 @@ def main() -> None:
         args.table_dir,
     )
     print(args.report_output)
+
+
+def _scale_config_from_args(args: argparse.Namespace) -> ScaleStabilityConfig:
+    lead_time_days = tuple(args.lead_time_days or (1, 3, 7))
+    scenario_names = tuple(
+        args.scenarios or ("balanced", "high_stockout_penalty", "high_overstock_penalty")
+    )
+    uncertainty_sources = tuple(
+        args.uncertainty_sources
+        or (
+            "heuristic_point_envelope",
+            "residual_calibrated_quantile",
+            "split_conformal_interval",
+        )
+    )
+    if args.smoke_grid:
+        lead_time_days = (1,)
+        scenario_names = ("balanced",)
+        uncertainty_sources = ("split_conformal_interval",)
+    return ScaleStabilityConfig(
+        data_config_path=args.config,
+        cost_scenario_path=args.cost_scenarios,
+        categories=tuple(args.categories or ("FOODS",)),
+        departments=tuple(args.departments or ("FOODS_1",)),
+        stores=tuple(args.stores or ("CA_1", "CA_2", "CA_3")),
+        max_items_values=tuple(args.max_items or (100, 250, 500)),
+        lead_time_days_values=lead_time_days,
+        scenario_names=scenario_names,
+        horizon_days=args.horizon_days,
+        calibration_window_days=args.calibration_window_days,
+        initial_inventory=args.initial_inventory,
+        uncertainty_sources=uncertainty_sources,
+    )
 
 
 if __name__ == "__main__":

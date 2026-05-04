@@ -60,6 +60,6 @@ LightGBM rows are evaluated through the same lost-sales simulator, cost scenario
 
 ## Known Limitations
 
-- This demo report uses synthetic demand unless regenerated on local M5 CSVs.
+- This report was regenerated on local ignored M5 CSVs; it is not a synthetic demo artifact.
 - LightGBM hyperparameters are conservative defaults, not leaderboard tuning.
 - Inventory costs remain simulated scenario outcomes.

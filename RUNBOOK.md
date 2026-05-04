@@ -258,9 +258,20 @@ The full intended run can be slow because it executes the full forecast-to-polic
 every scale, lead-time, scenario, uncertainty-source, model, and policy slice. Keep the report
 honest about the exact `max_items` values that were actually run.
 
-The 2026-05-03 evidence refresh attempted the full 100-item slice and stopped it after about
-20 minutes of active CPU runtime before an artifact was written. Until the runner is optimized or
-longer runtime is available, the committed report remains a refreshed 20-item / 3-store artifact.
+Generate chunked 100-item smoke-grid evidence with:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 0 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 1 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 2 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 3 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100
+```
+
+The chunked smoke-grid path is for profiling and partial evidence only. It currently covers
+`lead_time_days=1`, `scenario=balanced`, and `split_conformal_interval`; the report evidence
+status must mark this artifact as partial, not complete. The next evidence refresh should extend
+chunking to the full lead-time/scenario/uncertainty grid before retrying 250 and 500 items.
 
 ## Phase 9 LightGBM Baselines
 

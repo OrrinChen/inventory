@@ -257,11 +257,21 @@ For the full intended local evidence refresh, when runtime budget allows:
 python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --max-items 250 --max-items 500 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
 
+For chunked smoke-grid profiling and partial evidence:
+
+```bash
+python3 -m pytest tests/test_phase8_scale_runner.py -v
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 0 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100
+```
+
 Expected result:
 
 ```text
 scale-stability tables include rank_disagreement_rate, cost_regret_vs_best, best_rmse_model, best_inventory_cost_model, fill_rate_delta, stockout_cost_reduction, coverage_error, and calibration_error
 the report states exact subset size, lead times, cost scenarios, and simulation assumptions
+merged chunk artifacts are marked complete only when item coverage and the expected lead-time/scenario/uncertainty grid are complete
+smoke-grid merged artifacts are marked partial with an explicit grid_incomplete note
 the report does not describe simulated inventory costs as real Walmart inventory costs
 raw M5 CSVs remain untracked
 ```
@@ -303,7 +313,7 @@ python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_s
 Expected result:
 
 ```text
-validation and test tables remain separate
+synthetic validation/test runs keep validation and test tables separate
 RMSE, pinball, calibration, and downstream decision-cost selectors are compared
 test-period regret is computed against a clearly labelled retrospective oracle upper bound
 the report does not present oracle selection as deployable
@@ -424,7 +434,8 @@ reports/final_report.md is written
 artifacts/manifest.json lists final reports, source tables, run configs, reproduction commands, and limitations
 artifacts/run_configs/ contains the final package config and copied run configs
 artifacts/report_tables/ contains source CSV tables for the final reports
-artifacts/plots/README.md documents that chart rendering is deferred and report tables are plot-ready
+artifacts/plots/README.md documents plot sources, and PNG artifacts are generated when the scale-stability table is present
+artifacts/plots contains rmse_rank_vs_inventory_cost_rank.png, rank_disagreement_by_lead_time.png, cost_regret_by_uncertainty_source.png, and stockout_cost_vs_fill_rate.png
 the manifest states that inventory costs are simulated scenario outcomes, not true Walmart inventory logs
 raw M5 CSVs remain untracked
 ```

@@ -1,0 +1,17 @@
+{
+  "cost_scenarios": [
+    "balanced"
+  ],
+  "finished_at": "2026-05-03T03:09:41Z",
+  "item_end": 25,
+  "item_start": 0,
+  "lead_times": [
+    1
+  ],
+  "max_items": 100,
+  "started_at": "2026-05-03T03:09:41Z",
+  "status": "completed",
+  "uncertainty_sources": [
+    "split_conformal_interval"
+  ]
+}

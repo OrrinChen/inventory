@@ -1,0 +1,494 @@
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import pandas as pd
+
+PROFILE_COLUMNS = [
+    "run_id",
+    "max_items",
+    "store_count",
+    "item_count",
+    "item_store_series_count",
+    "lead_time_days",
+    "cost_scenario",
+    "uncertainty_source",
+    "forecast_model",
+    "policy_name",
+    "stage",
+    "elapsed_seconds",
+    "row_count",
+]
+
+CHUNK_STATUS_VALUES = {"pending", "running", "completed", "failed"}
+
+
+@dataclass(frozen=True)
+class Phase8ChunkConfig:
+    """Filesystem and slice config for one Phase 8 scale chunk."""
+
+    max_items: int
+    chunk_index: int
+    chunk_size: int
+    artifact_dir: Path = Path("artifacts/phase8_scale")
+    cache_dir: Path = Path("artifacts/cache")
+    profile_output: Path = Path("artifacts/profile/phase8_runtime_profile.csv")
+    lead_time_days_values: tuple[int, ...] = (1, 3, 7)
+    scenario_names: tuple[str, ...] = (
+        "balanced",
+        "high_stockout_penalty",
+        "high_overstock_penalty",
+    )
+    uncertainty_sources: tuple[str, ...] = (
+        "heuristic_point_envelope",
+        "residual_calibrated_quantile",
+        "split_conformal_interval",
+    )
+    run_id: str = "phase8_scale"
+
+    @property
+    def item_start(self) -> int:
+        return self.chunk_index * self.chunk_size
+
+    @property
+    def item_end(self) -> int:
+        return min(self.max_items, self.item_start + self.chunk_size)
+
+
+@dataclass
+class RuntimeProfiler:
+    """Collect lightweight Phase 8 runtime profile rows."""
+
+    run_id: str
+    rows: list[dict[str, object]] = field(default_factory=list)
+
+    def record(
+        self,
+        *,
+        max_items: int,
+        store_count: int,
+        item_count: int,
+        item_store_series_count: int,
+        lead_time_days: int | str,
+        cost_scenario: str,
+        uncertainty_source: str,
+        forecast_model: str,
+        policy_name: str,
+        stage: str,
+        elapsed_seconds: float,
+        row_count: int,
+    ) -> None:
+        self.rows.append(
+            {
+                "run_id": self.run_id,
+                "max_items": int(max_items),
+                "store_count": int(store_count),
+                "item_count": int(item_count),
+                "item_store_series_count": int(item_store_series_count),
+                "lead_time_days": lead_time_days,
+                "cost_scenario": cost_scenario,
+                "uncertainty_source": uncertainty_source,
+                "forecast_model": forecast_model,
+                "policy_name": policy_name,
+                "stage": stage,
+                "elapsed_seconds": round(float(elapsed_seconds), 6),
+                "row_count": int(row_count),
+            }
+        )
+
+    def record_stage(
+        self,
+        *,
+        config: Phase8ChunkConfig,
+        stage: str,
+        elapsed_seconds: float,
+        row_count: int,
+        item_count: int = 0,
+        item_store_series_count: int = 0,
+        store_count: int = 0,
+        lead_time_days: int | str = "all",
+        cost_scenario: str = "all",
+        uncertainty_source: str = "all",
+        forecast_model: str = "all",
+        policy_name: str = "all",
+    ) -> None:
+        self.record(
+            max_items=config.max_items,
+            store_count=store_count,
+            item_count=item_count,
+            item_store_series_count=item_store_series_count,
+            lead_time_days=lead_time_days,
+            cost_scenario=cost_scenario,
+            uncertainty_source=uncertainty_source,
+            forecast_model=forecast_model,
+            policy_name=policy_name,
+            stage=stage,
+            elapsed_seconds=elapsed_seconds,
+            row_count=row_count,
+        )
+
+    def to_frame(self) -> pd.DataFrame:
+        return pd.DataFrame(self.rows, columns=PROFILE_COLUMNS)
+
+
+def chunk_run_dir(config: Phase8ChunkConfig) -> Path:
+    """Return the artifact directory for a chunk."""
+    return (
+        config.artifact_dir
+        / "runs"
+        / f"max_items_{config.max_items}"
+        / f"chunk_{config.chunk_index:03d}"
+    )
+
+
+def write_chunk_artifacts(
+    *,
+    config: Phase8ChunkConfig,
+    scale_rows: pd.DataFrame,
+    forecast_metrics: pd.DataFrame,
+    decision_metrics: pd.DataFrame,
+    profile_rows: pd.DataFrame,
+    status: str,
+    failure_reason: str | None = None,
+) -> Path:
+    """Write one chunk directory with status and source tables."""
+    if status not in CHUNK_STATUS_VALUES:
+        raise ValueError(f"invalid chunk status: {status}")
+    output_dir = chunk_run_dir(config)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "config.json").write_text(
+        json.dumps(_chunk_config_payload(config), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    started_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    status_payload = {
+        "status": status,
+        "started_at": started_at,
+        "finished_at": started_at if status in {"completed", "failed"} else None,
+        "max_items": config.max_items,
+        "item_start": config.item_start,
+        "item_end": config.item_end,
+        "lead_times": list(config.lead_time_days_values),
+        "cost_scenarios": list(config.scenario_names),
+        "uncertainty_sources": list(config.uncertainty_sources),
+    }
+    if failure_reason:
+        status_payload["failure_reason"] = failure_reason
+    (output_dir / "status.json").write_text(
+        json.dumps(status_payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    forecast_metrics.to_csv(output_dir / "forecast_metrics.csv", index=False)
+    decision_metrics.to_csv(output_dir / "decision_metrics.csv", index=False)
+    scale_rows.to_csv(output_dir / "scale_rows.csv", index=False)
+    profile_rows.to_csv(output_dir / "profile.csv", index=False)
+    return output_dir
+
+
+def append_profile_rows(profile_output: Path, rows: pd.DataFrame) -> None:
+    """Append chunk profile rows to the global profile table."""
+    if rows.empty:
+        return
+    profile_output.parent.mkdir(parents=True, exist_ok=True)
+    header = not profile_output.exists()
+    rows.reindex(columns=PROFILE_COLUMNS).to_csv(
+        profile_output,
+        mode="a",
+        header=header,
+        index=False,
+    )
+
+
+def merge_completed_chunks(
+    *,
+    artifact_dir: Path = Path("artifacts/phase8_scale"),
+    max_items: int,
+    output_dir: Path | None = None,
+    include_incomplete: bool = False,
+) -> Path:
+    """Merge chunk scale rows for one max_items value."""
+    run_root = artifact_dir / "runs" / f"max_items_{max_items}"
+    output_dir = output_dir or artifact_dir / "merged"
+    frames = []
+    for chunk_dir in sorted(run_root.glob("chunk_*")):
+        status = _read_status(chunk_dir / "status.json")
+        if status.get("status") != "completed" and not include_incomplete:
+            continue
+        scale_path = chunk_dir / "scale_rows.csv"
+        if scale_path.exists():
+            frames.append(pd.read_csv(scale_path))
+    if not frames:
+        raise ValueError(f"no mergeable chunks found for max_items={max_items}")
+    merged = pd.concat(frames, ignore_index=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / f"m5_scale_stability_{max_items}.csv"
+    merged.to_csv(output_path, index=False)
+    return output_path
+
+
+def build_evidence_status_table(
+    *,
+    max_items_values: Sequence[int],
+    current_scale_table: pd.DataFrame | None = None,
+    artifact_dir: Path = Path("artifacts/phase8_scale"),
+    expected_lead_time_days_values: Sequence[int] = (1, 3, 7),
+    expected_scenario_names: Sequence[str] = (
+        "balanced",
+        "high_stockout_penalty",
+        "high_overstock_penalty",
+    ),
+    expected_uncertainty_sources: Sequence[str] = (
+        "heuristic_point_envelope",
+        "residual_calibrated_quantile",
+        "split_conformal_interval",
+    ),
+) -> pd.DataFrame:
+    """Summarize which Phase 8 scales have completed or partial evidence."""
+    current_scales = set()
+    if current_scale_table is not None and "max_items" in current_scale_table:
+        current_scales = set(current_scale_table["max_items"].dropna().astype(int).unique())
+
+    records = []
+    for max_items in max_items_values:
+        merged_path = artifact_dir / "merged" / f"m5_scale_stability_{max_items}.csv"
+        chunk_statuses = _chunk_statuses(artifact_dir, max_items)
+        artifact = ""
+        notes = ""
+        chunk_coverage = _completed_chunk_coverage(chunk_statuses, max_items)
+        grid_complete = _chunk_grid_complete(
+            chunk_statuses,
+            expected_lead_time_days_values=expected_lead_time_days_values,
+            expected_scenario_names=expected_scenario_names,
+            expected_uncertainty_sources=expected_uncertainty_sources,
+        )
+        if (
+            merged_path.exists()
+            and _chunk_coverage_complete(chunk_statuses, max_items)
+            and grid_complete
+        ):
+            status = "completed"
+            artifact = str(merged_path)
+            notes = f"merged chunk artifact exists; {chunk_coverage}; grid_complete"
+        elif merged_path.exists() and chunk_statuses:
+            status = "partial"
+            artifact = str(merged_path)
+            notes = (
+                "merged chunk artifact exists but evidence is incomplete; "
+                f"{chunk_coverage}; {_chunk_grid_notes(chunk_statuses)}"
+            )
+        elif max_items in current_scales:
+            status = "completed"
+            artifact = "reports/tables/m5_scale_stability.csv"
+            notes = "current committed scale table includes this max_items value"
+        elif _has_completed_chunk(chunk_statuses):
+            status = "partial"
+            artifact = str(artifact_dir / "runs" / f"max_items_{max_items}")
+            notes = _status_notes(chunk_statuses)
+        elif _has_failed_or_running_chunk(chunk_statuses):
+            status = "blocked"
+            artifact = str(artifact_dir / "runs" / f"max_items_{max_items}")
+            notes = _status_notes(chunk_statuses)
+        else:
+            status = "not_run"
+            notes = "no chunk or merged artifact found"
+        records.append(
+            {
+                "max_items": int(max_items),
+                "status": status,
+                "artifact": artifact,
+                "notes": notes,
+            }
+        )
+    return pd.DataFrame(records).sort_values("max_items").reset_index(drop=True)
+
+
+def get_or_build_forecast_cache(
+    *,
+    cache_dir: Path,
+    max_items: int,
+    chunk_index: int,
+    build_forecasts: Callable[[], pd.DataFrame],
+    resume: bool,
+) -> pd.DataFrame:
+    """Load cached forecast rows when available; otherwise build and persist them."""
+    combined_path = _combined_forecast_cache_path(cache_dir, max_items, chunk_index)
+    if resume and combined_path.exists():
+        return _read_forecast_cache(combined_path)
+
+    forecasts = build_forecasts().copy()
+    combined_path.parent.mkdir(parents=True, exist_ok=True)
+    forecasts.to_csv(combined_path, index=False)
+    _write_forecast_cache_splits(
+        forecasts=forecasts,
+        cache_dir=cache_dir,
+        max_items=max_items,
+        chunk_index=chunk_index,
+    )
+    return forecasts
+
+
+def _write_forecast_cache_splits(
+    *,
+    forecasts: pd.DataFrame,
+    cache_dir: Path,
+    max_items: int,
+    chunk_index: int,
+) -> None:
+    if "forecast_uncertainty_source" not in forecasts.columns:
+        return
+    root = cache_dir / "uncertainty" / f"max_items_{max_items}" / f"chunk_{chunk_index:03d}"
+    root.mkdir(parents=True, exist_ok=True)
+    for source, group in forecasts.groupby("forecast_uncertainty_source", sort=True):
+        group.to_csv(root / f"{source}.csv", index=False)
+
+
+def _combined_forecast_cache_path(cache_dir: Path, max_items: int, chunk_index: int) -> Path:
+    return cache_dir / "forecasts" / f"max_items_{max_items}" / f"chunk_{chunk_index:03d}.csv"
+
+
+def _read_forecast_cache(path: Path) -> pd.DataFrame:
+    frame = pd.read_csv(path)
+    if "date" in frame.columns:
+        frame["date"] = frame["date"].astype(str)
+    return frame
+
+
+def _chunk_config_payload(config: Phase8ChunkConfig) -> dict[str, object]:
+    payload = asdict(config)
+    for key in ["artifact_dir", "cache_dir", "profile_output"]:
+        payload[key] = str(payload[key])
+    payload["item_start"] = config.item_start
+    payload["item_end"] = config.item_end
+    return payload
+
+
+def _read_status(path: Path) -> dict[str, object]:
+    if not path.exists():
+        return {"status": "missing", "failure_reason": "missing status.json"}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _chunk_statuses(artifact_dir: Path, max_items: int) -> list[dict[str, object]]:
+    run_root = artifact_dir / "runs" / f"max_items_{max_items}"
+    return [_read_status(path / "status.json") for path in sorted(run_root.glob("chunk_*"))]
+
+
+def _has_completed_chunk(statuses: Iterable[dict[str, object]]) -> bool:
+    return any(status.get("status") == "completed" for status in statuses)
+
+
+def _has_failed_or_running_chunk(statuses: Iterable[dict[str, object]]) -> bool:
+    return any(status.get("status") in {"failed", "running", "pending"} for status in statuses)
+
+
+def _status_notes(statuses: list[dict[str, object]]) -> str:
+    if not statuses:
+        return "no chunk status found"
+    counts = pd.Series([status.get("status", "unknown") for status in statuses]).value_counts()
+    parts = [f"{status}={count}" for status, count in counts.sort_index().items()]
+    parts.append(_completed_chunk_coverage(statuses, _max_items_from_statuses(statuses)))
+    reasons = [
+        str(status.get("failure_reason")) for status in statuses if status.get("failure_reason")
+    ]
+    if reasons:
+        parts.append("; ".join(reasons))
+    return ", ".join(parts)
+
+
+def _chunk_coverage_complete(statuses: list[dict[str, object]], max_items: int) -> bool:
+    if not statuses:
+        return True
+    intervals = sorted(
+        (
+            int(status.get("item_start", 0)),
+            int(status.get("item_end", 0)),
+        )
+        for status in statuses
+        if status.get("status") == "completed"
+    )
+    cursor = 0
+    for start, end in intervals:
+        if start > cursor:
+            return False
+        cursor = max(cursor, end)
+        if cursor >= max_items:
+            return True
+    return False
+
+
+def _completed_chunk_coverage(statuses: list[dict[str, object]], max_items: int) -> str:
+    covered = 0
+    for start, end in _merged_completed_intervals(statuses):
+        covered += max(end - start, 0)
+    return f"covered_items={min(covered, max_items)}/{max_items}"
+
+
+def _chunk_grid_complete(
+    statuses: list[dict[str, object]],
+    expected_lead_time_days_values: Sequence[int],
+    expected_scenario_names: Sequence[str],
+    expected_uncertainty_sources: Sequence[str],
+) -> bool:
+    if not statuses:
+        return True
+    lead_times, scenarios, uncertainty_sources = _completed_chunk_grid_values(statuses)
+    return (
+        set(map(int, expected_lead_time_days_values)) <= lead_times
+        and set(map(str, expected_scenario_names)) <= scenarios
+        and set(map(str, expected_uncertainty_sources)) <= uncertainty_sources
+    )
+
+
+def _chunk_grid_notes(statuses: list[dict[str, object]]) -> str:
+    lead_times, scenarios, uncertainty_sources = _completed_chunk_grid_values(statuses)
+    return (
+        "grid_incomplete: "
+        f"lead_times={sorted(lead_times)}, "
+        f"scenarios={sorted(scenarios)}, "
+        f"uncertainty_sources={sorted(uncertainty_sources)}"
+    )
+
+
+def _completed_chunk_grid_values(
+    statuses: list[dict[str, object]],
+) -> tuple[set[int], set[str], set[str]]:
+    completed = [status for status in statuses if status.get("status") == "completed"]
+    lead_times = {
+        int(value) for status in completed for value in status.get("lead_times", []) or []
+    }
+    scenarios = {
+        str(value) for status in completed for value in status.get("cost_scenarios", []) or []
+    }
+    uncertainty_sources = {
+        str(value) for status in completed for value in status.get("uncertainty_sources", []) or []
+    }
+    return lead_times, scenarios, uncertainty_sources
+
+
+def _merged_completed_intervals(statuses: list[dict[str, object]]) -> list[tuple[int, int]]:
+    intervals = sorted(
+        (
+            int(status.get("item_start", 0)),
+            int(status.get("item_end", 0)),
+        )
+        for status in statuses
+        if status.get("status") == "completed"
+    )
+    merged: list[tuple[int, int]] = []
+    for start, end in intervals:
+        if not merged or start > merged[-1][1]:
+            merged.append((start, end))
+        else:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+    return merged
+
+
+def _max_items_from_statuses(statuses: list[dict[str, object]]) -> int:
+    for status in statuses:
+        if "max_items" in status:
+            return int(status["max_items"])
+    return 0

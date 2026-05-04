@@ -94,7 +94,14 @@ def build_demo_lightgbm_decision_artifact(
         if model_factory is not None
         else "This artifact was generated with the optional native LightGBM dependency."
     )
-    markdown = render_lightgbm_decision_report(tables, estimator_note=estimator_note)
+    markdown = render_lightgbm_decision_report(
+        tables,
+        estimator_note=estimator_note,
+        data_scope_limitation=(
+            "This demo report uses synthetic demand and validates report plumbing, "
+            "not local M5 evidence."
+        ),
+    )
     return LightGbmDecisionArtifact(markdown=markdown, tables=tables)
 
 
@@ -113,6 +120,10 @@ def build_lightgbm_decision_artifact_from_demand(
     calibration_window_days: int = 28,
     lag_days: tuple[int, ...] = (1, 7, 28),
     rolling_windows: tuple[int, ...] = (7, 28),
+    data_scope_limitation: str = (
+        "This report uses caller-provided demand data; when invoked through --real-m5, "
+        "the demand comes from local ignored M5 CSVs."
+    ),
 ) -> LightGbmDecisionArtifact:
     """Build a LightGBM decision report from an already-loaded demand table."""
     cutoff = pd.Timestamp(cutoff_date)
@@ -149,7 +160,11 @@ def build_lightgbm_decision_artifact_from_demand(
         "forecast_metrics": result.forecast_metrics,
         "rmse_vs_inventory_cost": result.main_table,
     }
-    markdown = render_lightgbm_decision_report(tables, estimator_note=estimator_note)
+    markdown = render_lightgbm_decision_report(
+        tables,
+        estimator_note=estimator_note,
+        data_scope_limitation=data_scope_limitation,
+    )
     return LightGbmDecisionArtifact(markdown=markdown, tables=tables)
 
 
@@ -196,6 +211,10 @@ def build_real_m5_lightgbm_decision_artifact(
         calibration_window_days=config.calibration_window_days,
         lag_days=config.lag_days,
         rolling_windows=config.rolling_windows,
+        data_scope_limitation=(
+            "This report was regenerated on local ignored M5 CSVs; it is not a synthetic "
+            "demo artifact."
+        ),
     )
 
 
@@ -204,6 +223,9 @@ def render_lightgbm_decision_report(
     title: str = "Decision-Focused Inventory Optimization: LightGBM Decision Report",
     estimator_note: str = (
         "This artifact was generated with the optional native LightGBM dependency."
+    ),
+    data_scope_limitation: str = (
+        "This report uses caller-provided demand data; demo mode uses synthetic fixtures."
     ),
 ) -> str:
     """Render the Phase 9 LightGBM report without making leaderboard claims."""
@@ -237,7 +259,7 @@ def render_lightgbm_decision_report(
         ),
         (
             "## Known Limitations\n\n"
-            "- This demo report uses synthetic demand unless regenerated on local M5 CSVs.\n"
+            f"- {data_scope_limitation}\n"
             "- LightGBM hyperparameters are conservative defaults, not leaderboard tuning.\n"
             "- Inventory costs remain simulated scenario outcomes."
         ),

@@ -2,11 +2,11 @@
 
 ## Latest Status
 
-Current branch: `codex/ashare-radar-phase1a`
-Latest commit: `feat: refresh O1 empirical evidence`
+Current branch: `codex/financial-evidence-release-packaging`
+Latest commit: `feat: add chunked Phase 8 evidence runner`
 Current phase: MVP complete; all required and optional roadmap phases completed
-Main blocker: the full Phase 8 `100/250/500` real-M5 refresh is runtime-limited in the current scale runner; raw M5 CSVs are local ignored inputs
-Next recommended action: optimize or batch the Phase 8 scale runner before retrying `100/250/500`; keep the current resume claim scoped to refreshed 20-item / 3-store evidence plus native LightGBM 20-item evidence
+Main blocker: the full Phase 8 `100/250/500` real-M5 refresh remains incomplete; 100-item smoke-grid chunks are complete, but the full lead-time/scenario/uncertainty grid is still pending
+Next recommended action: extend the chunked Phase 8 runner from smoke-grid to the full 100-item grid, then repeat for 250 and 500 only after runtime profile is acceptable; keep the current resume claim scoped to refreshed 20-item / 3-store full-grid evidence, 100-item partial smoke-grid evidence, and native LightGBM 20-item evidence
 
 ## Current Project State
 
@@ -18,6 +18,48 @@ Project name: Decision-Focused Inventory Optimization under Uncertainty
 This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-04 Chunked Phase 8 Evidence Runner
+
+Commit: `feat: add chunked Phase 8 evidence runner`
+
+What changed:
+
+- Added `src/evaluation/phase8_scale_runner.py` with chunk metadata, runtime profiling, forecast cache writes, chunk artifact writes, chunk merging, and evidence-status table construction.
+- Extended `src/evaluation/scale_stability.py` with chunk execution flags: `--chunk-size`, `--chunk-index`, `--resume`, `--smoke-grid`, `--merge-chunks`, `--artifact-dir`, `--cache-dir`, and `--profile-output`.
+- Fixed evidence-status reporting so a merged CSV does not count as complete unless completed chunks cover the requested item count and the expected lead-time/scenario/uncertainty grid.
+- Added tests in `tests/test_phase8_scale_runner.py` for chunk writes, merges, cache behavior, runtime profiling, and partial-artifact status detection.
+- Completed a 100-item smoke-grid run in four 25-item chunks and merged it into `artifacts/phase8_scale/merged/m5_scale_stability_100.csv`.
+- Refreshed the official 20-item full-grid Phase 8 report and table after adding the evidence-status section. The report now marks the 100-item merged chunk artifact as `partial` with `grid_incomplete`; 250 and 500 remain `not_run`.
+- Regenerated real-evidence decision regret from `reports/tables/m5_scale_stability.csv`.
+- Regenerated four final PNG plots from the refreshed Phase 8 source table.
+- Verified native LightGBM import on the current machine and regenerated `reports/lightgbm_decision_report.md` through the real-M5 path. No Homebrew installation was needed in this run because `/opt/homebrew/bin/brew` and `lightgbm` were already available.
+- Refreshed `artifacts/manifest.json`, `artifacts/report_tables/`, and final plot artifacts with `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml`.
+
+Evidence status:
+
+- Official Phase 8 report table: `reports/tables/m5_scale_stability.csv`, 324 rows, `max_items=[20]`, `lead_time_days=[1, 3, 7]`, scenarios `balanced`, `high_overstock_penalty`, and `high_stockout_penalty`, uncertainty sources `heuristic_point_envelope`, `residual_calibrated_quantile`, and `split_conformal_interval`.
+- Partial Phase 8 chunk artifact: `artifacts/phase8_scale/merged/m5_scale_stability_100.csv`, 48 rows, four completed chunks covering 100 configured items, but only `lead_time_days=[1]`, `scenario=[balanced]`, and `forecast_uncertainty_source=[split_conformal_interval]`.
+- 250-item and 500-item Phase 8 chunk artifacts: not run.
+- Decision-regret table: `reports/tables/selection_regret.csv`, 9 rows from refreshed real-evidence rows, not a separate rolling validation/test experiment.
+- LightGBM report tables: `reports/tables/lightgbm_forecast_metrics.csv` has 7 model rows; `reports/tables/lightgbm_rmse_vs_inventory_cost.csv` has 84 decision rows for `lead_time_days=[3]` and all three cost scenarios.
+
+Validation so far:
+
+- `python3 -m pytest tests/test_lightgbm_forecasts.py -q` passed with 7 tests.
+- `python3 -m pytest tests/test_phase8_scale_runner.py tests/test_scale_stability.py tests/test_decision_regret.py tests/test_final_evidence_package.py -q` passed with 20 tests.
+- `python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100` wrote `artifacts/phase8_scale/merged/m5_scale_stability_100.csv`.
+- `python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv` passed.
+- `python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots` wrote the four PNG plot artifacts.
+- `python3 -m src.evaluation.lightgbm_decision --real-m5 --max-items 20 --lead-time-days 3 --output reports/lightgbm_decision_report.md --table-dir reports/tables` passed.
+- `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml` passed.
+
+Known limitations:
+
+- The 100-item chunk artifact is smoke-grid partial evidence only; it must not be described as the full Phase 8 100-item run.
+- The full `100/250/500` evidence refresh across three lead times, three cost scenarios, and three uncertainty sources remains pending.
+- Decision regret remains a selection analysis over refreshed decision-evidence rows because Phase 8 does not yet contain a separate rolling validation/test split.
+- Inventory costs remain simulated scenario outcomes from M5 demand, not true Walmart replenishment logs.
 
 ### 2026-05-03 Evidence Refresh
 

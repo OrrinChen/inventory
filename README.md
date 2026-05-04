@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: all required and optional roadmap phases are complete. The evidence closeout pass refreshed the real-M5 Phase 8 scale-stability artifact on a 20-item / 3-store subset, connected Phase 10 decision regret to that real scale table, generated final PNG plot artifacts, and regenerated the Phase 9 report with native LightGBM after installing the local `libomp` and `scikit-learn` runtime dependencies. A full `100/250/500` item Phase 8 refresh remains a runtime-limited local job: the 100-item full slice was attempted on 2026-05-03 and stopped after about 20 minutes of active CPU runtime before writing an artifact.
+Current phase: all required and optional roadmap phases are complete. The evidence closeout pass refreshed the real-M5 Phase 8 scale-stability artifact on a 20-item / 3-store subset, connected Phase 10 decision regret to that real scale table, generated final PNG plot artifacts, and regenerated the Phase 9 report with native LightGBM. A chunked 100-item smoke-grid run has also completed in four 25-item chunks and is archived under `artifacts/phase8_scale/`; the report status table marks it as partial because it only covers `lead_time_days=1`, `scenario=balanced`, and `split_conformal_interval`. Full `100/250/500` item Phase 8 evidence across all lead times, cost scenarios, and uncertainty sources remains pending.
 
 ## Reviewer Quickstart
 
@@ -72,7 +72,8 @@ Completed foundations:
 - Real M5 report comparison between `heuristic_point_envelope` and `residual_calibrated_quantile` uncertainty sources.
 - Real M5 report comparison now also includes `split_conformal_interval` forecasts, with conformal upper bounds exposed as policy-ready `q_*` columns.
 - Phase 8 scale-stability tables summarize rank-disagreement rate, cost regret, best-RMSE model, best-inventory-cost model, fill-rate deltas, stockout-cost reductions, and coverage/calibration errors across lead-time and cost-scenario slices.
-- Refreshed bounded Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`; the current committed artifact records `max_items=[20]`, lead times `[1, 3, 7]`, and all three committed cost scenarios.
+- Refreshed bounded Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`; the current official report table records `max_items=[20]`, lead times `[1, 3, 7]`, all three committed cost scenarios, and all three uncertainty sources.
+- Chunked Phase 8 runner artifacts under `artifacts/phase8_scale/` record a completed 100-item smoke-grid run split into four 25-item chunks. The merged CSV at `artifacts/phase8_scale/merged/m5_scale_stability_100.csv` is partial evidence, not the full Phase 8 grid.
 - Leakage-safe direct-horizon LightGBM point and quantile baselines, plus LightGBM residual-calibrated and split-conformal variants.
 - Phase 9 native LightGBM report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
 - Phase 10 real-evidence selection analysis at `reports/decision_regret_report.md`, with source table `reports/tables/selection_regret.csv` built from the refreshed Phase 8 scale table.
@@ -169,6 +170,18 @@ Full intended Phase 8 refresh, when runtime budget allows:
 ```bash
 python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --max-items 250 --max-items 500 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```
+
+Chunked Phase 8 smoke-grid resume path:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 0 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 1 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 2 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 3 --smoke-grid --resume
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100
+```
+
+The chunked smoke-grid command is for profiling and partial evidence only. It does not replace the full `100/250/500` Phase 8 grid.
 
 LightGBM forecast smoke:
 

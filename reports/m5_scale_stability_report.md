@@ -15,6 +15,15 @@ The core thesis remains `forecast accuracy != decision quality`.
 - Future demand is used only as held-out evaluation demand.
 - Inventory costs are simulated outcomes based on explicit scenario assumptions.
 
+## Evidence Status
+
+| max_items | status | artifact | notes |
+| --- | --- | --- | --- |
+| 20.000 | completed | reports/tables/m5_scale_stability.csv | current committed scale table includes this max_items value |
+| 100.000 | partial | artifacts/phase8_scale/merged/m5_scale_stability_100.csv | merged chunk artifact exists but evidence is incomplete; covered_items=100/100; grid_incomplete: lead_times=[1], scenarios=['balanced'], uncertainty_sources=['split_conformal_interval'] |
+| 250.000 | not_run |  | no chunk or merged artifact found |
+| 500.000 | not_run |  | no chunk or merged artifact found |
+
 ## Rank Disagreement by Lead Time
 
 | lead_time_days | rows | rank_disagreement_rate | mean_cost_regret_vs_best | mean_fill_rate | mean_stockout_cost | mean_holding_cost | mean_total_cost | mean_coverage_error | mean_calibration_error |
@@ -62,7 +71,6 @@ The core thesis remains `forecast accuracy != decision quality`.
 - M5 does not provide true inventory states, replenishment logs, or stockout penalties.
 - Large configurations such as 250 or 500 items can be slow because they run the full forecast-to-simulation loop for every lead-time and scenario slice.
 - This run records configured max_items values exactly: [20].
-- 2026-05-03 evidence refresh attempted the full 100-item slice with lead_time_days=[1, 3, 7], the three committed cost scenarios, and all three uncertainty sources; it was stopped after about 20 minutes of active CPU runtime before writing an artifact. The 100/250/500 refresh is therefore not included in this committed report.
 
 ## Reproducibility Guide
 

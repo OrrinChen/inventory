@@ -222,3 +222,4 @@ def test_lightgbm_decision_artifact_from_demand_labels_real_m5_scope() -> None:
     assert "lightgbm_point" in set(artifact.tables["rmse_vs_inventory_cost"]["model"])
     assert "lightgbm_quantile" in set(artifact.tables["rmse_vs_inventory_cost"]["model"])
     assert "not as proof of true Walmart inventory costs" in artifact.markdown
+    assert "This demo report uses synthetic demand" not in artifact.markdown
