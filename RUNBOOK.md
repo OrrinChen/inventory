@@ -362,6 +362,43 @@ reports/tables/selection_regret.csv
 After this run, formal reports should show `100=completed`, `250=completed`, and `500=not_run`.
 The 250 smoke artifact can remain on disk, but it must not be mixed into formal full-grid evidence.
 
+## Phase 8F 500-Item Expanded FOODS Full-Grid Refresh
+
+The default `FOODS_1` / `CA_1-CA_3` subset has fewer than 500 unique items, so a true 500-item
+run expands within the same `FOODS` category across `FOODS_1`, `FOODS_2`, and `FOODS_3`.
+Expanded full-grid chunks use a config-hash-separated path and must not reuse the historical
+FOODS_1-only legacy chunk/cache path.
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 0 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 1 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 2 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 3 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 4 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 5 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 6 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 7 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 8 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 9 --resume
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Expected outputs:
+
+```text
+artifacts/phase8_scale/runs/full/max_items_500/config_7bee1630b51d247a70870cb5/chunk_*/
+artifacts/phase8_scale/merged/m5_scale_stability_500.csv
+reports/tables/m5_scale_stability.csv
+reports/tables/selection_regret.csv
+```
+
+After this run, formal reports should show `100=completed`, `250=completed`, and `500=completed`.
+
 ## Phase 9 LightGBM Baselines
 
 Validate the LightGBM feature and report plumbing with:

@@ -1206,7 +1206,7 @@ def _grid_mode_from_scale_config(config: ScaleStabilityConfig) -> str:
 
 
 def _scale_grid_config_hash(config: ScaleStabilityConfig, grid_mode: str) -> str:
-    if grid_mode == FULL_GRID_MODE:
+    if grid_mode == FULL_GRID_MODE and _uses_legacy_full_grid_subset(config):
         return LEGACY_CONFIG_HASH
     return phase8_config_hash(
         {
@@ -1221,6 +1221,15 @@ def _scale_grid_config_hash(config: ScaleStabilityConfig, grid_mode: str) -> str
             "calibration_window_days": config.calibration_window_days,
             "initial_inventory": config.initial_inventory,
         }
+    )
+
+
+def _uses_legacy_full_grid_subset(config: ScaleStabilityConfig) -> bool:
+    """Keep historical 100/250 FOODS_1 full-grid artifacts on their legacy path."""
+    return (
+        config.categories == ("FOODS",)
+        and config.departments == ("FOODS_1",)
+        and config.stores == ("CA_1", "CA_2", "CA_3")
     )
 
 

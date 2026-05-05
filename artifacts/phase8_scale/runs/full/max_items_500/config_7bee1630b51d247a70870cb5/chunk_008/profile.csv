@@ -1,0 +1,15 @@
+run_id,grid_mode,config_hash,max_items,chunk_index,store_count,item_count,item_store_series_count,lead_time_days,cost_scenario,uncertainty_source,forecast_model,policy_name,stage,elapsed_seconds,row_count
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,all,all,all,all,all,load_m5_subset,28.315577,286950
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,all,all,all,all,all,build_features,0.0,286950
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,all,all,all,all,all,build_forecasts,64.128086,37800
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,all,all,all,all,all,build_uncertainty,0.0,37800
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,1,all,all,all,all,evaluate_forecast_metrics,0.0,9
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,1,all,all,all,all,simulate_policy,387.01829,108
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,1,all,all,all,all,summarize_decision_metrics,0.0,108
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,3,all,all,all,all,evaluate_forecast_metrics,0.0,9
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,3,all,all,all,all,simulate_policy,387.744268,108
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,3,all,all,all,all,summarize_decision_metrics,0.0,108
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,7,all,all,all,all,evaluate_forecast_metrics,0.0,9
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,7,all,all,all,all,simulate_policy,391.5243,108
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,7,all,all,all,all,summarize_decision_metrics,0.0,108
+phase8_scale,full,7bee1630b51d247a70870cb5,500,8,3,50,150,all,all,all,all,all,build_report_tables,0.00058,324

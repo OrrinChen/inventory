@@ -363,6 +363,32 @@ artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv remains separate
 raw M5 CSVs remain untracked
 ```
 
+## Phase 8F 500 Expanded Full-Grid Evidence Validation
+
+Run after refreshing the formal 500-item expanded FOODS chunks:
+
+```bash
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Expected result:
+
+```text
+artifacts/phase8_scale/merged/m5_scale_stability_500.csv exists
+reports/tables/m5_scale_stability.csv has max_items=[500]
+reports/tables/m5_scale_stability.csv has 3240 rows for the current ten-chunk 500 run
+reports/tables/selection_regret.csv has max_items=[500]
+reports/m5_scale_stability_report.md marks 100=completed, 250=completed, and 500=completed
+artifacts/manifest.json records the 500 full-grid artifact as the formal full-grid source
+artifacts/phase8_scale/runs/full/max_items_500/config_7bee1630b51d247a70870cb5 contains chunk_000 through chunk_009
+raw M5 CSVs remain untracked
+```
+
 ## LightGBM Forecast Validation
 
 Run these once Phase 9 LightGBM baseline modules exist:

@@ -8,6 +8,7 @@ from src.evaluation.phase8_scale_runner import Phase8ChunkConfig, write_chunk_ar
 from src.evaluation.scale_stability import (
     ScaleRunMetadata,
     ScaleStabilityConfig,
+    _scale_grid_config_hash,
     annotate_scale_run_table,
     build_merged_chunk_scale_stability_artifact,
     build_scale_stability_tables,
@@ -137,6 +138,17 @@ def test_build_scale_stability_tables_aggregates_by_lead_time_and_scenario() -> 
     scenario_table = tables["rank_disagreement_by_cost_scenario"].set_index("scenario")
     assert scenario_table.loc["balanced", "rank_disagreement_rate"] == 1.0
     assert scenario_table.loc["high_stockout_penalty", "rank_disagreement_rate"] == 0.0
+
+
+def test_full_grid_config_hash_keeps_legacy_only_for_default_subset() -> None:
+    default = ScaleStabilityConfig(max_items_values=(500,))
+    expanded = ScaleStabilityConfig(
+        max_items_values=(500,),
+        departments=("FOODS_1", "FOODS_2", "FOODS_3"),
+    )
+
+    assert _scale_grid_config_hash(default, "full") == "legacy"
+    assert _scale_grid_config_hash(expanded, "full") != "legacy"
 
 
 def test_render_and_write_scale_stability_artifacts(tmp_path: Path) -> None:

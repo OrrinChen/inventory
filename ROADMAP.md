@@ -32,6 +32,7 @@ Completed:
 - Phase 8C Simulation Runtime Reduction: runtime hotspot report, safe simulation-summary cache keys, summary-only simulator path, benchmark artifact, and final-package manifest integration.
 - Phase 8D 250-Item Smoke Probe: bounded chunked 250-item smoke-grid evidence through the summary-only path, smoke/full artifact separation, smoke-specific merged CSV, runtime report comparison, and formal-report guards that keep smoke rows out of full-grid decision-regret and plot refreshes.
 - Phase 8E 250-Item Full-Grid Evidence Refresh: completed five 50-item real-M5 full-grid chunks, merged them into `artifacts/phase8_scale/merged/m5_scale_stability_250.csv`, and refreshed the formal scale-stability, same-surface decision-regret, runtime, plot, and final-package artifacts from completed full-grid evidence.
+- Phase 8F 500-Item Expanded FOODS Full-Grid Evidence Refresh: completed ten 50-item real-M5 full-grid chunks over `FOODS_1/FOODS_2/FOODS_3` for `CA_1/CA_2/CA_3`, merged them into `artifacts/phase8_scale/merged/m5_scale_stability_500.csv`, and refreshed the formal scale-stability, same-surface decision-regret, runtime, plot, and final-package artifacts from completed 500-item evidence.
 
 Current phase:
 
@@ -44,7 +45,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 8E, do not add new roadmap scope. The next useful work is to decide whether runtime budget allows a true 500-item full-grid chunked run or a larger rolling decision-regret refresh. The current report marks the chunked 100-item and 250-item full-grid artifacts as completed, keeps the bounded 250-item smoke-grid probe separate, and marks 500 as not_run.
+If continuing after Phase 8F, do not add new roadmap scope. The next useful work is a final evidence review/README tightening pass or a larger rolling decision-regret refresh. The current report marks the chunked 100-item, 250-item, and expanded 500-item full-grid artifacts as completed, and keeps the bounded 250-item smoke-grid probe separate.
 ```
 
 ## Project Positioning

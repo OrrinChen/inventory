@@ -4,25 +4,25 @@ This report supports the O1 thesis `forecast accuracy != decision quality` by ma
 
 ## Runtime Hotspots
 
-Observed profiled runtime represented in this artifact: 12699.15 seconds.
+Observed profiled runtime represented in this artifact: 30239.21 seconds.
 
 | grid_mode | config_hash | stage | max_items | chunk_index | lead_time_days | cost_scenario | uncertainty_source | forecast_model | policy_name | elapsed_seconds | percent_of_total_runtime | row_count | item_store_series_count |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| full | legacy | simulate_policy | 250.000 | 3.000 | 3 | all | all | all | all | 853.867 | 6.724 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 250.000 | 0.000 | 7 | all | all | all | all | 834.210 | 6.569 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 250.000 | 0.000 | 1 | all | all | all | all | 799.274 | 6.294 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 250.000 | 2.000 | 7 | all | all | all | all | 699.575 | 5.509 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 250.000 | 0.000 | 3 | all | all | all | all | 608.398 | 4.791 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 250.000 | 1.000 | 1 | all | all | all | all | 585.903 | 4.614 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 250.000 | 2.000 | 1 | all | all | all | all | 523.287 | 4.121 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 100.000 | 1.000 | 7 | all | all | all | all | 503.760 | 3.967 | 226800.000 | 75.000 |
-| full | legacy | simulate_policy | 250.000 | 3.000 | 1 | all | all | all | all | 497.455 | 3.917 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 100.000 | 0.000 | 7 | all | all | all | all | 475.005 | 3.740 | 226800.000 | 75.000 |
-| full | legacy | simulate_policy | 250.000 | 3.000 | 7 | all | all | all | all | 462.971 | 3.646 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 250.000 | 1.000 | 7 | all | all | all | all | 449.179 | 3.537 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 250.000 | 2.000 | 3 | all | all | all | all | 434.331 | 3.420 | 108.000 | 150.000 |
-| full | legacy | simulate_policy | 100.000 | 0.000 | 3 | all | all | all | all | 402.793 | 3.172 | 226800.000 | 75.000 |
-| full | legacy | simulate_policy | 100.000 | 1.000 | 1 | all | all | all | all | 346.592 | 2.729 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 250.000 | 3.000 | 3 | all | all | all | all | 853.867 | 2.824 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 250.000 | 0.000 | 7 | all | all | all | all | 834.210 | 2.759 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 250.000 | 0.000 | 1 | all | all | all | all | 799.274 | 2.643 | 108.000 | 150.000 |
+| full | 7bee1630b51d247a70870cb5 | simulate_policy | 500.000 | 0.000 | 7 | all | all | all | all | 733.269 | 2.425 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 250.000 | 2.000 | 7 | all | all | all | all | 699.575 | 2.313 | 108.000 | 150.000 |
+| full | 7bee1630b51d247a70870cb5 | simulate_policy | 500.000 | 0.000 | 3 | all | all | all | all | 613.240 | 2.028 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 250.000 | 0.000 | 3 | all | all | all | all | 608.398 | 2.012 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 250.000 | 1.000 | 1 | all | all | all | all | 585.903 | 1.938 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 250.000 | 2.000 | 1 | all | all | all | all | 523.287 | 1.730 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 100.000 | 1.000 | 7 | all | all | all | all | 503.760 | 1.666 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 250.000 | 3.000 | 1 | all | all | all | all | 497.455 | 1.645 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 100.000 | 0.000 | 7 | all | all | all | all | 475.005 | 1.571 | 226800.000 | 75.000 |
+| full | 7bee1630b51d247a70870cb5 | simulate_policy | 500.000 | 0.000 | 1 | all | all | all | all | 472.025 | 1.561 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 250.000 | 3.000 | 7 | all | all | all | all | 462.971 | 1.531 | 108.000 | 150.000 |
+| full | legacy | simulate_policy | 250.000 | 1.000 | 7 | all | all | all | all | 449.179 | 1.485 | 108.000 | 150.000 |
 
 ## Runtime Comparison
 
@@ -33,6 +33,7 @@ The table below compares available profiled evidence surfaces. `100-item full-gr
 | 100-item full-grid historical runtime | 100.000 | full | 4132.464 | 75.000 |
 | 250-item full runtime | 250.000 | full | 8124.352 | 150.000 |
 | 250-item smoke-grid actual runtime | 250.000 | smoke | 442.337 | 150.000 |
+| 500-item full runtime | 500.000 | full | 17540.055 | 150.000 |
 
 ## Repeated Computation Audit
 
@@ -46,7 +47,7 @@ The table below compares available profiled evidence surfaces. `100-item full-gr
 
 | benchmark_name | baseline_runtime_seconds | optimized_runtime_seconds | speedup | notes |
 | --- | --- | --- | --- | --- |
-| phase8_summary_only_fixture | 0.538 | 0.466 | 1.154 | Trace-producing simulator vs summary-only simulator on a small fixture; summary-only avoids daily trace materialization. |
+| phase8_summary_only_fixture | 0.543 | 0.450 | 1.207 | Trace-producing simulator vs summary-only simulator on a small fixture; summary-only avoids daily trace materialization. |
 
 ## Limitations
 

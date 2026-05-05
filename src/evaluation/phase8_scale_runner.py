@@ -311,30 +311,35 @@ def build_evidence_status_table(
             max_items,
             grid_mode=SMOKE_GRID_MODE,
         )
-        artifact = ""
-        notes = ""
-        chunk_coverage = _completed_chunk_coverage(chunk_statuses, max_items)
-        smoke_chunk_coverage = _completed_chunk_coverage(smoke_chunk_statuses, max_items)
-        grid_complete = _chunk_grid_complete(
+        completed_full_group = _completed_chunk_status_group(
             chunk_statuses,
+            max_items=max_items,
             expected_lead_time_days_values=expected_lead_time_days_values,
             expected_scenario_names=expected_scenario_names,
             expected_uncertainty_sources=expected_uncertainty_sources,
         )
+        artifact = ""
+        notes = ""
+        chunk_coverage = _completed_chunk_coverage(chunk_statuses, max_items)
+        smoke_chunk_coverage = _completed_chunk_coverage(smoke_chunk_statuses, max_items)
         smoke_grid_complete = _chunk_grid_complete(
             smoke_chunk_statuses,
             expected_lead_time_days_values=SMOKE_GRID_LEAD_TIMES,
             expected_scenario_names=SMOKE_GRID_SCENARIOS,
             expected_uncertainty_sources=SMOKE_GRID_UNCERTAINTY_SOURCES,
         )
-        if (
-            merged_path.exists()
-            and _chunk_coverage_complete(chunk_statuses, max_items)
-            and grid_complete
-        ):
+        if merged_path.exists() and (completed_full_group or not chunk_statuses):
             status = "completed"
             artifact = str(merged_path)
-            notes = f"merged chunk artifact exists; {chunk_coverage}; grid_complete"
+            if completed_full_group:
+                group_hash, group_statuses = completed_full_group
+                notes = (
+                    "merged chunk artifact exists; "
+                    f"{_completed_chunk_coverage(group_statuses, max_items)}; "
+                    f"config_hash={group_hash}; grid_complete"
+                )
+            else:
+                notes = "merged chunk artifact exists; no chunk status metadata found"
         elif merged_path.exists() and chunk_statuses:
             status = "partial"
             artifact = str(merged_path)
@@ -637,7 +642,7 @@ def _chunk_dirs(
         roots.extend(
             sorted((artifact_dir / "runs" / grid_mode / f"max_items_{max_items}").glob("config_*"))
         )
-    if grid_mode == FULL_GRID_MODE:
+    if grid_mode == FULL_GRID_MODE and (not config_hash or config_hash == LEGACY_CONFIG_HASH):
         roots.append(artifact_dir / "runs" / f"max_items_{max_items}")
 
     chunk_dirs: list[Path] = []
@@ -692,6 +697,36 @@ def _chunk_coverage_complete(statuses: list[dict[str, object]], max_items: int) 
         if cursor >= max_items:
             return True
     return False
+
+
+def _completed_chunk_status_group(
+    statuses: list[dict[str, object]],
+    *,
+    max_items: int,
+    expected_lead_time_days_values: Sequence[int],
+    expected_scenario_names: Sequence[str],
+    expected_uncertainty_sources: Sequence[str],
+) -> tuple[str, list[dict[str, object]]] | None:
+    """Return a single config-hash group that fully covers the requested grid."""
+    for config_hash, group in _chunk_statuses_by_config_hash(statuses).items():
+        if _chunk_coverage_complete(group, max_items) and _chunk_grid_complete(
+            group,
+            expected_lead_time_days_values=expected_lead_time_days_values,
+            expected_scenario_names=expected_scenario_names,
+            expected_uncertainty_sources=expected_uncertainty_sources,
+        ):
+            return config_hash, group
+    return None
+
+
+def _chunk_statuses_by_config_hash(
+    statuses: list[dict[str, object]],
+) -> dict[str, list[dict[str, object]]]:
+    groups: dict[str, list[dict[str, object]]] = {}
+    for status in statuses:
+        config_hash = str(status.get("config_hash") or LEGACY_CONFIG_HASH)
+        groups.setdefault(config_hash, []).append(status)
+    return groups
 
 
 def _completed_chunk_coverage(statuses: list[dict[str, object]], max_items: int) -> str:

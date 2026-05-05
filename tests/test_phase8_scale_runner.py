@@ -206,6 +206,47 @@ def test_merge_completed_chunks_skips_incomplete_by_default(tmp_path: Path) -> N
     assert merged["model"].tolist() == ["completed_model"]
 
 
+def test_merge_completed_chunks_with_config_hash_excludes_legacy_root(tmp_path: Path) -> None:
+    artifact_dir = tmp_path / "phase8_scale"
+    write_chunk_artifacts(
+        config=Phase8ChunkConfig(
+            max_items=500,
+            chunk_index=0,
+            chunk_size=50,
+            artifact_dir=artifact_dir,
+        ),
+        scale_rows=_scale_rows(max_items=500, model="legacy_model"),
+        forecast_metrics=pd.DataFrame(),
+        decision_metrics=pd.DataFrame(),
+        profile_rows=pd.DataFrame(),
+        status="completed",
+    )
+    write_chunk_artifacts(
+        config=Phase8ChunkConfig(
+            max_items=500,
+            chunk_index=0,
+            chunk_size=50,
+            artifact_dir=artifact_dir,
+            config_hash="expanded_hash",
+        ),
+        scale_rows=_scale_rows(max_items=500, model="expanded_model"),
+        forecast_metrics=pd.DataFrame(),
+        decision_metrics=pd.DataFrame(),
+        profile_rows=pd.DataFrame(),
+        status="completed",
+    )
+
+    merged_path = merge_completed_chunks(
+        artifact_dir=artifact_dir,
+        max_items=500,
+        output_dir=artifact_dir / "merged",
+        config_hash="expanded_hash",
+    )
+    merged = pd.read_csv(merged_path)
+
+    assert merged["model"].tolist() == ["expanded_model"]
+
+
 def test_merge_smoke_chunks_writes_smoke_specific_artifact(tmp_path: Path) -> None:
     artifact_dir = tmp_path / "phase8_scale"
     for chunk_index in range(5):
@@ -458,6 +499,99 @@ def test_evidence_status_table_does_not_mark_mixed_chunk_grids_complete(
 
     assert status.loc[100, "status"] == "partial"
     assert "grid_incomplete" in status.loc[100, "notes"]
+
+
+def test_evidence_status_table_does_not_mix_config_hashes_for_completion(
+    tmp_path: Path,
+) -> None:
+    artifact_dir = tmp_path / "phase8_scale"
+    merged_dir = artifact_dir / "merged"
+    merged_dir.mkdir(parents=True)
+    _scale_rows(max_items=500).to_csv(merged_dir / "m5_scale_stability_500.csv", index=False)
+    for chunk_index in range(5):
+        write_chunk_artifacts(
+            config=Phase8ChunkConfig(
+                max_items=500,
+                chunk_index=chunk_index,
+                chunk_size=50,
+                artifact_dir=artifact_dir,
+                config_hash="legacy_a",
+            ),
+            scale_rows=_scale_rows(max_items=500),
+            forecast_metrics=pd.DataFrame(),
+            decision_metrics=pd.DataFrame(),
+            profile_rows=pd.DataFrame(),
+            status="completed",
+        )
+    for chunk_index in range(5, 10):
+        write_chunk_artifacts(
+            config=Phase8ChunkConfig(
+                max_items=500,
+                chunk_index=chunk_index,
+                chunk_size=50,
+                artifact_dir=artifact_dir,
+                config_hash="expanded_b",
+            ),
+            scale_rows=_scale_rows(max_items=500),
+            forecast_metrics=pd.DataFrame(),
+            decision_metrics=pd.DataFrame(),
+            profile_rows=pd.DataFrame(),
+            status="completed",
+        )
+
+    status = build_evidence_status_table(
+        max_items_values=[500],
+        artifact_dir=artifact_dir,
+    ).set_index("max_items")
+
+    assert status.loc[500, "status"] == "partial"
+    assert "covered_items=500/500" in status.loc[500, "notes"]
+
+
+def test_evidence_status_table_accepts_one_complete_config_hash_group(
+    tmp_path: Path,
+) -> None:
+    artifact_dir = tmp_path / "phase8_scale"
+    merged_dir = artifact_dir / "merged"
+    merged_dir.mkdir(parents=True)
+    _scale_rows(max_items=500).to_csv(merged_dir / "m5_scale_stability_500.csv", index=False)
+    for chunk_index in range(5):
+        write_chunk_artifacts(
+            config=Phase8ChunkConfig(
+                max_items=500,
+                chunk_index=chunk_index,
+                chunk_size=50,
+                artifact_dir=artifact_dir,
+            ),
+            scale_rows=_scale_rows(max_items=500),
+            forecast_metrics=pd.DataFrame(),
+            decision_metrics=pd.DataFrame(),
+            profile_rows=pd.DataFrame(),
+            status="completed",
+        )
+    for chunk_index in range(10):
+        write_chunk_artifacts(
+            config=Phase8ChunkConfig(
+                max_items=500,
+                chunk_index=chunk_index,
+                chunk_size=50,
+                artifact_dir=artifact_dir,
+                config_hash="expanded_b",
+            ),
+            scale_rows=_scale_rows(max_items=500),
+            forecast_metrics=pd.DataFrame(),
+            decision_metrics=pd.DataFrame(),
+            profile_rows=pd.DataFrame(),
+            status="completed",
+        )
+
+    status = build_evidence_status_table(
+        max_items_values=[500],
+        artifact_dir=artifact_dir,
+    ).set_index("max_items")
+
+    assert status.loc[500, "status"] == "completed"
+    assert "config_hash=expanded_b" in status.loc[500, "notes"]
 
 
 def test_forecast_cache_reuses_existing_artifact(tmp_path: Path) -> None:

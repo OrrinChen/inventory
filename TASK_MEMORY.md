@@ -4,9 +4,9 @@
 
 Current branch: `codex/financial-evidence-release-packaging`
 Latest baseline commit before this update: `d71581a feat: add rolling decision regret`
-Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8E 250-item full-grid evidence refresh completed
-Main blocker: 100-item and 250-item Phase 8 full-grid evidence are complete, but 500 full-grid evidence remains not run
-Next recommended action: decide whether runtime budget allows a true 500-item full-grid chunked run; keep resume claims scoped to chunked 250-item full-grid evidence, clearly labelled simulated inventory costs, and local 20-item rolling validation/test decision-regret evidence
+Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8F 500-item expanded FOODS full-grid evidence refresh completed
+Main blocker: no current Phase 8 scale blocker; remaining limitation is that 500 uses expanded FOODS departments and is still chunked simulated-cost evidence, not a monolithic full-M5 or true Walmart inventory-cost run
+Next recommended action: run final validation/review and keep resume claims scoped to chunked 500-item real-M5 evidence under simulated lead-time/cost assumptions, with Phase 10B rolling validation/test decision-regret still reported as a smaller separate local-M5 artifact
 
 ## Current Project State
 
@@ -18,6 +18,69 @@ Project name: Decision-Focused Inventory Optimization under Uncertainty
 This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, Phase 10B rolling validation/test decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, Phase 8D bounded smoke-grid scaling probe tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-05 Phase 8F 500-Item Expanded FOODS Full-Grid Evidence Refresh
+
+Commit: this milestone commit, `feat: complete expanded 500-item Phase 8 evidence grid`
+
+What changed:
+
+- Attempted the default `max_items=500` full-grid run under the historical `FOODS_1` / `CA_1-CA_3` scope.
+- Confirmed the historical `FOODS_1` scope cannot produce a true 500-item chunk set because it has fewer than 500 unique items; the default path completed only chunks 0-4 and chunk 5 selected no items.
+- Added artifact-safety code so non-default full-grid subsets use config-hash-separated chunk/cache paths instead of the legacy FOODS_1 path.
+- Added tests to ensure config-hash-separated chunks are not merged with legacy chunks and that evidence status cannot mark mixed config-hash chunks as completed.
+- Completed ten real-M5 500-item full-grid chunks using `FOODS_1/FOODS_2/FOODS_3` within `FOODS` and stores `CA_1/CA_2/CA_3`.
+- Merged chunks into `artifacts/phase8_scale/merged/m5_scale_stability_500.csv`.
+- Refreshed the formal Phase 8 report, same-surface decision regret, final PNG plots, runtime report, report-table archives, and final evidence-package manifest from the 500-item full-grid artifact.
+
+Run commands:
+
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 0 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 1 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 2 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 3 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 4 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 5 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 6 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 7 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 8 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --chunk-size 50 --chunk-index 9 --resume`
+- `python3 -m src.evaluation.scale_stability --merge-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3`
+- `python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables`
+- `python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv`
+- `python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots`
+- `python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv`
+- `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml`
+
+Evidence status:
+
+- Formal Phase 8 table: `reports/tables/m5_scale_stability.csv`, 3240 rows, `max_items=[500]`.
+- 500 full-grid artifact: `artifacts/phase8_scale/merged/m5_scale_stability_500.csv`, 3240 rows, `lead_time_days=[1, 3, 7]`, scenarios `balanced`, `high_stockout_penalty`, and `high_overstock_penalty`, uncertainty sources `heuristic_point_envelope`, `residual_calibrated_quantile`, and `split_conformal_interval`.
+- Completed 500 chunks: `artifacts/phase8_scale/runs/full/max_items_500/config_7bee1630b51d247a70870cb5/chunk_000` through `chunk_009`, all status `completed`, each with 324 scale rows.
+- Formal evidence status now shows `100=completed`, `250=completed`, and `500=completed`.
+- Same-surface decision-regret table: `reports/tables/selection_regret.csv`, 9 rows, `max_items=[500]`.
+
+Runtime notes:
+
+- The 500 expanded run is slower than the historical FOODS_1-only chunks because it uses all FOODS departments.
+- Completed 500 chunk `simulate_policy` stage sums:
+  - chunk 000: `1818.53s`
+  - chunk 001: `1194.60s`
+  - chunk 002: `1145.72s`
+  - chunk 003: `1169.44s`
+  - chunk 004: `1169.18s`
+  - chunk 005: `1160.40s`
+  - chunk 006: `1168.25s`
+  - chunk 007: `1172.99s`
+  - chunk 008: `1166.29s`
+  - chunk 009: `1167.05s`
+
+Known limitations:
+
+- The 500 result is chunked and expanded within FOODS departments; it is not a monolithic full-M5 run.
+- The 500 run broadens scope from the historical `FOODS_1` 100/250 artifacts to `FOODS_1/FOODS_2/FOODS_3` because `FOODS_1` alone cannot support 500 unique items.
+- Decision regret from `reports/decision_regret_report.md` remains a same-surface selection analysis over refreshed decision-evidence rows; Phase 10B rolling validation/test remains separate and smaller.
+- Inventory costs remain simulated scenario outcomes under configurable lead-time and cost assumptions, not true Walmart replenishment logs.
 
 ### 2026-05-05 Phase 8E 250-Item Full-Grid Evidence Refresh
 

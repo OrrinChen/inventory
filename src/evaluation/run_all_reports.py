@@ -634,10 +634,12 @@ def _phase8_evidence_status_manifest() -> dict[str, Any]:
                 "must not be treated as formal 250-item full-grid evidence."
             ),
         },
-        "not_run": [
+        "not_run": []
+        if full_500.exists()
+        else [
             {
                 "max_items": 500,
-                "status": "not_run" if not full_500.exists() else "completed",
+                "status": "not_run",
                 "artifact": str(full_500),
             }
         ],
