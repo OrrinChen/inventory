@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pandas as pd
@@ -8,6 +9,7 @@ from src.evaluation.phase8_scale_runner import (
     Phase8ChunkConfig,
     RuntimeProfiler,
     build_evidence_status_table,
+    chunk_run_dir,
     get_or_build_forecast_cache,
     merge_completed_chunks,
     read_simulation_summary_cache,
@@ -140,6 +142,30 @@ def test_chunk_artifacts_write_status_and_tables(tmp_path: Path) -> None:
     assert '"status": "completed"' in (chunk_dir / "status.json").read_text(encoding="utf-8")
 
 
+def test_smoke_and_full_chunk_artifact_paths_are_separate() -> None:
+    full = Phase8ChunkConfig(
+        max_items=250,
+        chunk_index=0,
+        chunk_size=50,
+        grid_mode="full",
+        config_hash="abc123",
+    )
+    smoke = Phase8ChunkConfig(
+        max_items=250,
+        chunk_index=0,
+        chunk_size=50,
+        grid_mode="smoke",
+        config_hash="abc123",
+        lead_time_days_values=(1,),
+        scenario_names=("balanced",),
+        uncertainty_sources=("split_conformal_interval",),
+    )
+
+    assert chunk_run_dir(full) != chunk_run_dir(smoke)
+    assert "runs/full/max_items_250/config_abc123/chunk_000" in str(chunk_run_dir(full))
+    assert "runs/smoke/max_items_250/config_abc123/chunk_000" in str(chunk_run_dir(smoke))
+
+
 def test_merge_completed_chunks_skips_incomplete_by_default(tmp_path: Path) -> None:
     artifact_dir = tmp_path / "phase8_scale"
     write_chunk_artifacts(
@@ -178,6 +204,41 @@ def test_merge_completed_chunks_skips_incomplete_by_default(tmp_path: Path) -> N
 
     assert merged_path == artifact_dir / "merged" / "m5_scale_stability_100.csv"
     assert merged["model"].tolist() == ["completed_model"]
+
+
+def test_merge_smoke_chunks_writes_smoke_specific_artifact(tmp_path: Path) -> None:
+    artifact_dir = tmp_path / "phase8_scale"
+    for chunk_index in range(5):
+        write_chunk_artifacts(
+            config=Phase8ChunkConfig(
+                max_items=250,
+                chunk_index=chunk_index,
+                chunk_size=50,
+                artifact_dir=artifact_dir,
+                grid_mode="smoke",
+                config_hash="abc123",
+                lead_time_days_values=(1,),
+                scenario_names=("balanced",),
+                uncertainty_sources=("split_conformal_interval",),
+            ),
+            scale_rows=_scale_rows(max_items=250),
+            forecast_metrics=pd.DataFrame(),
+            decision_metrics=pd.DataFrame(),
+            profile_rows=pd.DataFrame(),
+            status="completed",
+        )
+
+    merged_path = merge_completed_chunks(
+        artifact_dir=artifact_dir,
+        max_items=250,
+        grid_mode="smoke",
+        config_hash="abc123",
+        output_dir=artifact_dir / "merged",
+    )
+
+    assert merged_path == artifact_dir / "merged" / "m5_scale_stability_250_smoke.csv"
+    assert merged_path.exists()
+    assert not (artifact_dir / "merged" / "m5_scale_stability_250.csv").exists()
 
 
 def test_evidence_status_table_distinguishes_completed_partial_blocked_and_not_run(
@@ -297,6 +358,53 @@ def test_evidence_status_table_does_not_mark_smoke_grid_complete(
 
     assert status.loc[100, "status"] == "partial"
     assert "grid_incomplete" in status.loc[100, "notes"]
+
+
+def test_evidence_status_table_marks_complete_smoke_grid_as_smoke_completed(
+    tmp_path: Path,
+) -> None:
+    artifact_dir = tmp_path / "phase8_scale"
+    merged_dir = artifact_dir / "merged"
+    merged_dir.mkdir(parents=True)
+    _scale_rows(max_items=250).to_csv(
+        merged_dir / "m5_scale_stability_250_smoke.csv",
+        index=False,
+    )
+    for chunk_index in range(5):
+        write_chunk_artifacts(
+            config=Phase8ChunkConfig(
+                max_items=250,
+                chunk_index=chunk_index,
+                chunk_size=50,
+                artifact_dir=artifact_dir,
+                grid_mode="smoke",
+                config_hash="abc123",
+                lead_time_days_values=(1,),
+                scenario_names=("balanced",),
+                uncertainty_sources=("split_conformal_interval",),
+            ),
+            scale_rows=_scale_rows(max_items=250),
+            forecast_metrics=pd.DataFrame(),
+            decision_metrics=pd.DataFrame(),
+            profile_rows=pd.DataFrame(),
+            status="completed",
+        )
+
+    status = build_evidence_status_table(
+        max_items_values=[250],
+        artifact_dir=artifact_dir,
+        expected_lead_time_days_values=[1, 3, 7],
+        expected_scenario_names=["balanced", "high_stockout_penalty", "high_overstock_penalty"],
+        expected_uncertainty_sources=[
+            "heuristic_point_envelope",
+            "residual_calibrated_quantile",
+            "split_conformal_interval",
+        ],
+    ).set_index("max_items")
+
+    assert status.loc[250, "status"] == "smoke_completed"
+    assert status.loc[250, "artifact"].endswith("m5_scale_stability_250_smoke.csv")
+    assert "smoke_grid_complete" in status.loc[250, "notes"]
 
 
 def test_evidence_status_table_does_not_mark_mixed_chunk_grids_complete(
@@ -423,6 +531,67 @@ def test_forecast_cache_rebuilds_when_expected_uncertainty_sources_are_missing(
     }
 
 
+def test_forecast_cache_separates_smoke_and_full_grid_paths(tmp_path: Path) -> None:
+    calls = {"smoke": 0, "full": 0}
+
+    def build_smoke() -> pd.DataFrame:
+        calls["smoke"] += 1
+        return _forecast_rows()
+
+    def build_full() -> pd.DataFrame:
+        calls["full"] += 1
+        return _full_grid_forecast_rows()
+
+    smoke = get_or_build_forecast_cache(
+        cache_dir=tmp_path / "cache",
+        max_items=250,
+        chunk_index=0,
+        build_forecasts=build_smoke,
+        resume=False,
+        expected_uncertainty_sources=["split_conformal_interval"],
+        grid_mode="smoke",
+        config_hash="smoke123",
+    )
+    full = get_or_build_forecast_cache(
+        cache_dir=tmp_path / "cache",
+        max_items=250,
+        chunk_index=0,
+        build_forecasts=build_full,
+        resume=True,
+        expected_uncertainty_sources=[
+            "heuristic_point_envelope",
+            "split_conformal_interval",
+        ],
+        grid_mode="full",
+        config_hash="full123",
+    )
+
+    assert calls == {"smoke": 1, "full": 1}
+    assert set(smoke["forecast_uncertainty_source"]) == {"split_conformal_interval"}
+    assert set(full["forecast_uncertainty_source"]) == {
+        "heuristic_point_envelope",
+        "split_conformal_interval",
+    }
+    assert (
+        tmp_path
+        / "cache"
+        / "forecasts"
+        / "smoke"
+        / "max_items_250"
+        / "config_smoke123"
+        / "chunk_000.csv"
+    ).exists()
+    assert (
+        tmp_path
+        / "cache"
+        / "forecasts"
+        / "full"
+        / "max_items_250"
+        / "config_full123"
+        / "chunk_000.csv"
+    ).exists()
+
+
 def test_scale_report_includes_evidence_status_without_overclaiming() -> None:
     tables = {
         "m5_scale_stability": _scale_rows(max_items=20),
@@ -510,3 +679,16 @@ def test_simulation_summary_cache_round_trip_preserves_fixture_rows(tmp_path: Pa
 
     assert "simulation_summaries" in str(cache_path)
     pd.testing.assert_frame_equal(rows, cached)
+
+
+def test_raw_m5_data_remains_untracked() -> None:
+    project_root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        ["git", "status", "--short", "--", "data/raw/m5"],
+        cwd=project_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.stdout.strip() == ""

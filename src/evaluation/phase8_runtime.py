@@ -12,6 +12,8 @@ from src.evaluation.main_experiment import build_baseline_forecast_set, run_main
 from src.inventory.cost_model import CostConfig
 
 RUNTIME_GROUP_COLUMNS = [
+    "grid_mode",
+    "config_hash",
     "stage",
     "max_items",
     "chunk_index",
@@ -37,10 +39,16 @@ def load_phase8_profile_rows(
 ) -> pd.DataFrame:
     """Load Phase 8 runtime profile rows, inferring chunk metadata from chunk dirs."""
     frames = []
-    for profile_path in sorted(artifact_dir.glob("runs/max_items_*/chunk_*/profile.csv")):
+    profile_paths = [
+        *sorted(artifact_dir.glob("runs/*/max_items_*/config_*/chunk_*/profile.csv")),
+        *sorted(artifact_dir.glob("runs/max_items_*/chunk_*/profile.csv")),
+    ]
+    for profile_path in profile_paths:
         frame = pd.read_csv(profile_path)
         frame["max_items"] = _max_items_from_path(profile_path, frame)
         frame["chunk_index"] = _chunk_index_from_path(profile_path)
+        frame["grid_mode"] = _grid_mode_from_path(profile_path, frame)
+        frame["config_hash"] = _config_hash_from_path(profile_path, frame)
         frames.append(frame)
 
     if not frames and profile_output is not None and profile_output.exists():
@@ -154,6 +162,14 @@ def render_phase8_runtime_report(
         "## Runtime Hotspots",
         f"Observed profiled runtime represented in this artifact: {total_seconds:.2f} seconds.",
         _markdown_table(top),
+        "## Runtime Comparison",
+        (
+            "The table below compares available profiled evidence surfaces. "
+            "`100-item full-grid historical runtime` refers to the previously completed "
+            "chunked full-grid evidence. `250-item smoke-grid actual runtime` appears only "
+            "after bounded smoke chunks have actually been run."
+        ),
+        _markdown_table(_runtime_comparison_table(hotspots)),
         "## Repeated Computation Audit",
         "\n".join(
             [
@@ -174,7 +190,9 @@ def render_phase8_runtime_report(
         "## Limitations",
         "\n".join(
             [
-                "- This report does not claim that 250-item or 500-item M5 evidence exists.",
+                "- This report does not claim that 250-item or 500-item full-grid M5 evidence "
+                "exists.",
+                "- A 250-item smoke-grid row, when present, is a bounded scaling probe only.",
                 "- Existing 100-item evidence was produced as chunked evidence, not one "
                 "monolithic run.",
                 "- Benchmark rows are small-fixture runtime checks, not a substitute for full "
@@ -222,6 +240,8 @@ def _normalize_profile_columns(frame: pd.DataFrame) -> pd.DataFrame:
         "stage": "unknown",
         "max_items": 0,
         "chunk_index": "unknown",
+        "grid_mode": "full",
+        "config_hash": "legacy",
         "lead_time_days": "all",
         "cost_scenario": "all",
         "uncertainty_source": "all",
@@ -257,6 +277,57 @@ def _max_items_from_path(profile_path: Path, frame: pd.DataFrame) -> int:
 def _chunk_index_from_path(profile_path: Path) -> int | str:
     match = re.search(r"chunk_(\d+)", str(profile_path))
     return int(match.group(1)) if match else "unknown"
+
+
+def _grid_mode_from_path(profile_path: Path, frame: pd.DataFrame) -> str:
+    match = re.search(r"runs/(full|smoke|custom)/", str(profile_path))
+    if match:
+        return match.group(1)
+    if "grid_mode" in frame.columns and not frame.empty:
+        return str(frame["grid_mode"].iloc[0])
+    return "full"
+
+
+def _config_hash_from_path(profile_path: Path, frame: pd.DataFrame) -> str:
+    match = re.search(r"config_([^/]+)/chunk_", str(profile_path))
+    if match:
+        return match.group(1)
+    if "config_hash" in frame.columns and not frame.empty:
+        return str(frame["config_hash"].iloc[0])
+    return "legacy"
+
+
+def _runtime_comparison_table(hotspots: pd.DataFrame) -> pd.DataFrame:
+    if hotspots.empty:
+        return pd.DataFrame(
+            columns=[
+                "comparison",
+                "max_items",
+                "grid_mode",
+                "elapsed_seconds",
+                "item_store_series_count",
+            ]
+        )
+    grouped = (
+        hotspots.groupby(["max_items", "grid_mode"], dropna=False)
+        .agg(
+            elapsed_seconds=("elapsed_seconds", "sum"),
+            item_store_series_count=("item_store_series_count", "max"),
+        )
+        .reset_index()
+    )
+    grouped["comparison"] = grouped.apply(_runtime_comparison_label, axis=1)
+    return grouped[
+        ["comparison", "max_items", "grid_mode", "elapsed_seconds", "item_store_series_count"]
+    ].sort_values(["max_items", "grid_mode"])
+
+
+def _runtime_comparison_label(row: pd.Series) -> str:
+    if int(row["max_items"]) == 100 and str(row["grid_mode"]) == "full":
+        return "100-item full-grid historical runtime"
+    if int(row["max_items"]) == 250 and str(row["grid_mode"]) == "smoke":
+        return "250-item smoke-grid actual runtime"
+    return f"{int(row['max_items'])}-item {row['grid_mode']} runtime"
 
 
 def _time_repeated(repetitions: int, run: Callable[[], object]) -> float:

@@ -1,0 +1,19 @@
+{
+  "config_hash": "4d4689f72983e977cd865516",
+  "cost_scenarios": [
+    "balanced"
+  ],
+  "finished_at": "2026-05-05T01:14:35Z",
+  "grid_mode": "smoke",
+  "item_end": 50,
+  "item_start": 0,
+  "lead_times": [
+    1
+  ],
+  "max_items": 250,
+  "started_at": "2026-05-05T01:14:35Z",
+  "status": "completed",
+  "uncertainty_sources": [
+    "split_conformal_interval"
+  ]
+}

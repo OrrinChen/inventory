@@ -292,6 +292,46 @@ needed. Cacheable simulation-summary artifacts are keyed by max_items, chunk, fo
 uncertainty source, lead time, cost scenario, policy, horizon, split id, grid mode, and config hash.
 Do not reuse smoke-grid cache for full-grid runs.
 
+## Phase 8D 250-Item Smoke Probe
+
+Use this bounded probe to validate larger-subset execution without claiming a full 250-item
+evidence grid:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 0 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 1 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 2 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 3 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 4 --resume
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 250 --smoke-grid
+```
+
+The default smoke chunk size is 50. The smoke grid intentionally uses:
+
+```text
+lead_time_days = [1]
+cost_scenarios = [balanced]
+uncertainty_sources = [split_conformal_interval]
+```
+
+Expected outputs:
+
+```text
+artifacts/phase8_scale/runs/smoke/max_items_250/config_<hash>/chunk_*/
+artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv
+```
+
+Do not use the smoke artifact as formal full-grid evidence. A true 250-item full-grid run must
+write `artifacts/phase8_scale/merged/m5_scale_stability_250.csv`. After the smoke merge, refresh
+formal reports from completed full-grid evidence only:
+
+```bash
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+```
+
 ## Phase 9 LightGBM Baselines
 
 Validate the LightGBM feature and report plumbing with:

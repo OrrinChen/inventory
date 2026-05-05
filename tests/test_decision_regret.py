@@ -264,3 +264,55 @@ def test_real_evidence_decision_regret_uses_scale_table_groups() -> None:
     assert high_stockout["selected_by_rmse_cost"] == 130.0
     assert high_stockout["selected_by_decision_cost"] == 70.0
     assert high_stockout["regret_reduction_vs_rmse_selection"] == 60.0
+
+
+def test_real_evidence_decision_regret_ignores_smoke_grid_rows_by_default() -> None:
+    scale_table = pd.DataFrame(
+        [
+            {
+                "grid_mode": "full",
+                "max_items": 100,
+                "lead_time_days": 1,
+                "scenario": "balanced",
+                "policy": "point_safety_stock",
+                "model": "full_low_rmse",
+                "forecast_uncertainty_source": "heuristic_point_envelope",
+                "rmse": 1.0,
+                "pinball_loss_q_0.80": 4.0,
+                "calibration_error": 0.20,
+                "total_cost": 50.0,
+            },
+            {
+                "grid_mode": "full",
+                "max_items": 100,
+                "lead_time_days": 1,
+                "scenario": "balanced",
+                "policy": "newsvendor",
+                "model": "full_better_decision",
+                "forecast_uncertainty_source": "split_conformal_interval",
+                "rmse": 2.0,
+                "pinball_loss_q_0.80": 2.0,
+                "calibration_error": 0.10,
+                "total_cost": 40.0,
+            },
+            {
+                "grid_mode": "smoke",
+                "max_items": 250,
+                "lead_time_days": 1,
+                "scenario": "balanced",
+                "policy": "newsvendor",
+                "model": "smoke_probe",
+                "forecast_uncertainty_source": "split_conformal_interval",
+                "rmse": 0.5,
+                "pinball_loss_q_0.80": 1.0,
+                "calibration_error": 0.05,
+                "total_cost": 1.0,
+            },
+        ]
+    )
+
+    artifact = build_real_evidence_decision_regret_artifact(scale_table)
+    table = artifact.tables["selection_regret"]
+
+    assert table["max_items"].tolist() == [100]
+    assert "smoke_probe" not in set(table.filter(like="_model").astype(str).stack())

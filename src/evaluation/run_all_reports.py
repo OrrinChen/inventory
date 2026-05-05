@@ -143,16 +143,18 @@ def _report_specs() -> tuple[ReportSpec, ...]:
         ReportSpec(
             name="m5_scale_stability",
             output_name="m5_scale_stability_report.md",
-            mode="refreshed_bounded_local_m5_or_synthetic_demo",
+            mode="chunked_100_full_grid_with_250_smoke_probe_or_synthetic_demo",
             reproduction_command=(
-                "python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 "
-                "--lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced "
-                "--scenario high_stockout_penalty --scenario high_overstock_penalty "
+                "python3 -m src.evaluation.scale_stability --from-merged-chunks "
+                "--max-items 100 "
                 "--report-output reports/m5_scale_stability_report.md --table-dir reports/tables"
             ),
             limitations=(
-                "Committed artifact is a refreshed bounded local-M5 run when local data exists.",
-                "The full 100/250/500 item empirical run is runtime-limited in the current runner.",
+                "Formal full-grid evidence is currently the completed chunked 100-item "
+                "local-M5 run.",
+                "The 250-item artifact is a smoke-grid probe only and is excluded from formal "
+                "decision-regret and plot refreshes by default.",
+                "500-item evidence has not been run.",
             ),
         ),
         ReportSpec(
@@ -188,7 +190,7 @@ def _report_specs() -> tuple[ReportSpec, ...]:
         ReportSpec(
             name="phase8_runtime",
             output_name="phase8_runtime_report.md",
-            mode="phase8c_runtime_hotspots_or_static_demo",
+            mode="phase8c_8d_runtime_hotspots_or_static_demo",
             reproduction_command=(
                 "python3 -m src.evaluation.phase8_runtime "
                 "--report-output reports/phase8_runtime_report.md "
@@ -197,6 +199,8 @@ def _report_specs() -> tuple[ReportSpec, ...]:
             limitations=(
                 "Hotspot report depends on available Phase 8 profile artifacts.",
                 "Benchmark rows are small-fixture runtime checks, not full-M5 runtime proof.",
+                "250-item smoke-grid runtime is a bounded scaling probe, not 250-item "
+                "full-grid evidence.",
             ),
         ),
         ReportSpec(
@@ -542,6 +546,7 @@ def _build_manifest(
             "demand or synthetic no-data fixtures, not true Walmart inventory logs."
         ),
         "reports": report_entries,
+        "phase8_evidence_status": _phase8_evidence_status_manifest(),
         "run_configs": run_configs,
         "plot_artifacts": plot_artifacts,
         "validation_commands": [
@@ -551,6 +556,48 @@ def _build_manifest(
             "git diff --check -- .",
             "git status --short -- data/raw/m5",
         ],
+    }
+
+
+def _phase8_evidence_status_manifest() -> dict[str, Any]:
+    """Record the current formal/smoke Phase 8 evidence boundary."""
+    full_100 = Path("artifacts/phase8_scale/merged/m5_scale_stability_100.csv")
+    smoke_250 = Path("artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv")
+    full_250 = Path("artifacts/phase8_scale/merged/m5_scale_stability_250.csv")
+    full_500 = Path("artifacts/phase8_scale/merged/m5_scale_stability_500.csv")
+    formal_table = Path("reports/tables/m5_scale_stability.csv")
+    return {
+        "formal_full_grid": {
+            "max_items": 100,
+            "status": "completed" if full_100.exists() else "not_run",
+            "artifact": str(full_100),
+            "source_table": str(formal_table),
+            "notes": (
+                "Formal decision-regret and plot refreshes use completed full-grid evidence by "
+                "default."
+            ),
+        },
+        "bounded_smoke_grid": {
+            "max_items": 250,
+            "status": "smoke_completed" if smoke_250.exists() else "not_run",
+            "artifact": str(smoke_250),
+            "full_grid_artifact_exists": full_250.exists(),
+            "notes": (
+                "Smoke-grid chunks are stored under separate grid-mode/config-hash paths and "
+                "must not be treated as formal 250-item full-grid evidence."
+            ),
+        },
+        "not_run": [
+            {
+                "max_items": 500,
+                "status": "not_run" if not full_500.exists() else "completed",
+                "artifact": str(full_500),
+            }
+        ],
+        "formal_table_policy": (
+            "Smoke-grid evidence is excluded from formal decision-regret and plot refreshes "
+            "unless a caller explicitly requests a smoke-grid analysis."
+        ),
     }
 
 

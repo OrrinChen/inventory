@@ -1,5 +1,29 @@
 {
   "inventory_cost_statement": "All inventory costs in this package are simulated scenario outcomes based on M5 demand or synthetic no-data fixtures, not true Walmart inventory logs.",
+  "phase8_evidence_status": {
+    "bounded_smoke_grid": {
+      "artifact": "artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv",
+      "full_grid_artifact_exists": false,
+      "max_items": 250,
+      "notes": "Smoke-grid chunks are stored under separate grid-mode/config-hash paths and must not be treated as formal 250-item full-grid evidence.",
+      "status": "smoke_completed"
+    },
+    "formal_full_grid": {
+      "artifact": "artifacts/phase8_scale/merged/m5_scale_stability_100.csv",
+      "max_items": 100,
+      "notes": "Formal decision-regret and plot refreshes use completed full-grid evidence by default.",
+      "source_table": "reports/tables/m5_scale_stability.csv",
+      "status": "completed"
+    },
+    "formal_table_policy": "Smoke-grid evidence is excluded from formal decision-regret and plot refreshes unless a caller explicitly requests a smoke-grid analysis.",
+    "not_run": [
+      {
+        "artifact": "artifacts/phase8_scale/merged/m5_scale_stability_500.csv",
+        "max_items": 500,
+        "status": "not_run"
+      }
+    ]
+  },
   "plot_artifacts": [
     "artifacts/plots/README.md",
     "artifacts/plots/rmse_rank_vs_inventory_cost_rank.png",
@@ -30,13 +54,14 @@
     },
     {
       "limitations": [
-        "Committed artifact is a refreshed bounded local-M5 run when local data exists.",
-        "The full 100/250/500 item empirical run is runtime-limited in the current runner."
+        "Formal full-grid evidence is currently the completed chunked 100-item local-M5 run.",
+        "The 250-item artifact is a smoke-grid probe only and is excluded from formal decision-regret and plot refreshes by default.",
+        "500-item evidence has not been run."
       ],
-      "mode": "refreshed_bounded_local_m5_or_synthetic_demo",
+      "mode": "chunked_100_full_grid_with_250_smoke_probe_or_synthetic_demo",
       "name": "m5_scale_stability",
       "path": "reports/m5_scale_stability_report.md",
-      "reproduction_command": "python3 -m src.evaluation.scale_stability --real-m5 --max-items 20 --lead-time-days 1 --lead-time-days 3 --lead-time-days 7 --scenario balanced --scenario high_stockout_penalty --scenario high_overstock_penalty --report-output reports/m5_scale_stability_report.md --table-dir reports/tables",
+      "reproduction_command": "python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables",
       "source_tables": [
         "artifacts/report_tables/m5_scale_stability__m5_scale_stability.csv",
         "artifacts/report_tables/m5_scale_stability__rank_disagreement_by_lead_time.csv",
@@ -73,9 +98,10 @@
     {
       "limitations": [
         "Hotspot report depends on available Phase 8 profile artifacts.",
-        "Benchmark rows are small-fixture runtime checks, not full-M5 runtime proof."
+        "Benchmark rows are small-fixture runtime checks, not full-M5 runtime proof.",
+        "250-item smoke-grid runtime is a bounded scaling probe, not 250-item full-grid evidence."
       ],
-      "mode": "phase8c_runtime_hotspots_or_static_demo",
+      "mode": "phase8c_8d_runtime_hotspots_or_static_demo",
       "name": "phase8_runtime",
       "path": "reports/phase8_runtime_report.md",
       "reproduction_command": "python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark",

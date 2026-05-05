@@ -1,0 +1,22 @@
+{
+  "artifact_dir": "artifacts/phase8_scale",
+  "cache_dir": "artifacts/cache",
+  "chunk_index": 0,
+  "chunk_size": 50,
+  "config_hash": "4d4689f72983e977cd865516",
+  "grid_mode": "smoke",
+  "item_end": 50,
+  "item_start": 0,
+  "lead_time_days_values": [
+    1
+  ],
+  "max_items": 250,
+  "profile_output": "artifacts/profile/phase8_runtime_profile.csv",
+  "run_id": "phase8_scale",
+  "scenario_names": [
+    "balanced"
+  ],
+  "uncertainty_sources": [
+    "split_conformal_interval"
+  ]
+}

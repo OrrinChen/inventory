@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: all required and optional roadmap phases are complete. The evidence closeout pass now includes a chunked 100-item real-M5 Phase 8 full-grid artifact across 3 lead times, 3 cost scenarios, and 3 uncertainty sources. The official scale-stability report is built from four completed 25-item chunks and marks `max_items=100` as completed; `250` and `500` remain not run because the 100-item full-grid profile is already a long local job. Phase 8C now adds runtime hotspot reporting, safe simulation-summary cache keys, and a summary-only simulator path so future 250/500 evidence attempts are less expensive. Phase 10 decision regret, final PNG plots, the final evidence manifest, and the Phase 9 native LightGBM report have been refreshed from the current evidence tables.
+Current phase: all required and optional roadmap phases are complete. The evidence closeout pass now includes a chunked 100-item real-M5 Phase 8 full-grid artifact across 3 lead times, 3 cost scenarios, and 3 uncertainty sources. The official scale-stability report is built from four completed 25-item chunks and marks `max_items=100` as completed. Phase 8D adds a bounded 250-item smoke-grid probe through the Phase 8C summary-only path; it is stored separately as `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv` and is not treated as 250-item full-grid evidence. `500` remains not run. Phase 10 decision regret, final PNG plots, and formal report tables continue to refresh from completed full-grid evidence by default.
 
 ## Reviewer Quickstart
 
@@ -74,7 +74,8 @@ Completed foundations:
 - Phase 8 scale-stability tables summarize rank-disagreement rate, cost regret, best-RMSE model, best-inventory-cost model, fill-rate deltas, stockout-cost reductions, and coverage/calibration errors across lead-time and cost-scenario slices.
 - Refreshed chunked Phase 8 artifact at `reports/m5_scale_stability_report.md`, with source CSV tables under `reports/tables/`; the current official report table records `max_items=[100]`, lead times `[1, 3, 7]`, all three committed cost scenarios, and all three uncertainty sources.
 - Chunked Phase 8 runner artifacts under `artifacts/phase8_scale/` record the completed 100-item full-grid run split into four 25-item chunks. The merged CSV at `artifacts/phase8_scale/merged/m5_scale_stability_100.csv` is the current official Phase 8 evidence source. Detail rows are chunk-level rows: `max_items=100` records configured item coverage, while `item_count=25` records the chunk size.
-- Phase 8C runtime report at `reports/phase8_runtime_report.md`, with hotspot table `reports/tables/phase8_runtime_hotspots.csv` and benchmark table `reports/tables/phase8_runtime_benchmark.csv`. The report shows that the original 100-item profile is dominated by `simulate_policy` stages and documents the summary-only simulator path for future chunks.
+- Phase 8C/8D runtime report at `reports/phase8_runtime_report.md`, with hotspot table `reports/tables/phase8_runtime_hotspots.csv` and benchmark table `reports/tables/phase8_runtime_benchmark.csv`. The report compares the 100-item full-grid historical runtime, the actual 250-item smoke-grid probe runtime, and a small fixture benchmark. The fixture benchmark is not full-M5 runtime proof.
+- Phase 8D bounded 250-item smoke-grid probe at `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv`. This artifact uses `lead_time_days=[1]`, `scenario=[balanced]`, and `forecast_uncertainty_source=[split_conformal_interval]`; it must not replace the formal full-grid table at `reports/tables/m5_scale_stability.csv`.
 - Leakage-safe direct-horizon LightGBM point and quantile baselines, plus LightGBM residual-calibrated and split-conformal variants.
 - Phase 9 native LightGBM report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
 - Phase 10 real-evidence selection analysis at `reports/decision_regret_report.md`, with source table `reports/tables/selection_regret.csv` built from the refreshed Phase 8 scale table.
@@ -184,6 +185,19 @@ python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 -
 ```
 
 The 100-item chunked command is now the official bounded full-grid evidence path. At the current runtime profile, `250` and `500` should be run only after simulator runtime is reduced or a longer local run window is available.
+
+Bounded 250-item smoke-grid probe:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 0 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 1 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 2 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 3 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 4 --resume
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 250 --smoke-grid
+```
+
+This writes `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv`. It validates larger-subset plumbing and runtime only; it does not create `artifacts/phase8_scale/merged/m5_scale_stability_250.csv` and does not make `250` a completed full-grid result.
 
 Phase 8C runtime hotspot and benchmark artifacts:
 

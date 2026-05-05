@@ -50,6 +50,12 @@ def test_final_evidence_package_writes_manifest_reports_and_artifact_dirs(tmp_pa
     assert manifest["project"] == "Decision-Focused Inventory Optimization under Uncertainty"
     assert manifest["thesis"] == "forecast accuracy != decision quality"
     assert "simulated scenario outcomes" in manifest["inventory_cost_statement"]
+    assert manifest["phase8_evidence_status"]["formal_full_grid"]["max_items"] == 100
+    assert (
+        manifest["phase8_evidence_status"]["formal_table_policy"]
+        == "Smoke-grid evidence is excluded from formal decision-regret and plot refreshes "
+        "unless a caller explicitly requests a smoke-grid analysis."
+    )
     assert len(manifest["reports"]) == 10
     assert {report["name"] for report in manifest["reports"]} == {
         "final_report",

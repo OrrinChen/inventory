@@ -22,6 +22,9 @@ from src.evaluation.main_experiment import (
     run_main_experiment,
 )
 from src.evaluation.phase8_scale_runner import (
+    FULL_GRID_MODE,
+    LEGACY_CONFIG_HASH,
+    SMOKE_GRID_MODE,
     Phase8ChunkConfig,
     RuntimeProfiler,
     append_profile_rows,
@@ -439,6 +442,8 @@ def build_real_m5_scale_stability_chunk(
         build_forecasts=lambda: _build_all_uncertainty_baselines(demand, cutoff, config),
         resume=resume,
         expected_uncertainty_sources=config.uncertainty_sources,
+        grid_mode=chunk_config.grid_mode,
+        config_hash=chunk_config.config_hash,
     )
     forecasts = _filter_uncertainty_sources(forecasts, config.uncertainty_sources)
     forecast_elapsed = time.perf_counter() - forecast_started
@@ -487,10 +492,13 @@ def build_real_m5_scale_stability_chunk(
             date_max=str(pd.Timestamp(last_date).date()),
             forecast_cutoff=str(pd.Timestamp(cutoff).date()),
         )
-        annotated_runs.append(annotate_scale_run_table(result.main_table, metadata))
+        grid_mode = _phase8_grid_mode(chunk_config)
+        annotated = annotate_scale_run_table(result.main_table, metadata)
+        annotated["grid_mode"] = grid_mode
+        annotated["config_hash"] = chunk_config.config_hash
+        annotated_runs.append(annotated)
         forecast_metrics.append(result.forecast_metrics.assign(lead_time_days=lead_time_days))
         decision_metrics.append(result.summary.assign(lead_time_days=lead_time_days))
-        grid_mode = _phase8_grid_mode(chunk_config)
         cache_phase8_simulation_summaries(
             cache_dir=chunk_config.cache_dir,
             rows=result.main_table,
@@ -743,6 +751,13 @@ def _filter_uncertainty_sources(
 
 
 def _phase8_grid_mode(chunk_config: Phase8ChunkConfig) -> str:
+    smoke_grid = (
+        tuple(chunk_config.lead_time_days_values) == (1,)
+        and tuple(chunk_config.scenario_names) == ("balanced",)
+        and tuple(chunk_config.uncertainty_sources) == ("split_conformal_interval",)
+    )
+    if smoke_grid:
+        return SMOKE_GRID_MODE
     full_grid = (
         tuple(chunk_config.lead_time_days_values) == (1, 3, 7)
         and tuple(chunk_config.scenario_names)
@@ -754,7 +769,7 @@ def _phase8_grid_mode(chunk_config: Phase8ChunkConfig) -> str:
             "split_conformal_interval",
         )
     )
-    return "full" if full_grid else "smoke_or_custom"
+    return FULL_GRID_MODE if full_grid else "custom"
 
 
 def _demo_main_table() -> pd.DataFrame:
@@ -1061,12 +1076,17 @@ def _build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
+    scale_config = _scale_config_from_args(args)
+    grid_mode = _grid_mode_from_scale_config(scale_config)
+    config_hash = _scale_grid_config_hash(scale_config, grid_mode)
     if args.merge_chunks:
         for max_items in args.max_items or (100, 250, 500):
             path = merge_completed_chunks(
                 artifact_dir=args.artifact_dir,
                 max_items=max_items,
                 include_incomplete=args.include_incomplete,
+                grid_mode=grid_mode,
+                config_hash=config_hash,
             )
             print(path)
         return
@@ -1076,7 +1096,6 @@ def main() -> None:
         parser.print_help()
         return
 
-    scale_config = _scale_config_from_args(args)
     if args.from_merged_chunks:
         artifact = build_merged_chunk_scale_stability_artifact(
             config=scale_config,
@@ -1090,21 +1109,28 @@ def main() -> None:
         )
         print(args.report_output)
         return
-    if args.real_m5 and args.chunk_size is not None and args.chunk_index is not None:
+    if args.real_m5 and args.chunk_index is not None:
         if len(scale_config.max_items_values) != 1:
             parser.error("chunked execution requires exactly one --max-items value")
+        chunk_size = args.chunk_size
+        if chunk_size is None and args.smoke_grid:
+            chunk_size = 50
+        if chunk_size is None:
+            parser.error("chunked execution requires --chunk-size unless --smoke-grid is set")
         chunk_dir = build_real_m5_scale_stability_chunk(
             config=scale_config,
             chunk_config=Phase8ChunkConfig(
                 max_items=scale_config.max_items_values[0],
                 chunk_index=args.chunk_index,
-                chunk_size=args.chunk_size,
+                chunk_size=chunk_size,
                 artifact_dir=args.artifact_dir,
                 cache_dir=args.cache_dir,
                 profile_output=args.profile_output,
                 lead_time_days_values=scale_config.lead_time_days_values,
                 scenario_names=scale_config.scenario_names,
                 uncertainty_sources=scale_config.uncertainty_sources,
+                grid_mode=grid_mode,
+                config_hash=config_hash,
             ),
             resume=args.resume,
         )
@@ -1155,6 +1181,46 @@ def _scale_config_from_args(args: argparse.Namespace) -> ScaleStabilityConfig:
         calibration_window_days=args.calibration_window_days,
         initial_inventory=args.initial_inventory,
         uncertainty_sources=uncertainty_sources,
+    )
+
+
+def _grid_mode_from_scale_config(config: ScaleStabilityConfig) -> str:
+    if (
+        config.lead_time_days_values == (1,)
+        and config.scenario_names == ("balanced",)
+        and config.uncertainty_sources == ("split_conformal_interval",)
+    ):
+        return SMOKE_GRID_MODE
+    if (
+        config.lead_time_days_values == (1, 3, 7)
+        and config.scenario_names == ("balanced", "high_stockout_penalty", "high_overstock_penalty")
+        and config.uncertainty_sources
+        == (
+            "heuristic_point_envelope",
+            "residual_calibrated_quantile",
+            "split_conformal_interval",
+        )
+    ):
+        return FULL_GRID_MODE
+    return "custom"
+
+
+def _scale_grid_config_hash(config: ScaleStabilityConfig, grid_mode: str) -> str:
+    if grid_mode == FULL_GRID_MODE:
+        return LEGACY_CONFIG_HASH
+    return phase8_config_hash(
+        {
+            "grid_mode": grid_mode,
+            "categories": config.categories,
+            "departments": config.departments,
+            "stores": config.stores,
+            "lead_time_days_values": config.lead_time_days_values,
+            "scenario_names": config.scenario_names,
+            "uncertainty_sources": config.uncertainty_sources,
+            "horizon_days": config.horizon_days,
+            "calibration_window_days": config.calibration_window_days,
+            "initial_inventory": config.initial_inventory,
+        }
     )
 
 

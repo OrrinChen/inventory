@@ -251,6 +251,7 @@ def write_decision_regret_artifacts(
 
 
 def _prepare_scale_table_for_selection(scale_table: pd.DataFrame) -> pd.DataFrame:
+    scale_table = _filter_formal_evidence_rows(scale_table)
     required = set(REAL_EVIDENCE_GROUP_COLUMNS + REAL_EVIDENCE_CANDIDATE_COLUMNS) | {
         "rmse",
         "total_cost",
@@ -265,6 +266,15 @@ def _prepare_scale_table_for_selection(scale_table: pd.DataFrame) -> pd.DataFram
             f"Missing: {sorted(missing)}"
         )
     return scale_table[list(required)].copy()
+
+
+def _filter_formal_evidence_rows(scale_table: pd.DataFrame) -> pd.DataFrame:
+    if "grid_mode" not in scale_table.columns:
+        return scale_table.copy()
+    formal = scale_table[~scale_table["grid_mode"].astype(str).eq("smoke")].copy()
+    if formal.empty:
+        raise ValueError("scale_table contains only smoke-grid rows; no formal evidence rows found")
+    return formal
 
 
 def _selection_columns(

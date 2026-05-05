@@ -4,25 +4,34 @@ This report supports the O1 thesis `forecast accuracy != decision quality` by ma
 
 ## Runtime Hotspots
 
-Observed profiled runtime represented in this artifact: 4132.46 seconds.
+Observed profiled runtime represented in this artifact: 4574.80 seconds.
 
-| stage | max_items | chunk_index | lead_time_days | cost_scenario | uncertainty_source | forecast_model | policy_name | elapsed_seconds | percent_of_total_runtime | row_count | item_store_series_count |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| simulate_policy | 100.000 | 1.000 | 7 | all | all | all | all | 503.760 | 12.190 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 0.000 | 7 | all | all | all | all | 475.005 | 11.494 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 0.000 | 3 | all | all | all | all | 402.793 | 9.747 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 1.000 | 1 | all | all | all | all | 346.592 | 8.387 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 3.000 | 1 | all | all | all | all | 304.609 | 7.371 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 3.000 | 3 | all | all | all | all | 291.624 | 7.057 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 0.000 | 1 | all | all | all | all | 282.839 | 6.844 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 2.000 | 7 | all | all | all | all | 267.016 | 6.461 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 2.000 | 1 | all | all | all | all | 265.034 | 6.413 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 2.000 | 3 | all | all | all | all | 242.641 | 5.872 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 1.000 | 3 | all | all | all | all | 242.520 | 5.869 | 226800.000 | 75.000 |
-| simulate_policy | 100.000 | 3.000 | 7 | all | all | all | all | 169.933 | 4.112 | 226800.000 | 75.000 |
-| build_forecasts | 100.000 | 2.000 | all | all | all | all | all | 78.299 | 1.895 | 18900.000 | 75.000 |
-| build_forecasts | 100.000 | 1.000 | all | all | all | all | all | 73.246 | 1.772 | 18900.000 | 75.000 |
-| build_forecasts | 100.000 | 3.000 | all | all | all | all | all | 46.811 | 1.133 | 18900.000 | 75.000 |
+| grid_mode | config_hash | stage | max_items | chunk_index | lead_time_days | cost_scenario | uncertainty_source | forecast_model | policy_name | elapsed_seconds | percent_of_total_runtime | row_count | item_store_series_count |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| full | legacy | simulate_policy | 100.000 | 1.000 | 7 | all | all | all | all | 503.760 | 11.012 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 0.000 | 7 | all | all | all | all | 475.005 | 10.383 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 0.000 | 3 | all | all | all | all | 402.793 | 8.805 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 1.000 | 1 | all | all | all | all | 346.592 | 7.576 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 3.000 | 1 | all | all | all | all | 304.609 | 6.658 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 3.000 | 3 | all | all | all | all | 291.624 | 6.375 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 0.000 | 1 | all | all | all | all | 282.839 | 6.183 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 2.000 | 7 | all | all | all | all | 267.016 | 5.837 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 2.000 | 1 | all | all | all | all | 265.034 | 5.793 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 2.000 | 3 | all | all | all | all | 242.641 | 5.304 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 1.000 | 3 | all | all | all | all | 242.520 | 5.301 | 226800.000 | 75.000 |
+| full | legacy | simulate_policy | 100.000 | 3.000 | 7 | all | all | all | all | 169.933 | 3.715 | 226800.000 | 75.000 |
+| full | legacy | build_forecasts | 100.000 | 2.000 | all | all | all | all | all | 78.299 | 1.712 | 18900.000 | 75.000 |
+| full | legacy | build_forecasts | 100.000 | 1.000 | all | all | all | all | all | 73.246 | 1.601 | 18900.000 | 75.000 |
+| smoke | 4d4689f72983e977cd865516 | simulate_policy | 250.000 | 2.000 | 1 | all | all | all | all | 62.990 | 1.377 | 12.000 | 150.000 |
+
+## Runtime Comparison
+
+The table below compares available profiled evidence surfaces. `100-item full-grid historical runtime` refers to the previously completed chunked full-grid evidence. `250-item smoke-grid actual runtime` appears only after bounded smoke chunks have actually been run.
+
+| comparison | max_items | grid_mode | elapsed_seconds | item_store_series_count |
+| --- | --- | --- | --- | --- |
+| 100-item full-grid historical runtime | 100.000 | full | 4132.464 | 75.000 |
+| 250-item smoke-grid actual runtime | 250.000 | smoke | 442.337 | 150.000 |
 
 ## Repeated Computation Audit
 
@@ -36,11 +45,12 @@ Observed profiled runtime represented in this artifact: 4132.46 seconds.
 
 | benchmark_name | baseline_runtime_seconds | optimized_runtime_seconds | speedup | notes |
 | --- | --- | --- | --- | --- |
-| phase8_summary_only_fixture | 0.709 | 0.554 | 1.279 | Trace-producing simulator vs summary-only simulator on a small fixture; summary-only avoids daily trace materialization. |
+| phase8_summary_only_fixture | 0.782 | 0.869 | 0.899 | Trace-producing simulator vs summary-only simulator on a small fixture; summary-only avoids daily trace materialization. |
 
 ## Limitations
 
-- This report does not claim that 250-item or 500-item M5 evidence exists.
+- This report does not claim that 250-item or 500-item full-grid M5 evidence exists.
+- A 250-item smoke-grid row, when present, is a bounded scaling probe only.
 - Existing 100-item evidence was produced as chunked evidence, not one monolithic run.
 - Benchmark rows are small-fixture runtime checks, not a substitute for full M5 reruns.
 - Inventory costs remain simulated under configurable assumptions, not real Walmart logs.

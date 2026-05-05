@@ -29,6 +29,7 @@ Completed:
 - Optional Phase 17 Research Extension: selected online rolling-horizon deployment simulation, report, source table, config, tests, and final-package integration.
 - Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and completed chunked 100-item Phase 8 full-grid evidence.
 - Phase 8C Simulation Runtime Reduction: runtime hotspot report, safe simulation-summary cache keys, summary-only simulator path, benchmark artifact, and final-package manifest integration.
+- Phase 8D 250-Item Smoke Probe: bounded chunked 250-item smoke-grid evidence through the summary-only path, smoke/full artifact separation, smoke-specific merged CSV, runtime report comparison, and formal-report guards that keep smoke rows out of full-grid decision-regret and plot refreshes.
 
 Current phase:
 
@@ -41,7 +42,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 8C, do not add new roadmap scope. The next useful work is to use the optimized summary-only Phase 8 path for a bounded 250-item chunked dry run, then decide whether a 500-item run is practical. The current report marks the chunked 100-item full-grid artifact as completed and keeps 250/500 as not run.
+If continuing after Phase 8D, do not add new roadmap scope. The next useful work is to decide whether runtime budget allows a true 250-item full-grid chunked run. The current report marks the chunked 100-item full-grid artifact as completed, the bounded 250-item smoke-grid probe as smoke_completed, and 500 as not_run.
 ```
 
 ## Project Positioning

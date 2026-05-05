@@ -301,6 +301,43 @@ summary-only simulator outputs match the trace-producing simulator on fixture da
 the report does not claim 250 or 500 evidence exists
 ```
 
+## Phase 8D Smoke-Grid Validation
+
+Run these after changing smoke-grid chunking, merge paths, report status, or formal-evidence
+filtering:
+
+```bash
+python3 -m pytest tests/test_phase8_scale_runner.py -v
+python3 -m pytest tests/test_scale_stability.py -v
+python3 -m pytest tests/test_decision_regret.py -v
+python3 -m src.evaluation.scale_stability --help
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+```
+
+For the bounded local-M5 250-item probe:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 0 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 1 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 2 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 3 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 4 --resume
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 250 --smoke-grid
+```
+
+Expected result:
+
+```text
+smoke-grid and full-grid cache keys differ
+smoke-grid chunk directories include grid mode and config hash
+smoke-grid merge writes artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv
+full-grid 250 is not marked completed unless artifacts/phase8_scale/merged/m5_scale_stability_250.csv exists
+reports/tables/m5_scale_stability.csv remains formal full-grid evidence only
+reports/tables/selection_regret.csv is built from formal full-grid evidence by default
+reports/phase8_runtime_report.md compares 100-item full-grid historical runtime, 250-item smoke-grid actual runtime, and fixture benchmark runtime
+raw M5 CSVs remain untracked
+```
+
 ## LightGBM Forecast Validation
 
 Run these once Phase 9 LightGBM baseline modules exist:

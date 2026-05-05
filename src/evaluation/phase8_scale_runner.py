@@ -11,6 +11,8 @@ import pandas as pd
 
 PROFILE_COLUMNS = [
     "run_id",
+    "grid_mode",
+    "config_hash",
     "max_items",
     "chunk_index",
     "store_count",
@@ -27,6 +29,12 @@ PROFILE_COLUMNS = [
 ]
 
 CHUNK_STATUS_VALUES = {"pending", "running", "completed", "failed"}
+FULL_GRID_MODE = "full"
+SMOKE_GRID_MODE = "smoke"
+LEGACY_CONFIG_HASH = "legacy"
+SMOKE_GRID_LEAD_TIMES = (1,)
+SMOKE_GRID_SCENARIOS = ("balanced",)
+SMOKE_GRID_UNCERTAINTY_SOURCES = ("split_conformal_interval",)
 
 
 @dataclass(frozen=True)
@@ -50,7 +58,15 @@ class Phase8ChunkConfig:
         "residual_calibrated_quantile",
         "split_conformal_interval",
     )
+    grid_mode: str = FULL_GRID_MODE
+    config_hash: str = LEGACY_CONFIG_HASH
     run_id: str = "phase8_scale"
+
+    def __post_init__(self) -> None:
+        if self.grid_mode not in {FULL_GRID_MODE, SMOKE_GRID_MODE, "custom"}:
+            raise ValueError(f"unsupported grid_mode: {self.grid_mode}")
+        if not self.config_hash:
+            raise ValueError("config_hash must not be empty")
 
     @property
     def item_start(self) -> int:
@@ -71,6 +87,8 @@ class RuntimeProfiler:
     def record(
         self,
         *,
+        grid_mode: str = FULL_GRID_MODE,
+        config_hash: str = LEGACY_CONFIG_HASH,
         max_items: int,
         chunk_index: int | str = "all",
         store_count: int,
@@ -88,6 +106,8 @@ class RuntimeProfiler:
         self.rows.append(
             {
                 "run_id": self.run_id,
+                "grid_mode": grid_mode,
+                "config_hash": config_hash,
                 "max_items": int(max_items),
                 "chunk_index": chunk_index,
                 "store_count": int(store_count),
@@ -121,6 +141,8 @@ class RuntimeProfiler:
         policy_name: str = "all",
     ) -> None:
         self.record(
+            grid_mode=config.grid_mode,
+            config_hash=config.config_hash,
             max_items=config.max_items,
             chunk_index=config.chunk_index,
             store_count=store_count,
@@ -142,10 +164,19 @@ class RuntimeProfiler:
 
 def chunk_run_dir(config: Phase8ChunkConfig) -> Path:
     """Return the artifact directory for a chunk."""
+    if config.grid_mode == FULL_GRID_MODE and config.config_hash == LEGACY_CONFIG_HASH:
+        return (
+            config.artifact_dir
+            / "runs"
+            / f"max_items_{config.max_items}"
+            / f"chunk_{config.chunk_index:03d}"
+        )
     return (
         config.artifact_dir
         / "runs"
+        / config.grid_mode
         / f"max_items_{config.max_items}"
+        / f"config_{config.config_hash}"
         / f"chunk_{config.chunk_index:03d}"
     )
 
@@ -177,6 +208,8 @@ def write_chunk_artifacts(
         "max_items": config.max_items,
         "item_start": config.item_start,
         "item_end": config.item_end,
+        "grid_mode": config.grid_mode,
+        "config_hash": config.config_hash,
         "lead_times": list(config.lead_time_days_values),
         "cost_scenarios": list(config.scenario_names),
         "uncertainty_sources": list(config.uncertainty_sources),
@@ -214,12 +247,18 @@ def merge_completed_chunks(
     max_items: int,
     output_dir: Path | None = None,
     include_incomplete: bool = False,
+    grid_mode: str = FULL_GRID_MODE,
+    config_hash: str | None = None,
 ) -> Path:
     """Merge chunk scale rows for one max_items value."""
-    run_root = artifact_dir / "runs" / f"max_items_{max_items}"
     output_dir = output_dir or artifact_dir / "merged"
     frames = []
-    for chunk_dir in sorted(run_root.glob("chunk_*")):
+    for chunk_dir in _chunk_dirs(
+        artifact_dir,
+        max_items,
+        grid_mode=grid_mode,
+        config_hash=config_hash,
+    ):
         status = _read_status(chunk_dir / "status.json")
         if status.get("status") != "completed" and not include_incomplete:
             continue
@@ -230,7 +269,8 @@ def merge_completed_chunks(
         raise ValueError(f"no mergeable chunks found for max_items={max_items}")
     merged = pd.concat(frames, ignore_index=True)
     output_dir.mkdir(parents=True, exist_ok=True)
-    output_path = output_dir / f"m5_scale_stability_{max_items}.csv"
+    suffix = "_smoke" if grid_mode == SMOKE_GRID_MODE else ""
+    output_path = output_dir / f"m5_scale_stability_{max_items}{suffix}.csv"
     merged.to_csv(output_path, index=False)
     return output_path
 
@@ -259,16 +299,33 @@ def build_evidence_status_table(
 
     records = []
     for max_items in max_items_values:
-        merged_path = artifact_dir / "merged" / f"m5_scale_stability_{max_items}.csv"
-        chunk_statuses = _chunk_statuses(artifact_dir, max_items)
+        merged_path = _merged_scale_path(artifact_dir, max_items, grid_mode=FULL_GRID_MODE)
+        smoke_merged_path = _merged_scale_path(
+            artifact_dir,
+            max_items,
+            grid_mode=SMOKE_GRID_MODE,
+        )
+        chunk_statuses = _chunk_statuses(artifact_dir, max_items, grid_mode=FULL_GRID_MODE)
+        smoke_chunk_statuses = _chunk_statuses(
+            artifact_dir,
+            max_items,
+            grid_mode=SMOKE_GRID_MODE,
+        )
         artifact = ""
         notes = ""
         chunk_coverage = _completed_chunk_coverage(chunk_statuses, max_items)
+        smoke_chunk_coverage = _completed_chunk_coverage(smoke_chunk_statuses, max_items)
         grid_complete = _chunk_grid_complete(
             chunk_statuses,
             expected_lead_time_days_values=expected_lead_time_days_values,
             expected_scenario_names=expected_scenario_names,
             expected_uncertainty_sources=expected_uncertainty_sources,
+        )
+        smoke_grid_complete = _chunk_grid_complete(
+            smoke_chunk_statuses,
+            expected_lead_time_days_values=SMOKE_GRID_LEAD_TIMES,
+            expected_scenario_names=SMOKE_GRID_SCENARIOS,
+            expected_uncertainty_sources=SMOKE_GRID_UNCERTAINTY_SOURCES,
         )
         if (
             merged_path.exists()
@@ -285,6 +342,14 @@ def build_evidence_status_table(
                 "merged chunk artifact exists but evidence is incomplete; "
                 f"{chunk_coverage}; {_chunk_grid_notes(chunk_statuses)}"
             )
+        elif (
+            smoke_merged_path.exists()
+            and _chunk_coverage_complete(smoke_chunk_statuses, max_items)
+            and smoke_grid_complete
+        ):
+            status = "smoke_completed"
+            artifact = str(smoke_merged_path)
+            notes = f"smoke merged artifact exists; {smoke_chunk_coverage}; smoke_grid_complete"
         elif max_items in current_scales:
             status = "completed"
             artifact = "reports/tables/m5_scale_stability.csv"
@@ -293,10 +358,14 @@ def build_evidence_status_table(
             status = "partial"
             artifact = str(artifact_dir / "runs" / f"max_items_{max_items}")
             notes = _status_notes(chunk_statuses)
-        elif _has_failed_or_running_chunk(chunk_statuses):
+        elif _has_completed_chunk(smoke_chunk_statuses):
+            status = "partial"
+            artifact = str(artifact_dir / "runs" / SMOKE_GRID_MODE / f"max_items_{max_items}")
+            notes = _status_notes(smoke_chunk_statuses)
+        elif _has_failed_or_running_chunk(chunk_statuses + smoke_chunk_statuses):
             status = "blocked"
             artifact = str(artifact_dir / "runs" / f"max_items_{max_items}")
-            notes = _status_notes(chunk_statuses)
+            notes = _status_notes(chunk_statuses + smoke_chunk_statuses)
         else:
             status = "not_run"
             notes = "no chunk or merged artifact found"
@@ -319,9 +388,17 @@ def get_or_build_forecast_cache(
     build_forecasts: Callable[[], pd.DataFrame],
     resume: bool,
     expected_uncertainty_sources: Sequence[str] | None = None,
+    grid_mode: str = FULL_GRID_MODE,
+    config_hash: str = LEGACY_CONFIG_HASH,
 ) -> pd.DataFrame:
     """Load cached forecast rows when available; otherwise build and persist them."""
-    combined_path = _combined_forecast_cache_path(cache_dir, max_items, chunk_index)
+    combined_path = _combined_forecast_cache_path(
+        cache_dir,
+        max_items,
+        chunk_index,
+        grid_mode=grid_mode,
+        config_hash=config_hash,
+    )
     if resume and combined_path.exists():
         cached = _read_forecast_cache(combined_path)
         if _forecast_cache_has_uncertainty_sources(
@@ -338,6 +415,8 @@ def get_or_build_forecast_cache(
         cache_dir=cache_dir,
         max_items=max_items,
         chunk_index=chunk_index,
+        grid_mode=grid_mode,
+        config_hash=config_hash,
     )
     return forecasts
 
@@ -348,17 +427,44 @@ def _write_forecast_cache_splits(
     cache_dir: Path,
     max_items: int,
     chunk_index: int,
+    grid_mode: str,
+    config_hash: str,
 ) -> None:
     if "forecast_uncertainty_source" not in forecasts.columns:
         return
-    root = cache_dir / "uncertainty" / f"max_items_{max_items}" / f"chunk_{chunk_index:03d}"
+    if grid_mode == FULL_GRID_MODE and config_hash == LEGACY_CONFIG_HASH:
+        root = cache_dir / "uncertainty" / f"max_items_{max_items}" / f"chunk_{chunk_index:03d}"
+    else:
+        root = (
+            cache_dir
+            / "uncertainty"
+            / grid_mode
+            / f"max_items_{max_items}"
+            / f"config_{config_hash}"
+            / f"chunk_{chunk_index:03d}"
+        )
     root.mkdir(parents=True, exist_ok=True)
     for source, group in forecasts.groupby("forecast_uncertainty_source", sort=True):
         group.to_csv(root / f"{source}.csv", index=False)
 
 
-def _combined_forecast_cache_path(cache_dir: Path, max_items: int, chunk_index: int) -> Path:
-    return cache_dir / "forecasts" / f"max_items_{max_items}" / f"chunk_{chunk_index:03d}.csv"
+def _combined_forecast_cache_path(
+    cache_dir: Path,
+    max_items: int,
+    chunk_index: int,
+    grid_mode: str,
+    config_hash: str,
+) -> Path:
+    if grid_mode == FULL_GRID_MODE and config_hash == LEGACY_CONFIG_HASH:
+        return cache_dir / "forecasts" / f"max_items_{max_items}" / f"chunk_{chunk_index:03d}.csv"
+    return (
+        cache_dir
+        / "forecasts"
+        / grid_mode
+        / f"max_items_{max_items}"
+        / f"config_{config_hash}"
+        / f"chunk_{chunk_index:03d}.csv"
+    )
 
 
 def _read_forecast_cache(path: Path) -> pd.DataFrame:
@@ -499,9 +605,50 @@ def _read_status(path: Path) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _chunk_statuses(artifact_dir: Path, max_items: int) -> list[dict[str, object]]:
-    run_root = artifact_dir / "runs" / f"max_items_{max_items}"
-    return [_read_status(path / "status.json") for path in sorted(run_root.glob("chunk_*"))]
+def _chunk_statuses(
+    artifact_dir: Path,
+    max_items: int,
+    grid_mode: str = FULL_GRID_MODE,
+    config_hash: str | None = None,
+) -> list[dict[str, object]]:
+    return [
+        _read_status(path / "status.json")
+        for path in _chunk_dirs(
+            artifact_dir,
+            max_items,
+            grid_mode=grid_mode,
+            config_hash=config_hash,
+        )
+    ]
+
+
+def _chunk_dirs(
+    artifact_dir: Path,
+    max_items: int,
+    grid_mode: str,
+    config_hash: str | None,
+) -> list[Path]:
+    roots = []
+    if config_hash:
+        roots.append(
+            artifact_dir / "runs" / grid_mode / f"max_items_{max_items}" / f"config_{config_hash}"
+        )
+    else:
+        roots.extend(
+            sorted((artifact_dir / "runs" / grid_mode / f"max_items_{max_items}").glob("config_*"))
+        )
+    if grid_mode == FULL_GRID_MODE:
+        roots.append(artifact_dir / "runs" / f"max_items_{max_items}")
+
+    chunk_dirs: list[Path] = []
+    for root in roots:
+        chunk_dirs.extend(sorted(root.glob("chunk_*")))
+    return chunk_dirs
+
+
+def _merged_scale_path(artifact_dir: Path, max_items: int, grid_mode: str) -> Path:
+    suffix = "_smoke" if grid_mode == SMOKE_GRID_MODE else ""
+    return artifact_dir / "merged" / f"m5_scale_stability_{max_items}{suffix}.csv"
 
 
 def _has_completed_chunk(statuses: Iterable[dict[str, object]]) -> bool:

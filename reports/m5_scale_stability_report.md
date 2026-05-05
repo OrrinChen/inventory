@@ -23,7 +23,7 @@ The core thesis remains `forecast accuracy != decision quality`.
 | --- | --- | --- | --- |
 | 20.000 | not_run |  | no chunk or merged artifact found |
 | 100.000 | completed | artifacts/phase8_scale/merged/m5_scale_stability_100.csv | merged chunk artifact exists; covered_items=100/100; grid_complete |
-| 250.000 | not_run |  | no chunk or merged artifact found |
+| 250.000 | smoke_completed | artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv | smoke merged artifact exists; covered_items=250/250; smoke_grid_complete |
 | 500.000 | not_run |  | no chunk or merged artifact found |
 
 ## Rank Disagreement by Lead Time

@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/financial-evidence-release-packaging`
-Latest commit: `feat: complete 100-item Phase 8 evidence grid`
-Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8C runtime scaling readiness completed
-Main blocker: 100-item Phase 8 full-grid evidence is complete, but 250 and 500 remain not run
-Next recommended action: use the Phase 8C summary-only chunk path for a bounded 250-item chunked dry run before deciding whether 500 is practical; keep the current resume claim scoped to chunked 100-item full-grid evidence and native LightGBM 20-item evidence
+Latest baseline commit before this update: `16118df feat: add Phase 8C runtime scaling readiness`
+Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8D bounded 250-item smoke probe completed
+Main blocker: 100-item Phase 8 full-grid evidence is complete and 250-item smoke evidence is complete, but 250/500 full-grid evidence remains not run
+Next recommended action: decide whether runtime budget allows a true 250-item full-grid chunked run; keep the current resume claim scoped to chunked 100-item full-grid evidence plus the clearly labelled 250-item smoke-grid runtime probe
 
 ## Current Project State
 
@@ -15,9 +15,52 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, Phase 8D bounded smoke-grid scaling probe tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-05 Phase 8D 250-Item Smoke Evidence Probe
+
+Commit: Phase 8D completion commit in this change set; see `git log -- inventory` after commit for the exact hash.
+
+What changed:
+
+- Added a bounded smoke-grid mode boundary for Phase 8 scale evidence: `grid_mode=smoke` with a config hash in chunk, forecast-cache, uncertainty-cache, and merged-artifact paths.
+- Kept legacy/full-grid 100-item paths stable while separating smoke artifacts under `artifacts/phase8_scale/runs/smoke/max_items_250/config_4d4689f72983e977cd865516/`.
+- Added smoke-specific merge output `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv`; no full-grid `artifacts/phase8_scale/merged/m5_scale_stability_250.csv` exists.
+- Extended report status handling with `smoke_completed`, so `reports/m5_scale_stability_report.md` now shows `100=completed`, `250=smoke_completed`, and `500=not_run`.
+- Updated decision-regret real-evidence mode so smoke-grid rows are excluded from formal selection analysis by default.
+- Updated Phase 8 runtime reporting to compare 100-item full-grid historical runtime, 250-item smoke-grid actual runtime, and the small fixture benchmark.
+- Added tests for smoke/full cache separation, smoke-specific merge output, status reporting, and decision-regret formal-evidence filtering.
+
+Run commands and artifacts:
+
+- Ran five bounded 250-item smoke chunks with default `chunk_size=50`:
+  - `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 0 --resume`
+  - `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 1 --resume`
+  - `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 2 --resume`
+  - `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 3 --resume`
+  - `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --smoke-grid --chunk-index 4 --resume`
+- Merged smoke chunks with `python3 -m src.evaluation.scale_stability --merge-chunks --max-items 250 --smoke-grid`.
+- Refreshed formal scale report from completed 100-item full-grid chunks with `python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables`.
+- Refreshed decision regret from formal evidence only with `python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv`.
+- Refreshed final plots from formal evidence only with `python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots`.
+- Refreshed runtime artifacts with `python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv`.
+
+Evidence status:
+
+- Formal Phase 8 table: `reports/tables/m5_scale_stability.csv`, 1296 rows, `max_items=[100]`.
+- 250 smoke artifact: `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv`, 60 rows, `max_items=[250]`, `grid_mode=["smoke"]`.
+- Full 250 artifact: not present. `artifacts/phase8_scale/merged/m5_scale_stability_250.csv` is intentionally absent.
+- Decision-regret table: `reports/tables/selection_regret.csv`, 9 rows, `max_items=[100]`; smoke rows are not included by default.
+- Runtime hotspot table includes both `grid_mode=full` and `grid_mode=smoke`. The latest report records about 4132 seconds for the 100-item full-grid historical profile and about 442 seconds for the 250-item smoke-grid probe profile.
+
+Known limitations:
+
+- The 250-item result is a bounded smoke-grid probe only: `lead_time_days=[1]`, `scenario=[balanced]`, and `forecast_uncertainty_source=[split_conformal_interval]`.
+- The smoke-grid probe validates larger-subset runtime and cache separation; it is not 250-item full-grid evidence.
+- The fixture runtime benchmark is not full-M5 runtime proof.
+- Decision regret remains a same-surface selection analysis over formal full-grid decision-evidence rows, not an independent rolling validation/test experiment.
 
 ### 2026-05-05 Phase 8C Simulation Runtime Reduction
 
