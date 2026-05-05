@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/financial-evidence-release-packaging`
-Latest baseline commit before this update: `16118df feat: add Phase 8C runtime scaling readiness`
-Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8D bounded 250-item smoke probe completed
+Latest baseline commit before this update: `6e4fe12 feat: add Phase 8D 250-item smoke probe`
+Current phase: MVP complete; all required and optional roadmap phases completed; Phase 10B rolling validation/test decision regret completed
 Main blocker: 100-item Phase 8 full-grid evidence is complete and 250-item smoke evidence is complete, but 250/500 full-grid evidence remains not run
-Next recommended action: decide whether runtime budget allows a true 250-item full-grid chunked run; keep the current resume claim scoped to chunked 100-item full-grid evidence plus the clearly labelled 250-item smoke-grid runtime probe
+Next recommended action: decide whether runtime budget allows a true 250-item full-grid chunked run or a larger rolling decision-regret refresh; keep the current resume claim scoped to chunked 100-item full-grid evidence, clearly labelled 250-item smoke-grid runtime probe, and local 20-item rolling validation/test decision-regret evidence
 
 ## Current Project State
 
@@ -15,9 +15,49 @@ Project folder: `/Users/orynwilder/Documents/New project 2/inventory`
 Project identity: O1 Inventory
 Project name: Decision-Focused Inventory Optimization under Uncertainty
 
-This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, Phase 8D bounded smoke-grid scaling probe tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
+This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, Phase 10B rolling validation/test decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, Phase 8D bounded smoke-grid scaling probe tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-05 Phase 10B Rolling Validation/Test Decision Regret
+
+Commit: pending
+
+What changed:
+
+- Added `src/evaluation/rolling_decision_regret.py` with a rolling validation/test decision-regret pipeline.
+- Added long-form selection rows for `select_by_rmse`, `select_by_pinball_loss`, `select_by_quantile_calibration_error`, `select_by_validation_inventory_cost`, and `oracle_best_test_cost`.
+- The rolling table selects forecast-policy candidates on validation rows and evaluates the selected candidate on later test rows.
+- Added `reports/rolling_decision_regret_report.md` and `reports/tables/rolling_decision_regret.csv` without overwriting the existing same-surface `reports/decision_regret_report.md`.
+- Integrated the rolling report into `src/evaluation/run_all_reports.py`, `artifacts/manifest.json`, and final report-table archives.
+- Added fixture-backed tests in `tests/test_rolling_decision_regret.py` so CI does not require raw M5 CSVs.
+
+Evidence status:
+
+- Local real-M5 rolling artifact: `reports/tables/rolling_decision_regret.csv`, 10 rows.
+- Scope: `max_items=[20]`, `lead_time_days=[1]`, scenarios `balanced` and `high_stockout_penalty`.
+- Validation window: `2016-02-29` to `2016-03-27`.
+- Test window: `2016-03-28` to `2016-04-24`.
+- Same-surface report remains separate: `reports/decision_regret_report.md` and `reports/tables/selection_regret.csv`.
+- Phase 8 formal evidence remains 100-item full-grid only; the 250-item smoke-grid artifact is not used as formal full-grid evidence.
+
+Validation so far:
+
+- `python3 -m pytest tests/test_rolling_decision_regret.py -q` passed with 4 tests.
+- `python3 -m pytest tests/test_final_evidence_package.py tests/test_rolling_decision_regret.py -q` passed with 7 tests.
+- `python3 -m src.evaluation.rolling_decision_regret --real-m5 --max-items 20 --lead-time-days 1 --report-output reports/rolling_decision_regret_report.md --table-output reports/tables/rolling_decision_regret.csv` passed.
+- `python3 -m pytest -q` passed with 123 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- .` passed.
+- `git status --short -- data/raw/m5` returned no rows.
+- `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml` passed and refreshed `artifacts/manifest.json`.
+
+Known limitations:
+
+- The committed rolling artifact is a 20-item local-M5 run, not 100/250/500 full-grid evidence.
+- The oracle is a retrospective test-window benchmark for regret calculation, not a deployable selector.
+- Inventory costs remain simulated scenario outcomes, not true Walmart replenishment logs.
 
 ### 2026-05-05 Phase 8D 250-Item Smoke Evidence Probe
 

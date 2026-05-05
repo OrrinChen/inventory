@@ -392,6 +392,35 @@ Interpretation rules:
   no separate validation/test split is available; do not describe it as a full rolling validation
   experiment.
 
+## Phase 10B Rolling Validation/Test Decision Regret
+
+Validate the rolling decision-regret utilities with:
+
+```bash
+python3 -m pytest tests/test_rolling_decision_regret.py -v
+python3 -m src.evaluation.rolling_decision_regret --help
+```
+
+Generate the synthetic no-data artifact:
+
+```bash
+python3 -m src.evaluation.rolling_decision_regret --demo --report-output reports/rolling_decision_regret_report.md --table-output reports/tables/rolling_decision_regret.csv
+```
+
+Generate the local real-M5 rolling artifact when ignored M5 CSVs are available:
+
+```bash
+python3 -m src.evaluation.rolling_decision_regret --real-m5 --max-items 20 --lead-time-days 1 --report-output reports/rolling_decision_regret_report.md --table-output reports/tables/rolling_decision_regret.csv
+```
+
+Interpretation rules:
+
+- This report is separate from `reports/decision_regret_report.md`.
+- Same-surface decision regret selects and evaluates over one refreshed evidence surface.
+- Rolling validation/test decision regret selects on validation-window rows and evaluates the same candidate on later test-window rows.
+- `oracle_best_test_cost` is a retrospective test-window benchmark for regret calculation, not a deployable selector.
+- Inventory costs remain simulated scenario outcomes, not true Walmart replenishment logs.
+
 ## Phase 11 Constrained Replenishment
 
 Validate the constrained replenishment optimizer with:
@@ -504,6 +533,7 @@ Expected generated files:
 
 ```text
 reports/final_report.md
+reports/rolling_decision_regret_report.md
 artifacts/manifest.json
 artifacts/run_configs/
 artifacts/report_tables/

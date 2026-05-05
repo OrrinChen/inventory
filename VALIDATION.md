@@ -383,6 +383,35 @@ the CSV source table includes oracle_best_cost, selected_by_rmse_cost, selected_
 real-evidence mode labels the artifact as a selection analysis over refreshed decision-evidence rows when no separate validation/test split is present
 ```
 
+## Rolling Decision-Regret Validation
+
+Run these once Phase 10B rolling validation/test decision-regret modules exist:
+
+```bash
+python3 -m pytest tests/test_rolling_decision_regret.py -v
+python3 -m src.evaluation.rolling_decision_regret --help
+python3 -m src.evaluation.rolling_decision_regret --demo --report-output reports/rolling_decision_regret_report.md --table-output reports/tables/rolling_decision_regret.csv
+```
+
+Run this only when local M5 CSVs are present:
+
+```bash
+python3 -m src.evaluation.rolling_decision_regret --real-m5 --max-items 20 --lead-time-days 1 --report-output reports/rolling_decision_regret_report.md --table-output reports/tables/rolling_decision_regret.csv
+```
+
+Expected result:
+
+```text
+selection strategies are select_by_rmse, select_by_pinball_loss, select_by_quantile_calibration_error, select_by_validation_inventory_cost, and oracle_best_test_cost
+validation metrics come from validation-window rows
+test inventory cost, holding cost, stockout cost, and fill rate come from later test-window rows
+oracle_best_test_cost is computed from test rows only and labelled as a retrospective benchmark
+regret_vs_oracle and regret_reduction_vs_rmse_selection are computed from test-window costs
+reports/rolling_decision_regret_report.md clearly distinguishes same-surface decision regret from rolling validation/test decision regret
+the synthetic demo runs without raw M5 CSVs
+raw M5 CSVs remain untracked
+```
+
 ## Plot Artifact Validation
 
 Run these once final plot artifacts exist:
@@ -493,6 +522,7 @@ Expected result:
 
 ```text
 reports/final_report.md is written
+reports/rolling_decision_regret_report.md is written when Phase 10B artifacts exist
 artifacts/manifest.json lists final reports, source tables, run configs, reproduction commands, and limitations
 artifacts/run_configs/ contains the final package config and copied run configs
 artifacts/report_tables/ contains source CSV tables for the final reports

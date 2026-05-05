@@ -27,6 +27,7 @@ Completed:
 - Phase 15 Final Evidence Package: one-command report packaging, artifact manifest, copied run configs, report-table archive, and hardened docs.
 - Phase 16 Resume and Interview Closeout: case study, interview Q&A, resume bullets, one-pager, and docs tests.
 - Optional Phase 17 Research Extension: selected online rolling-horizon deployment simulation, report, source table, config, tests, and final-package integration.
+- Phase 10B Rolling Validation/Test Decision Regret: separate validation-window selection and later test-window evaluation, report, source table, and final-package manifest integration.
 - Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and completed chunked 100-item Phase 8 full-grid evidence.
 - Phase 8C Simulation Runtime Reduction: runtime hotspot report, safe simulation-summary cache keys, summary-only simulator path, benchmark artifact, and final-package manifest integration.
 - Phase 8D 250-Item Smoke Probe: bounded chunked 250-item smoke-grid evidence through the summary-only path, smoke/full artifact separation, smoke-specific merged CSV, runtime report comparison, and formal-report guards that keep smoke rows out of full-grid decision-regret and plot refreshes.
@@ -42,7 +43,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 8D, do not add new roadmap scope. The next useful work is to decide whether runtime budget allows a true 250-item full-grid chunked run. The current report marks the chunked 100-item full-grid artifact as completed, the bounded 250-item smoke-grid probe as smoke_completed, and 500 as not_run.
+If continuing after Phase 10B, do not add new roadmap scope. The next useful work is to decide whether runtime budget allows a true 250-item full-grid chunked run or a larger rolling decision-regret refresh. The current report marks the chunked 100-item full-grid artifact as completed, the bounded 250-item smoke-grid probe as smoke_completed, and 500 as not_run.
 ```
 
 ## Project Positioning
@@ -613,10 +614,15 @@ Artifacts:
 - [x] `reports/decision_regret_report.md`.
 - [x] `reports/tables/selection_regret.csv`.
 - [x] `tests/test_decision_regret.py`.
+- [x] `src/evaluation/rolling_decision_regret.py`.
+- [x] `reports/rolling_decision_regret_report.md`.
+- [x] `reports/tables/rolling_decision_regret.csv`.
+- [x] `tests/test_rolling_decision_regret.py`.
 
 Acceptance criteria:
 
-- [x] Validation and test periods are separated.
+- [x] Same-surface decision regret is labelled separately when independent validation/test rows are unavailable.
+- [x] Rolling validation/test decision regret separates validation-window selection from later test-window evaluation.
 - [x] Oracle comparisons are clearly labelled as retrospective upper bounds.
 - [x] Decision-cost selection is compared directly against RMSE-only selection.
 

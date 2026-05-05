@@ -97,6 +97,19 @@
     },
     {
       "limitations": [
+        "Committed artifact is a local 20-item M5 rolling validation/test run when ignored M5 CSVs are available; the synthetic demo path validates CI without raw data.",
+        "Oracle comparisons are retrospective test-window benchmarks, not deployable selectors."
+      ],
+      "mode": "local_m5_rolling_validation_test_or_synthetic_demo",
+      "name": "rolling_decision_regret",
+      "path": "reports/rolling_decision_regret_report.md",
+      "reproduction_command": "python3 -m src.evaluation.rolling_decision_regret --real-m5 --max-items 20 --lead-time-days 1 --report-output reports/rolling_decision_regret_report.md --table-output reports/tables/rolling_decision_regret.csv",
+      "source_tables": [
+        "artifacts/report_tables/rolling_decision_regret__rolling_decision_regret.csv"
+      ]
+    },
+    {
+      "limitations": [
         "Hotspot report depends on available Phase 8 profile artifacts.",
         "Benchmark rows are small-fixture runtime checks, not full-M5 runtime proof.",
         "250-item smoke-grid runtime is a bounded scaling probe, not 250-item full-grid evidence."

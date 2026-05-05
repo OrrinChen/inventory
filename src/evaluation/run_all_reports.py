@@ -21,6 +21,9 @@ from src.evaluation.phase8_runtime import (
     render_phase8_runtime_report,
 )
 from src.evaluation.regime_stress import build_demo_regime_stress_artifact
+from src.evaluation.rolling_decision_regret import (
+    build_demo_rolling_decision_regret_artifact,
+)
 from src.evaluation.rolling_horizon import build_demo_rolling_horizon_artifact
 from src.evaluation.scale_stability import build_demo_scale_stability_artifact
 from src.inventory.backorder_simulator import build_demo_backorder_artifact
@@ -188,6 +191,24 @@ def _report_specs() -> tuple[ReportSpec, ...]:
             ),
         ),
         ReportSpec(
+            name="rolling_decision_regret",
+            output_name="rolling_decision_regret_report.md",
+            mode="local_m5_rolling_validation_test_or_synthetic_demo",
+            reproduction_command=(
+                "python3 -m src.evaluation.rolling_decision_regret --real-m5 "
+                "--max-items 20 --lead-time-days 1 "
+                "--report-output reports/rolling_decision_regret_report.md "
+                "--table-output reports/tables/rolling_decision_regret.csv"
+            ),
+            limitations=(
+                "Committed artifact is a local 20-item M5 rolling validation/test run when "
+                "ignored M5 CSVs are available; the synthetic demo path validates CI without raw "
+                "data.",
+                "Oracle comparisons are retrospective test-window benchmarks, not deployable "
+                "selectors.",
+            ),
+        ),
+        ReportSpec(
             name="phase8_runtime",
             output_name="phase8_runtime_report.md",
             mode="phase8c_8d_runtime_hotspots_or_static_demo",
@@ -312,6 +333,18 @@ def _build_report_artifact(spec: ReportSpec, config: FinalEvidenceConfig) -> Rep
         existing = _existing_runtime_artifact(config.report_dir / spec.output_name)
         if existing is not None:
             return existing
+    if (
+        spec.name == "rolling_decision_regret"
+        and config.preserve_existing_reports
+        and (config.report_dir / spec.output_name).exists()
+    ):
+        existing = _existing_single_table_artifact(
+            report_path=config.report_dir / spec.output_name,
+            table_name="rolling_decision_regret",
+            table_path=config.report_dir / "tables" / "rolling_decision_regret.csv",
+        )
+        if existing is not None:
+            return existing
     if spec.name == "final_report":
         return build_demo_report()
     if spec.name == "m5_scale_stability":
@@ -324,6 +357,9 @@ def _build_report_artifact(spec: ReportSpec, config: FinalEvidenceConfig) -> Rep
         return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
     if spec.name == "decision_regret":
         artifact = build_demo_decision_regret_artifact()
+        return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
+    if spec.name == "rolling_decision_regret":
+        artifact = build_demo_rolling_decision_regret_artifact()
         return ReportArtifact(markdown=artifact.markdown, tables=artifact.tables)
     if spec.name == "phase8_runtime":
         hotspots = build_phase8_runtime_hotspots(

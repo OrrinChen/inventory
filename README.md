@@ -10,7 +10,7 @@ The project uses M5 retail demand data as the demand source and evaluates invent
 
 ## Current Phase
 
-Current phase: all required and optional roadmap phases are complete. The evidence closeout pass now includes a chunked 100-item real-M5 Phase 8 full-grid artifact across 3 lead times, 3 cost scenarios, and 3 uncertainty sources. The official scale-stability report is built from four completed 25-item chunks and marks `max_items=100` as completed. Phase 8D adds a bounded 250-item smoke-grid probe through the Phase 8C summary-only path; it is stored separately as `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv` and is not treated as 250-item full-grid evidence. `500` remains not run. Phase 10 decision regret, final PNG plots, and formal report tables continue to refresh from completed full-grid evidence by default.
+Current phase: all required and optional roadmap phases are complete. The evidence closeout pass now includes a chunked 100-item real-M5 Phase 8 full-grid artifact across 3 lead times, 3 cost scenarios, and 3 uncertainty sources. The official scale-stability report is built from four completed 25-item chunks and marks `max_items=100` as completed. Phase 8D adds a bounded 250-item smoke-grid probe through the Phase 8C summary-only path; it is stored separately as `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv` and is not treated as 250-item full-grid evidence. `500` remains not run. Phase 10B adds a separate rolling validation/test decision-regret report on a local 20-item M5 subset, while the original same-surface decision-regret report remains intact. Final PNG plots and formal Phase 8 tables continue to refresh from completed full-grid evidence by default.
 
 ## Reviewer Quickstart
 
@@ -79,6 +79,7 @@ Completed foundations:
 - Leakage-safe direct-horizon LightGBM point and quantile baselines, plus LightGBM residual-calibrated and split-conformal variants.
 - Phase 9 native LightGBM report at `reports/lightgbm_decision_report.md`, comparing LightGBM rows with naive, seasonal naive, and moving average baselines in the same simulator.
 - Phase 10 real-evidence selection analysis at `reports/decision_regret_report.md`, with source table `reports/tables/selection_regret.csv` built from the refreshed Phase 8 scale table.
+- Phase 10B rolling validation/test decision-regret report at `reports/rolling_decision_regret_report.md`, with source table `reports/tables/rolling_decision_regret.csv`. This report selects forecast-policy candidates on a validation window and evaluates them on a later test window; it is methodologically distinct from the same-surface Phase 10 report.
 - Phase 11 constrained replenishment report at `reports/constrained_replenishment_report.md`, with source table `reports/tables/constrained_replenishment.csv`.
 - Phase 12 backorder-vs-lost-sales report at `reports/backorder_vs_lost_sales_report.md`, with source table `reports/tables/backorder_vs_lost_sales.csv`.
 - Phase 13 calendar-regime stress report at `reports/calendar_regime_stress_report.md`, with source table `reports/tables/calendar_regime_stress.csv`.
@@ -227,6 +228,14 @@ Decision-regret smoke:
 python3 -m src.evaluation.decision_regret --help
 python3 -m src.evaluation.decision_regret --demo --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
 python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+```
+
+Rolling validation/test decision-regret smoke:
+
+```bash
+python3 -m src.evaluation.rolling_decision_regret --help
+python3 -m src.evaluation.rolling_decision_regret --demo --report-output reports/rolling_decision_regret_report.md --table-output reports/tables/rolling_decision_regret.csv
+python3 -m src.evaluation.rolling_decision_regret --real-m5 --max-items 20 --lead-time-days 1 --report-output reports/rolling_decision_regret_report.md --table-output reports/tables/rolling_decision_regret.csv
 ```
 
 Plot artifact generation:
