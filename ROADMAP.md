@@ -31,6 +31,7 @@ Completed:
 - Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and completed chunked 100-item Phase 8 full-grid evidence.
 - Phase 8C Simulation Runtime Reduction: runtime hotspot report, safe simulation-summary cache keys, summary-only simulator path, benchmark artifact, and final-package manifest integration.
 - Phase 8D 250-Item Smoke Probe: bounded chunked 250-item smoke-grid evidence through the summary-only path, smoke/full artifact separation, smoke-specific merged CSV, runtime report comparison, and formal-report guards that keep smoke rows out of full-grid decision-regret and plot refreshes.
+- Phase 8E 250-Item Full-Grid Evidence Refresh: completed five 50-item real-M5 full-grid chunks, merged them into `artifacts/phase8_scale/merged/m5_scale_stability_250.csv`, and refreshed the formal scale-stability, same-surface decision-regret, runtime, plot, and final-package artifacts from completed full-grid evidence.
 
 Current phase:
 
@@ -43,7 +44,7 @@ Deferred:
 Next autonomous action:
 
 ```text
-If continuing after Phase 10B, do not add new roadmap scope. The next useful work is to decide whether runtime budget allows a true 250-item full-grid chunked run or a larger rolling decision-regret refresh. The current report marks the chunked 100-item full-grid artifact as completed, the bounded 250-item smoke-grid probe as smoke_completed, and 500 as not_run.
+If continuing after Phase 8E, do not add new roadmap scope. The next useful work is to decide whether runtime budget allows a true 500-item full-grid chunked run or a larger rolling decision-regret refresh. The current report marks the chunked 100-item and 250-item full-grid artifacts as completed, keeps the bounded 250-item smoke-grid probe separate, and marks 500 as not_run.
 ```
 
 ## Project Positioning

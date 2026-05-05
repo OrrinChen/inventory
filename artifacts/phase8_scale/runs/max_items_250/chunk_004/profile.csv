@@ -1,0 +1,15 @@
+run_id,grid_mode,config_hash,max_items,chunk_index,store_count,item_count,item_store_series_count,lead_time_days,cost_scenario,uncertainty_source,forecast_model,policy_name,stage,elapsed_seconds,row_count
+phase8_scale,full,legacy,250,4,3,16,48,all,all,all,all,all,load_m5_subset,21.057492,91824
+phase8_scale,full,legacy,250,4,3,16,48,all,all,all,all,all,build_features,0.0,91824
+phase8_scale,full,legacy,250,4,3,16,48,all,all,all,all,all,build_forecasts,25.940373,12096
+phase8_scale,full,legacy,250,4,3,16,48,all,all,all,all,all,build_uncertainty,0.0,12096
+phase8_scale,full,legacy,250,4,3,16,48,1,all,all,all,all,evaluate_forecast_metrics,0.0,9
+phase8_scale,full,legacy,250,4,3,16,48,1,all,all,all,all,simulate_policy,143.785491,108
+phase8_scale,full,legacy,250,4,3,16,48,1,all,all,all,all,summarize_decision_metrics,0.0,108
+phase8_scale,full,legacy,250,4,3,16,48,3,all,all,all,all,evaluate_forecast_metrics,0.0,9
+phase8_scale,full,legacy,250,4,3,16,48,3,all,all,all,all,simulate_policy,148.737505,108
+phase8_scale,full,legacy,250,4,3,16,48,3,all,all,all,all,summarize_decision_metrics,0.0,108
+phase8_scale,full,legacy,250,4,3,16,48,7,all,all,all,all,evaluate_forecast_metrics,0.0,9
+phase8_scale,full,legacy,250,4,3,16,48,7,all,all,all,all,simulate_policy,150.766557,108
+phase8_scale,full,legacy,250,4,3,16,48,7,all,all,all,all,summarize_decision_metrics,0.0,108
+phase8_scale,full,legacy,250,4,3,16,48,all,all,all,all,all,build_report_tables,0.000693,324

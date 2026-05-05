@@ -1,0 +1,28 @@
+{
+  "artifact_dir": "artifacts/phase8_scale",
+  "cache_dir": "artifacts/cache",
+  "chunk_index": 4,
+  "chunk_size": 50,
+  "config_hash": "legacy",
+  "grid_mode": "full",
+  "item_end": 250,
+  "item_start": 200,
+  "lead_time_days_values": [
+    1,
+    3,
+    7
+  ],
+  "max_items": 250,
+  "profile_output": "artifacts/profile/phase8_runtime_profile.csv",
+  "run_id": "phase8_scale",
+  "scenario_names": [
+    "balanced",
+    "high_stockout_penalty",
+    "high_overstock_penalty"
+  ],
+  "uncertainty_sources": [
+    "heuristic_point_envelope",
+    "residual_calibrated_quantile",
+    "split_conformal_interval"
+  ]
+}

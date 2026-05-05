@@ -338,6 +338,31 @@ reports/phase8_runtime_report.md compares 100-item full-grid historical runtime,
 raw M5 CSVs remain untracked
 ```
 
+## Phase 8E 250 Full-Grid Evidence Validation
+
+Run after refreshing the formal 250-item full-grid chunks:
+
+```bash
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 250
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 250 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+```
+
+Expected result:
+
+```text
+artifacts/phase8_scale/merged/m5_scale_stability_250.csv exists
+reports/tables/m5_scale_stability.csv has max_items=[250]
+reports/tables/m5_scale_stability.csv has 1620 rows for the current five-chunk 250 run
+reports/tables/selection_regret.csv has max_items=[250]
+reports/m5_scale_stability_report.md marks 100=completed, 250=completed, and 500=not_run
+artifacts/manifest.json records the 250 full-grid artifact as the formal full-grid source
+artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv remains separate
+raw M5 CSVs remain untracked
+```
+
 ## LightGBM Forecast Validation
 
 Run these once Phase 9 LightGBM baseline modules exist:

@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/financial-evidence-release-packaging`
-Latest baseline commit before this update: `6e4fe12 feat: add Phase 8D 250-item smoke probe`
-Current phase: MVP complete; all required and optional roadmap phases completed; Phase 10B rolling validation/test decision regret completed
-Main blocker: 100-item Phase 8 full-grid evidence is complete and 250-item smoke evidence is complete, but 250/500 full-grid evidence remains not run
-Next recommended action: decide whether runtime budget allows a true 250-item full-grid chunked run or a larger rolling decision-regret refresh; keep the current resume claim scoped to chunked 100-item full-grid evidence, clearly labelled 250-item smoke-grid runtime probe, and local 20-item rolling validation/test decision-regret evidence
+Latest baseline commit before this update: `d71581a feat: add rolling decision regret`
+Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8E 250-item full-grid evidence refresh completed
+Main blocker: 100-item and 250-item Phase 8 full-grid evidence are complete, but 500 full-grid evidence remains not run
+Next recommended action: decide whether runtime budget allows a true 500-item full-grid chunked run; keep resume claims scoped to chunked 250-item full-grid evidence, clearly labelled simulated inventory costs, and local 20-item rolling validation/test decision-regret evidence
 
 ## Current Project State
 
@@ -18,6 +18,59 @@ Project name: Decision-Focused Inventory Optimization under Uncertainty
 This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, Phase 10B rolling validation/test decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, Phase 8D bounded smoke-grid scaling probe tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-05 Phase 8E 250-Item Full-Grid Evidence Refresh
+
+Commit: this milestone commit, `feat: complete 250-item Phase 8 evidence grid`
+
+What changed:
+
+- Completed five real-M5 250-item full-grid chunks using `chunk_size=50`.
+- Merged chunks into `artifacts/phase8_scale/merged/m5_scale_stability_250.csv`.
+- Refreshed the formal Phase 8 report and source tables from the 250-item full-grid artifact.
+- Refreshed same-surface decision regret and final PNG plots from completed full-grid evidence only.
+- Updated the final evidence-package manifest logic so the formal full-grid source advances from 100 to 250 when `m5_scale_stability_250.csv` exists.
+- Kept the earlier 250 smoke artifact separate at `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv`; it is now superseded by full-grid 250 evidence and still excluded from formal reports by default.
+
+Run commands:
+
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 0 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 1 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 2 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 3 --resume`
+- `python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 4 --resume`
+- `python3 -m src.evaluation.scale_stability --merge-chunks --max-items 250`
+- `python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 250 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables`
+- `python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv`
+- `python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots`
+- `python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv`
+
+Evidence status:
+
+- Formal Phase 8 table: `reports/tables/m5_scale_stability.csv`, 1620 rows, `max_items=[250]`.
+- 250 full-grid artifact: `artifacts/phase8_scale/merged/m5_scale_stability_250.csv`, 1620 rows, `lead_time_days=[1, 3, 7]`, scenarios `balanced`, `high_stockout_penalty`, and `high_overstock_penalty`, uncertainty sources `heuristic_point_envelope`, `residual_calibrated_quantile`, and `split_conformal_interval`.
+- Completed 250 chunks: `chunk_000` through `chunk_004`, all status `completed`, each with 324 scale rows.
+- Chunked row semantics: `max_items=250` records configured total item coverage; most chunks record `item_count=50`, and the last chunk can be smaller depending on available item/category/store filtering.
+- 250 smoke artifact: `artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv`, retained as separated runtime/plumbing probe and excluded from formal evidence by default.
+- 500 full-grid artifact: not present; `500` remains `not_run`.
+- Same-surface decision-regret table: `reports/tables/selection_regret.csv`, 9 rows, `max_items=[250]`.
+
+Runtime notes:
+
+- Existing chunk profiles show the simulator stage remains the bottleneck.
+- Stage sums by completed 250 chunk:
+  - chunk 000: `simulate_policy=2241.88s`, `build_forecasts=161.32s`, `load_m5_subset=46.07s`.
+  - chunk 001: `simulate_policy=1377.73s`, `build_forecasts=90.20s`, `load_m5_subset=32.15s`.
+  - chunk 002: `simulate_policy=1657.19s`, `build_forecasts=95.34s`, `load_m5_subset=30.54s`.
+  - chunk 003: `simulate_policy=1814.29s`, `build_forecasts=68.03s`, `load_m5_subset=19.30s`.
+  - chunk 004: `simulate_policy=443.29s`, `build_forecasts=25.94s`, `load_m5_subset=21.06s`.
+
+Known limitations:
+
+- 500-item full-grid evidence has not been run.
+- The 250 evidence is chunked, not one monolithic full-M5 run.
+- Decision regret from `reports/decision_regret_report.md` remains a same-surface selection analysis over refreshed decision-evidence rows; Phase 10B rolling validation/test remains separate and smaller.
+- Inventory costs remain simulated scenario outcomes under configurable lead-time and cost assumptions, not true Walmart replenishment logs.
 
 ### 2026-05-05 Phase 10B Rolling Validation/Test Decision Regret
 

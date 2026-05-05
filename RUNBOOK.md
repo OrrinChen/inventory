@@ -332,6 +332,36 @@ python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv 
 python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
 ```
 
+## Phase 8E 250-Item Full-Grid Refresh
+
+Use this path for formal 250-item full-grid evidence. It is separate from the smoke-grid path and
+writes `artifacts/phase8_scale/merged/m5_scale_stability_250.csv`:
+
+```bash
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 0 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 1 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 2 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 3 --resume
+python3 -m src.evaluation.scale_stability --real-m5 --max-items 250 --chunk-size 50 --chunk-index 4 --resume
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 250
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 250 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+python3 -m src.evaluation.decision_regret --from-scale-table reports/tables/m5_scale_stability.csv --report-output reports/decision_regret_report.md --table-output reports/tables/selection_regret.csv
+python3 -m src.reports.plots --table-path reports/tables/m5_scale_stability.csv --plot-dir artifacts/plots
+python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv
+```
+
+Expected outputs:
+
+```text
+artifacts/phase8_scale/runs/max_items_250/chunk_*/
+artifacts/phase8_scale/merged/m5_scale_stability_250.csv
+reports/tables/m5_scale_stability.csv
+reports/tables/selection_regret.csv
+```
+
+After this run, formal reports should show `100=completed`, `250=completed`, and `500=not_run`.
+The 250 smoke artifact can remain on disk, but it must not be mixed into formal full-grid evidence.
+
 ## Phase 9 LightGBM Baselines
 
 Validate the LightGBM feature and report plumbing with:

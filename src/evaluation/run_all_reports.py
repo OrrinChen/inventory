@@ -602,11 +602,21 @@ def _phase8_evidence_status_manifest() -> dict[str, Any]:
     full_250 = Path("artifacts/phase8_scale/merged/m5_scale_stability_250.csv")
     full_500 = Path("artifacts/phase8_scale/merged/m5_scale_stability_500.csv")
     formal_table = Path("reports/tables/m5_scale_stability.csv")
+    completed_full_grids = [
+        (max_items, artifact)
+        for max_items, artifact in ((100, full_100), (250, full_250), (500, full_500))
+        if artifact.exists()
+    ]
+    formal_max_items, formal_artifact = (
+        max(completed_full_grids, key=lambda entry: entry[0])
+        if completed_full_grids
+        else (100, full_100)
+    )
     return {
         "formal_full_grid": {
-            "max_items": 100,
-            "status": "completed" if full_100.exists() else "not_run",
-            "artifact": str(full_100),
+            "max_items": formal_max_items,
+            "status": "completed" if formal_artifact.exists() else "not_run",
+            "artifact": str(formal_artifact),
             "source_table": str(formal_table),
             "notes": (
                 "Formal decision-regret and plot refreshes use completed full-grid evidence by "
@@ -618,6 +628,7 @@ def _phase8_evidence_status_manifest() -> dict[str, Any]:
             "status": "smoke_completed" if smoke_250.exists() else "not_run",
             "artifact": str(smoke_250),
             "full_grid_artifact_exists": full_250.exists(),
+            "superseded_by_full_grid": full_250.exists(),
             "notes": (
                 "Smoke-grid chunks are stored under separate grid-mode/config-hash paths and "
                 "must not be treated as formal 250-item full-grid evidence."

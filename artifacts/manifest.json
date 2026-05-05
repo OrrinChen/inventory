@@ -3,14 +3,15 @@
   "phase8_evidence_status": {
     "bounded_smoke_grid": {
       "artifact": "artifacts/phase8_scale/merged/m5_scale_stability_250_smoke.csv",
-      "full_grid_artifact_exists": false,
+      "full_grid_artifact_exists": true,
       "max_items": 250,
       "notes": "Smoke-grid chunks are stored under separate grid-mode/config-hash paths and must not be treated as formal 250-item full-grid evidence.",
-      "status": "smoke_completed"
+      "status": "smoke_completed",
+      "superseded_by_full_grid": true
     },
     "formal_full_grid": {
-      "artifact": "artifacts/phase8_scale/merged/m5_scale_stability_100.csv",
-      "max_items": 100,
+      "artifact": "artifacts/phase8_scale/merged/m5_scale_stability_250.csv",
+      "max_items": 250,
       "notes": "Formal decision-regret and plot refreshes use completed full-grid evidence by default.",
       "source_table": "reports/tables/m5_scale_stability.csv",
       "status": "completed"
