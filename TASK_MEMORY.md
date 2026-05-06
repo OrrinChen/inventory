@@ -4,7 +4,7 @@
 
 Current branch: `codex/financial-evidence-release-packaging`
 Latest baseline commit before this update: `75a1f3a feat: complete expanded 500-item Phase 8 evidence grid`
-Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8F 500-item expanded FOODS full-grid evidence refresh completed; final release packaging audit completed; S-level documentation polish completed
+Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8F 500-item expanded FOODS full-grid evidence refresh completed; final release packaging audit completed; S-level documentation polish completed; public reproduction polish completed
 Main blocker: no current Phase 8 scale blocker; remaining limitation is that 500 uses expanded FOODS departments and is still chunked simulated-cost evidence, not a monolithic full-M5 or true Walmart inventory-cost run
 Next recommended action: keep resume claims scoped to chunked 500-item real-M5 evidence under simulated lead-time/cost assumptions, use `docs/s_case_study.md` as the concise public case study, and keep Phase 10B rolling validation/test decision-regret reported as a smaller separate local-M5 artifact; do not add Phase 18 or new feature scope
 
@@ -18,6 +18,33 @@ Project name: Decision-Focused Inventory Optimization under Uncertainty
 This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, Phase 10B rolling validation/test decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, Phase 8D bounded smoke-grid scaling probe tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-06 Public Reproduction Polish
+
+Commit: this milestone commit, `docs: clarify O1 public reproduction path`
+
+What changed:
+
+- Added the rank-disagreement image directly to the README first screen.
+- Split README reproduction guidance into a lightweight synthetic path and an optional local-M5
+  path for ignored raw CSV inputs.
+- Tightened the primary resume bullet to lead with M5 retail demand and chunked 500-item
+  expanded-FOODS evidence while preserving scenario-based simulated cost wording.
+- Added a docs regression test covering the README public reproduction boundary.
+
+Known limitations:
+
+- This is documentation-only polish; no algorithms, reports, or 500-item evidence were rerun.
+- M5 raw CSVs remain local ignored inputs and are not distributed with the repo.
+
+Validation:
+
+- `python3 -m pytest tests/test_phase16_closeout_docs.py -q` passed with 6 tests.
+- `python3 -m pytest -q` passed with 129 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- .` passed.
+- `git status --short -- data/raw/m5` produced no tracked raw-data changes.
 
 ### 2026-05-06 S-Level Documentation Polish
 

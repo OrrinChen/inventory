@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 DOCS = {
+    "readme": Path("README.md"),
     "case_study": Path("docs/case_study.md"),
     "s_case_study": Path("docs/s_case_study.md"),
     "interview_qa": Path("docs/interview_qa.md"),
@@ -40,6 +41,17 @@ def test_s_case_study_is_public_facing_and_boundary_safe() -> None:
     assert "scenario-based simulated costs" in case_study
     assert "not true retailer operations logs" in case_study
     assert "not a monolithic full-m5 run" in case_study
+
+
+def test_readme_surfaces_public_reproduction_boundary() -> None:
+    readme = _read(DOCS["readme"])
+
+    assert "simulated inventory decision layer" in readme
+    assert "artifacts/plots/rmse_rank_vs_inventory_cost_rank.png" in readme
+    assert "public reproduction paths" in readme
+    assert "synthetic path first" in readme
+    assert "optional real-m5 path" in readme
+    assert "does not commit or distribute raw m5 data" in readme
 
 
 def test_phase16_interview_qa_covers_required_topics() -> None:

@@ -10,7 +10,23 @@ Sharp thesis: lowest forecast error does not imply lowest inventory cost.
 
 Boundary: this is a simulated inventory decision layer, not true retailer operations logs.
 
+![RMSE rank vs inventory cost rank disagreement](artifacts/plots/rmse_rank_vs_inventory_cost_rank.png)
+
 The project uses M5 retail demand data as the demand source and evaluates inventory policies under explicit simulation assumptions for lead time, holding cost, stockout cost, and service levels. M5 does not provide real inventory logs, real replenishment lead times, or true stockout penalties, so inventory outcomes in this repo are simulated and must be reported as scenario-based results.
+
+## Public Reproduction Paths
+
+Use the synthetic path first. It requires no raw M5 CSVs and verifies the public report package:
+
+```bash
+python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml
+```
+
+Use the optional real-M5 path only when local ignored M5 files exist under `data/raw/m5/`. This refreshes reports from the already merged chunked 500-item expanded-FOODS evidence. This path does not commit or distribute raw M5 data:
+
+```bash
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+```
 
 ## Current Phase
 

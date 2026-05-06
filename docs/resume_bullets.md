@@ -2,8 +2,8 @@
 
 ## Primary Bullet
 
-Built a decision-focused inventory optimization framework on 500-item expanded-FOODS M5 evidence,
-using chunked forecast-to-replenishment simulation under configurable lead-time and
+Built a decision-focused inventory optimization framework on M5 retail demand data, using chunked
+500-item expanded-FOODS forecast-to-replenishment evidence under configurable lead-time and
 scenario-based simulated cost assumptions to show that forecast-error rankings can diverge from
 downstream inventory-cost rankings.
 
