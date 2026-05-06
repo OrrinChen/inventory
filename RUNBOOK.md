@@ -271,8 +271,8 @@ python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 -
 
 The chunked 100-item path covers all default lead times, cost scenarios, and uncertainty sources.
 It writes chunk-level rows: `max_items=100` records configured item coverage and `item_count=25`
-records each chunk's item count. At the current runtime profile, retry 250 and 500 only after
-reducing simulator runtime or reserving a longer local run window.
+records each chunk's item count. This is now historical evidence; the current formal Phase 8
+artifact is the chunked expanded-FOODS 500-item run described in Phase 8F below.
 
 ## Phase 8C Runtime Hotspots and Scaling Readiness
 

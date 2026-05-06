@@ -28,7 +28,7 @@ Completed:
 - Phase 16 Resume and Interview Closeout: case study, interview Q&A, resume bullets, one-pager, and docs tests.
 - Optional Phase 17 Research Extension: selected online rolling-horizon deployment simulation, report, source table, config, tests, and final-package integration.
 - Phase 10B Rolling Validation/Test Decision Regret: separate validation-window selection and later test-window evaluation, report, source table, and final-package manifest integration.
-- Evidence Refresh / Empirical Closeout: refreshed the bounded real-M5 Phase 8 artifact with pinball selector columns, connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and completed chunked 100-item Phase 8 full-grid evidence.
+- Evidence Refresh / Empirical Closeout: connected Phase 10 decision-regret analysis to real scale-stability evidence rows, regenerated Phase 9 with native LightGBM on the local 20-item subset, generated final PNG plot artifacts, and progressed formal Phase 8 evidence from chunked 100-item evidence through completed 250-item and expanded-FOODS 500-item full-grid artifacts.
 - Phase 8C Simulation Runtime Reduction: runtime hotspot report, safe simulation-summary cache keys, summary-only simulator path, benchmark artifact, and final-package manifest integration.
 - Phase 8D 250-Item Smoke Probe: bounded chunked 250-item smoke-grid evidence through the summary-only path, smoke/full artifact separation, smoke-specific merged CSV, runtime report comparison, and formal-report guards that keep smoke rows out of full-grid decision-regret and plot refreshes.
 - Phase 8E 250-Item Full-Grid Evidence Refresh: completed five 50-item real-M5 full-grid chunks, merged them into `artifacts/phase8_scale/merged/m5_scale_stability_250.csv`, and refreshed the formal scale-stability, same-surface decision-regret, runtime, plot, and final-package artifacts from completed full-grid evidence.
@@ -536,9 +536,10 @@ Target claim:
 Implementation note:
 
 ```text
-The committed Phase 8 artifact is a bounded chunked local-M5 100-item full-grid run.
-The CLI supports the full intended 100/250/500 item run; 250 and 500 should be executed after runtime reduction or with a longer local run window, and the report must state the exact max_items values actually run.
-Phase 8C reduced the next-run cost by adding summary-only simulation for Phase 8 chunks and cacheable simulation-summary artifacts. It did not create 250 or 500 evidence.
+The committed Phase 8 formal artifact is now a bounded chunked local-M5 500-item full-grid run.
+The 500-item run expands within FOODS across FOODS_1/FOODS_2/FOODS_3 for CA_1/CA_2/CA_3 because the historical FOODS_1-only scope cannot support 500 unique items.
+The 500-item result is chunked simulated-cost evidence, not a monolithic full-M5 run and not true Walmart inventory-cost evidence.
+Phase 10B rolling validation/test decision regret remains a smaller separate local-M5 artifact; same-surface decision regret is refreshed from the formal 500-item Phase 8 table.
 ```
 
 ## Phase 9: LightGBM Point and Quantile Baselines

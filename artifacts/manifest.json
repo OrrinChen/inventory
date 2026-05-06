@@ -1,4 +1,5 @@
 {
+  "evidence_scope_statement": "The current formal Phase 8 evidence is a chunked 500-item expanded-FOODS local-M5 run over FOODS_1/FOODS_2/FOODS_3 and CA_1/CA_2/CA_3. It is not a monolithic full-M5 run and not production inventory optimization.",
   "inventory_cost_statement": "All inventory costs in this package are simulated scenario outcomes based on M5 demand or synthetic no-data fixtures, not true Walmart inventory logs.",
   "phase8_evidence_status": {
     "bounded_smoke_grid": {
@@ -12,7 +13,23 @@
     "formal_full_grid": {
       "artifact": "artifacts/phase8_scale/merged/m5_scale_stability_500.csv",
       "max_items": 500,
-      "notes": "Formal decision-regret and plot refreshes use completed full-grid evidence by default.",
+      "notes": "Formal decision-regret and plot refreshes use completed full-grid evidence by default. The evidence is chunked simulated-cost evidence under configurable lead-time and cost assumptions, not a monolithic full-M5 or true Walmart inventory-cost run.",
+      "scope": {
+        "categories": [
+          "FOODS"
+        ],
+        "departments": [
+          "FOODS_1",
+          "FOODS_2",
+          "FOODS_3"
+        ],
+        "scope_note": "Expanded FOODS scope is required for max_items=500 because the historical FOODS_1-only scope has fewer than 500 unique items.",
+        "stores": [
+          "CA_1",
+          "CA_2",
+          "CA_3"
+        ]
+      },
       "source_table": "reports/tables/m5_scale_stability.csv",
       "status": "completed"
     },
@@ -49,14 +66,15 @@
     },
     {
       "limitations": [
-        "Formal full-grid evidence is currently the completed chunked 100-item local-M5 run.",
-        "The 250-item artifact is a smoke-grid probe only and is excluded from formal decision-regret and plot refreshes by default.",
-        "500-item evidence has not been run."
+        "Formal full-grid evidence is currently the completed chunked 500-item expanded-FOODS local-M5 run.",
+        "The 500-item run uses FOODS_1/FOODS_2/FOODS_3 within FOODS for CA_1/CA_2/CA_3 because the historical FOODS_1-only scope cannot supply 500 unique items.",
+        "The 500-item artifact is chunked simulated-cost evidence, not a monolithic full-M5 or true Walmart inventory-cost run.",
+        "The earlier 250-item smoke-grid probe is superseded by full-grid evidence and remains excluded from formal decision-regret and plot refreshes by default."
       ],
-      "mode": "chunked_100_full_grid_with_250_smoke_probe_or_synthetic_demo",
+      "mode": "chunked_expanded_foods_500_full_grid_with_250_smoke_probe",
       "name": "m5_scale_stability",
       "path": "reports/m5_scale_stability_report.md",
-      "reproduction_command": "python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables",
+      "reproduction_command": "python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables",
       "source_tables": [
         "artifacts/report_tables/m5_scale_stability__m5_scale_stability.csv",
         "artifacts/report_tables/m5_scale_stability__rank_disagreement_by_lead_time.csv",
@@ -186,6 +204,7 @@
       ]
     }
   ],
+  "rolling_regret_statement": "Phase 10B rolling validation/test decision regret is a smaller separate local-M5 artifact; same-surface decision regret is refreshed from the formal Phase 8 scale-stability table.",
   "run_configs": [
     "artifacts/run_configs/final_o1.yaml",
     "artifacts/run_configs/data_subset.yaml",

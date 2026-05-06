@@ -56,7 +56,10 @@ Add the design details:
 Then walk through the artifacts:
 
 - `reports/final_report.md` is the end-to-end report.
-- `reports/m5_scale_stability_report.md` records bounded local-M5 scale-stability evidence.
+- `reports/m5_scale_stability_report.md` records the formal chunked 500-item expanded-FOODS
+  scale-stability evidence over `FOODS_1/FOODS_2/FOODS_3` and `CA_1/CA_2/CA_3`.
+- `reports/rolling_decision_regret_report.md` is a smaller separate local-M5 rolling
+  validation/test artifact, not a 500-item rolling experiment.
 - `artifacts/manifest.json` lists all final reports, source tables, limitations, and reproduction
   commands.
 
@@ -80,6 +83,7 @@ Use the 20-minute version, then go deeper on the research and engineering trade-
 
 End with limitations and production next steps:
 
+- The 500-item evidence is chunked expanded-FOODS evidence, not a monolithic full-M5 run.
 - Real deployment would replace simulated cost assumptions with actual holding, stockout, service,
   lead-time, order-cycle, and substitution logs.
 - Real deployment would use rolling monitoring, data-quality checks, forecast recalibration,

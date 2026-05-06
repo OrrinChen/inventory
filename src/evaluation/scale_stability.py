@@ -364,13 +364,7 @@ def build_merged_chunk_scale_stability_artifact(
             "completed chunk artifacts with identical grid settings."
         ),
     ]
-    commands = [
-        "python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 "
-        "--chunk-size 25 --chunk-index 0 --resume",
-        "python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100",
-        "python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 "
-        "--report-output reports/m5_scale_stability_report.md --table-dir reports/tables",
-    ]
+    commands = _merged_chunk_repro_commands(config)
     markdown = render_scale_stability_report(
         tables,
         assumptions=assumptions,
@@ -379,6 +373,42 @@ def build_merged_chunk_scale_stability_artifact(
         evidence_status=evidence_status,
     )
     return ScaleStabilityArtifact(markdown=markdown, tables=tables)
+
+
+def _merged_chunk_repro_commands(config: ScaleStabilityConfig) -> list[str]:
+    max_items = max(config.max_items_values)
+    chunk_size = 50 if max_items >= 250 else 25
+    last_chunk_index = max(0, (max_items + chunk_size - 1) // chunk_size - 1)
+    subset_flags = " ".join(
+        [
+            *_repeat_flag("--category", config.categories),
+            *_repeat_flag("--department", config.departments),
+            *_repeat_flag("--store", config.stores),
+        ]
+    )
+    subset_flags = f" {subset_flags}" if subset_flags else ""
+    return [
+        (
+            "for i in {0.."
+            f"{last_chunk_index}"
+            "}; do python3 -m src.evaluation.scale_stability --real-m5 "
+            f"--max-items {max_items}{subset_flags} --chunk-size {chunk_size} "
+            '--chunk-index "$i" --resume; done'
+        ),
+        (
+            "python3 -m src.evaluation.scale_stability --merge-chunks "
+            f"--max-items {max_items}{subset_flags}"
+        ),
+        (
+            "python3 -m src.evaluation.scale_stability --from-merged-chunks "
+            f"--max-items {max_items}{subset_flags} "
+            "--report-output reports/m5_scale_stability_report.md --table-dir reports/tables"
+        ),
+    ]
+
+
+def _repeat_flag(flag: str, values: Sequence[str]) -> list[str]:
+    return [f"{flag} {value}" for value in values]
 
 
 def build_real_m5_scale_stability_chunk(

@@ -167,7 +167,9 @@ def render_phase8_runtime_report(
             "The table below compares available profiled evidence surfaces. "
             "`100-item full-grid historical runtime` refers to the previously completed "
             "chunked full-grid evidence. `250-item smoke-grid actual runtime` appears only "
-            "after bounded smoke chunks have actually been run."
+            "after bounded smoke chunks have actually been run. Larger full-grid rows, such "
+            "as 250-item or 500-item full runtime, appear only when corresponding completed "
+            "profile artifacts exist."
         ),
         _markdown_table(_runtime_comparison_table(hotspots)),
         "## Repeated Computation Audit",
@@ -190,11 +192,14 @@ def render_phase8_runtime_report(
         "## Limitations",
         "\n".join(
             [
-                "- This report does not claim that 250-item or 500-item full-grid M5 evidence "
-                "exists.",
-                "- A 250-item smoke-grid row, when present, is a bounded scaling probe only.",
-                "- Existing 100-item evidence was produced as chunked evidence, not one "
-                "monolithic run.",
+                "- Runtime comparison rows are derived from available profile artifacts; they "
+                "should not be interpreted as monolithic full-M5 runtimes.",
+                "- A 250-item smoke-grid row, when present, is a bounded scaling probe only "
+                "and remains separate from full-grid evidence.",
+                "- Completed 100/250/500 full-grid evidence, when present, is chunked "
+                "local-M5 evidence rather than one monolithic run.",
+                "- The 500-item full-grid runtime uses the expanded FOODS_1/FOODS_2/FOODS_3 "
+                "scope when those profile artifacts are present.",
                 "- Benchmark rows are small-fixture runtime checks, not a substitute for full "
                 "M5 reruns.",
                 "- Inventory costs remain simulated under configurable assumptions, not real "

@@ -78,7 +78,7 @@ The core thesis remains `forecast accuracy != decision quality`.
 ## Reproducibility Guide
 
 ```bash
-python3 -m src.evaluation.scale_stability --real-m5 --max-items 100 --chunk-size 25 --chunk-index 0 --resume
-python3 -m src.evaluation.scale_stability --merge-chunks --max-items 100
-python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 100 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
+for i in {0..9}; do python3 -m src.evaluation.scale_stability --real-m5 --max-items 500 --category FOODS --department FOODS_1 --department FOODS_2 --department FOODS_3 --store CA_1 --store CA_2 --store CA_3 --chunk-size 50 --chunk-index "$i" --resume; done
+python3 -m src.evaluation.scale_stability --merge-chunks --max-items 500 --category FOODS --department FOODS_1 --department FOODS_2 --department FOODS_3 --store CA_1 --store CA_2 --store CA_3
+python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 500 --category FOODS --department FOODS_1 --department FOODS_2 --department FOODS_3 --store CA_1 --store CA_2 --store CA_3 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables
 ```

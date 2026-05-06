@@ -1,2 +1,2 @@
 benchmark_name,baseline_runtime_seconds,optimized_runtime_seconds,speedup,notes
-phase8_summary_only_fixture,0.543107,0.450093,1.206655,Trace-producing simulator vs summary-only simulator on a small fixture; summary-only avoids daily trace materialization.
+phase8_summary_only_fixture,1.903253,2.202922,0.863967,Trace-producing simulator vs summary-only simulator on a small fixture; summary-only avoids daily trace materialization.

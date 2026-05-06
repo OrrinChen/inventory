@@ -146,18 +146,24 @@ def _report_specs() -> tuple[ReportSpec, ...]:
         ReportSpec(
             name="m5_scale_stability",
             output_name="m5_scale_stability_report.md",
-            mode="chunked_100_full_grid_with_250_smoke_probe_or_synthetic_demo",
+            mode="chunked_expanded_foods_500_full_grid_with_250_smoke_probe",
             reproduction_command=(
                 "python3 -m src.evaluation.scale_stability --from-merged-chunks "
-                "--max-items 100 "
+                "--max-items 500 --department FOODS_1 --department FOODS_2 "
+                "--department FOODS_3 "
                 "--report-output reports/m5_scale_stability_report.md --table-dir reports/tables"
             ),
             limitations=(
-                "Formal full-grid evidence is currently the completed chunked 100-item "
-                "local-M5 run.",
-                "The 250-item artifact is a smoke-grid probe only and is excluded from formal "
-                "decision-regret and plot refreshes by default.",
-                "500-item evidence has not been run.",
+                "Formal full-grid evidence is currently the completed chunked 500-item "
+                "expanded-FOODS local-M5 run.",
+                "The 500-item run uses FOODS_1/FOODS_2/FOODS_3 within FOODS for "
+                "CA_1/CA_2/CA_3 because the historical FOODS_1-only scope cannot supply "
+                "500 unique items.",
+                "The 500-item artifact is chunked simulated-cost evidence, not a monolithic "
+                "full-M5 or true Walmart inventory-cost run.",
+                "The earlier 250-item smoke-grid probe is superseded by full-grid evidence "
+                "and remains excluded from formal decision-regret and plot refreshes by "
+                "default.",
             ),
         ),
         ReportSpec(
@@ -581,6 +587,16 @@ def _build_manifest(
             "All inventory costs in this package are simulated scenario outcomes based on M5 "
             "demand or synthetic no-data fixtures, not true Walmart inventory logs."
         ),
+        "evidence_scope_statement": (
+            "The current formal Phase 8 evidence is a chunked 500-item expanded-FOODS local-M5 "
+            "run over FOODS_1/FOODS_2/FOODS_3 and CA_1/CA_2/CA_3. It is not a monolithic "
+            "full-M5 run and not production inventory optimization."
+        ),
+        "rolling_regret_statement": (
+            "Phase 10B rolling validation/test decision regret is a smaller separate local-M5 "
+            "artifact; same-surface decision regret is refreshed from the formal Phase 8 "
+            "scale-stability table."
+        ),
         "reports": report_entries,
         "phase8_evidence_status": _phase8_evidence_status_manifest(),
         "run_configs": run_configs,
@@ -618,9 +634,29 @@ def _phase8_evidence_status_manifest() -> dict[str, Any]:
             "status": "completed" if formal_artifact.exists() else "not_run",
             "artifact": str(formal_artifact),
             "source_table": str(formal_table),
+            "scope": (
+                {
+                    "categories": ["FOODS"],
+                    "departments": ["FOODS_1", "FOODS_2", "FOODS_3"],
+                    "stores": ["CA_1", "CA_2", "CA_3"],
+                    "scope_note": (
+                        "Expanded FOODS scope is required for max_items=500 because the "
+                        "historical FOODS_1-only scope has fewer than 500 unique items."
+                    ),
+                }
+                if formal_max_items == 500
+                else {
+                    "categories": ["FOODS"],
+                    "departments": ["FOODS_1"],
+                    "stores": ["CA_1", "CA_2", "CA_3"],
+                    "scope_note": "Historical bounded FOODS_1 local-M5 subset.",
+                }
+            ),
             "notes": (
                 "Formal decision-regret and plot refreshes use completed full-grid evidence by "
-                "default."
+                "default. The evidence is chunked simulated-cost evidence under configurable "
+                "lead-time and cost assumptions, not a monolithic full-M5 or true Walmart "
+                "inventory-cost run."
             ),
         },
         "bounded_smoke_grid": {

@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/financial-evidence-release-packaging`
-Latest baseline commit before this update: `d71581a feat: add rolling decision regret`
-Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8F 500-item expanded FOODS full-grid evidence refresh completed
+Latest baseline commit before this update: `75a1f3a feat: complete expanded 500-item Phase 8 evidence grid`
+Current phase: MVP complete; all required and optional roadmap phases completed; Phase 8F 500-item expanded FOODS full-grid evidence refresh completed; final release packaging audit completed
 Main blocker: no current Phase 8 scale blocker; remaining limitation is that 500 uses expanded FOODS departments and is still chunked simulated-cost evidence, not a monolithic full-M5 or true Walmart inventory-cost run
-Next recommended action: run final validation/review and keep resume claims scoped to chunked 500-item real-M5 evidence under simulated lead-time/cost assumptions, with Phase 10B rolling validation/test decision-regret still reported as a smaller separate local-M5 artifact
+Next recommended action: keep resume claims scoped to chunked 500-item real-M5 evidence under simulated lead-time/cost assumptions, with Phase 10B rolling validation/test decision-regret still reported as a smaller separate local-M5 artifact; do not add Phase 18 or new feature scope
 
 ## Current Project State
 
@@ -18,6 +18,49 @@ Project name: Decision-Focused Inventory Optimization under Uncertainty
 This folder is the O1 project root. It now contains the Codex workflow skeleton, data foundation, deterministic forecast baselines, residual-calibrated quantile forecasts, split conformal interval forecasts, LightGBM point and quantile baseline code paths, lost-sales and backorder simulators, inventory policy layer, stress-test runners, the main RMSE-vs-inventory-cost experiment runner, decision-focused selection utilities, decision-regret utilities, Phase 10B rolling validation/test decision-regret utilities, a constrained replenishment optimizer, a calendar-regime stress evaluator, a bootstrap stability evaluator, a rolling-horizon deployment simulator, a final report builder, Phase 8 scale-stability evidence tooling, Phase 8C runtime hotspot and scaling-readiness tooling, Phase 8D bounded smoke-grid scaling probe tooling, a Phase 9 LightGBM decision report path, a Phase 10 decision-regret report path, a Phase 11 constrained-replenishment report path, a Phase 12 fulfillment-mode comparison report path, a Phase 13 calendar-regime stress report path, a Phase 14 bootstrap robustness report path, a Phase 15 final evidence package runner with manifest artifacts, Phase 16 resume/interview closeout docs, and the selected Optional Phase 17 rolling-horizon extension.
 
 ## Evidence Refresh / Empirical Closeout
+
+### 2026-05-06 Final Release Audit and Resume Packaging Freeze
+
+Commit: this milestone commit, `docs: finalize O1 release packaging`
+
+What changed:
+
+- Audited README, ROADMAP, RUNBOOK, VALIDATION, TASK_MEMORY, reports, docs, and
+  `artifacts/manifest.json` for claim consistency.
+- Updated release-facing docs so resume claims focus on chunked 500-item expanded-FOODS simulated
+  evidence instead of production or true Walmart inventory-cost claims.
+- Updated `docs/resume_bullets.md`, `docs/project_one_pager.md`, and `docs/case_study.md` to
+  state that the 500-item evidence is chunked, uses `FOODS_1/FOODS_2/FOODS_3` for
+  `CA_1/CA_2/CA_3`, and that rolling validation/test regret is a smaller separate local-M5
+  artifact.
+- Updated final-package manifest generation so `artifacts/manifest.json` records the 500-item
+  expanded-FOODS full-grid artifact as the formal Phase 8 source and keeps the 250 smoke-grid probe
+  separate.
+- Refreshed `reports/m5_scale_stability_report.md` from existing merged 500-item chunks and
+  refreshed `reports/phase8_runtime_report.md` from existing profile artifacts.
+- Refreshed the final evidence package with
+  `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml`.
+
+Known limitations:
+
+- The 500 evidence is chunked expanded-FOODS simulated-cost evidence, not a monolithic full-M5 run.
+- Inventory costs remain simulated scenario outcomes under configurable lead-time and cost
+  assumptions, not true Walmart replenishment logs.
+- Phase 10B rolling validation/test decision regret remains a smaller separate local-M5 artifact;
+  same-surface decision regret is refreshed from the formal 500-item Phase 8 table.
+- The runtime benchmark remains a small fixture benchmark, not full-M5 runtime proof.
+
+Validation:
+
+- `python3 -m src.evaluation.scale_stability --from-merged-chunks --max-items 500 --department FOODS_1 --department FOODS_2 --department FOODS_3 --report-output reports/m5_scale_stability_report.md --table-dir reports/tables`
+- `python3 -m src.evaluation.phase8_runtime --report-output reports/phase8_runtime_report.md --hotspot-output reports/tables/phase8_runtime_hotspots.csv --benchmark --benchmark-output reports/tables/phase8_runtime_benchmark.csv`
+- `python3 -m src.evaluation.run_all_reports --config configs/final_o1.yaml`
+- `python3 -m pytest tests/test_phase16_closeout_docs.py -q`
+- `python3 -m pytest -q` passed with 127 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- .` passed.
+- `git status --short -- data/raw/m5` produced no tracked raw-data changes.
 
 ### 2026-05-05 Phase 8F 500-Item Expanded FOODS Full-Grid Evidence Refresh
 

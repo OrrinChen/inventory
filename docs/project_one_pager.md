@@ -19,6 +19,11 @@ residual-calibrated quantiles, split conformal intervals, LightGBM baseline path
 backorder simulators, newsvendor/service-level/CVaR-style policies, constrained replenishment,
 calendar-regime stress tests, bootstrap stability summaries, and a final evidence package.
 
+The current formal empirical scale artifact is a chunked 500-item expanded-FOODS local-M5 run over
+`FOODS_1/FOODS_2/FOODS_3` and `CA_1/CA_2/CA_3`. It uses all three committed lead-time settings,
+all three committed cost scenarios, and the three uncertainty sources used in Phase 8. The older
+250-item smoke-grid probe remains separate and is not mixed into formal full-grid evidence.
+
 ## Assumptions
 
 M5 provides retail demand, hierarchy, calendar, and price data. It does not provide real inventory
@@ -29,19 +34,23 @@ scenario outcomes, not true Walmart inventory costs.
 
 - RMSE rank and inventory-cost rank can disagree under identical simulator assumptions.
 - Calibrated uncertainty and conformal upper bounds can change stockout and fill-rate trade-offs.
-- Selecting by downstream validation cost can reduce decision regret compared with selecting by
-  RMSE alone.
+- Same-surface selection regret is refreshed from the 500-item Phase 8 table, while rolling
+  validation/test decision regret is reported as a smaller separate local-M5 artifact.
 - Shared budget and capacity constraints change allocation decisions relative to independent
   SKU-level policies.
 - Backorder and lost-sales fulfillment modes can produce different policy rankings.
 
 ## Limitations
 
-- The main final report path is synthetic no-data; empirical M5 artifacts are bounded local runs.
-- Simulated costs are configured assumptions, not real Walmart inventory logs.
+- The 500-item evidence is chunked expanded-FOODS evidence, not a monolithic full-M5 run.
+- Simulated costs are configured lead-time and cost assumptions, not real Walmart inventory logs.
+- The rolling validation/test regret artifact is smaller than the Phase 8 scale artifact and should
+  not be described as a 500-item rolling experiment.
 - Native LightGBM refresh requires the optional LightGBM/OpenMP runtime locally.
-- Full 100/250/500-item scale evidence is supported but should be treated as a longer local run.
-- Chart rendering is deferred; `artifacts/report_tables/` contains plot-ready CSV sources.
+- The synthetic final report path validates packaging mechanics; empirical scale claims should use
+  `reports/m5_scale_stability_report.md` and `reports/tables/m5_scale_stability.csv`.
+- Chart PNGs are generated under `artifacts/plots/`, with source CSVs under
+  `artifacts/report_tables/`.
 
 ## Reproduction
 
