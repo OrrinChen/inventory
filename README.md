@@ -3,8 +3,12 @@
 O1 is a decision-focused OR/ML project built around one question:
 
 ```text
-Does the lowest-error demand forecast produce the lowest inventory cost?
+Can the lowest-RMSE forecast still produce higher inventory cost?
 ```
+
+Sharp thesis: lowest forecast error does not imply lowest inventory cost.
+
+Boundary: this is a simulated inventory decision layer, not true retailer operations logs.
 
 The project uses M5 retail demand data as the demand source and evaluates inventory policies under explicit simulation assumptions for lead time, holding cost, stockout cost, and service levels. M5 does not provide real inventory logs, real replenishment lead times, or true stockout penalties, so inventory outcomes in this repo are simulated and must be reported as scenario-based results.
 
@@ -19,7 +23,8 @@ Read these first:
 1. `reports/final_report.md` for the end-to-end forecast-to-decision story.
 2. `artifacts/manifest.json` for every final report, source table, limitation, and reproduction command.
 3. `reports/m5_scale_stability_report.md` for refreshed bounded local-M5 rank-disagreement evidence.
-4. `docs/project_one_pager.md` and `docs/interview_qa.md` for interview-ready framing.
+4. `docs/s_case_study.md` for the concise public case study and first rank-disagreement visual.
+5. `docs/project_one_pager.md` and `docs/interview_qa.md` for interview-ready framing.
 
 Regenerate the final evidence package:
 
