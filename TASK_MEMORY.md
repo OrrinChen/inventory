@@ -3,11 +3,22 @@
 ## Latest Status
 
 Current branch: `codex/inventoryflowopt-phase9`
-Latest commit: this milestone commit, `feat: add limited milp activation extension`
-Current phase: roadmap complete through Phase 12B
+Latest commit: this milestone commit, `docs: freeze InventoryFlowOpt resume packaging`
+Current phase: roadmap complete and frozen through Phase 12B
 Main blocker: none
-Next recommended action: freeze the InventoryFlowOpt MVP package. Further local-M5 or larger MILP
-experiments are optional only if raw M5 data and runtime budget are available.
+Next recommended action: use the README Hero Result and `docs/RESUME.md` wording for applications.
+Further local-M5, larger SAA, or larger MILP experiments are optional only if raw M5 data and
+runtime budget are available.
+
+Freeze note:
+
+- Phase 12A is the scale-up presentation layer: the largest public-synthetic run is 75 SKUs, 6
+  warehouses, 12 regions, and 2 demand scenarios. It is not production scale.
+- Phase 12B is the OR interview defense layer: a limited small-instance MILP activation extension
+  with binary stocking decisions, fixed stocking costs, linking constraints, and max-active
+  warehouse limits.
+- The main resume claim should lead with preserved simulated OOS fill rate, then solve-time and
+  model-size reductions. Do not recast the project as a production fulfillment optimizer.
 
 ## Completed Phases
 

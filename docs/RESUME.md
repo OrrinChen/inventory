@@ -11,24 +11,27 @@ decision-cost evaluation.
 
 ## One-line resume bullet
 
-Built a Pyomo/HiGHS stochastic inventory placement optimizer for multi-warehouse e-commerce
-fulfillment, benchmarking deterministic planning, base-stock/newsvendor heuristics, random/reduced
-SAA, and sparse SKU-warehouse activation under simulated OOS cost and fill-rate evaluation.
+Built InventoryFlowOpt, a Pyomo/HiGHS stochastic inventory placement optimizer for multi-warehouse
+fulfillment; maintained simulated OOS fill rate while reducing solve time by 94.3%, variables by
+62.2%, and fulfillment arcs by 83.3% via sparse SKU-warehouse activation on a public-synthetic
+scale-up benchmark.
 
-## Stronger technical bullet
+## Two-line technical bullet
 
-Built InventoryFlowOpt, a Pyomo/HiGHS stochastic inventory placement benchmark over M5-derived or
-public synthetic M5-style demand scenarios and a synthetic two-echelon fulfillment network;
-benchmarked deterministic planning, base-stock/newsvendor heuristics, random/reduced SAA, and
-sparse SKU-warehouse activation, reporting model-size reduction, runtime, OOS cost, fill rate, and
-stockout metrics.
+Built InventoryFlowOpt, a Pyomo/HiGHS stochastic inventory placement optimizer over M5-style demand
+scenarios and a synthetic two-echelon fulfillment network, benchmarking deterministic planning,
+base-stock/newsvendor heuristics, random/reduced SAA, and sparse SKU-warehouse activation.
 
-## Hero-result bullet
+Maintained simulated OOS fill rate while reducing solve time by 94.3%, variables by 62.2%, and
+fulfillment arcs by 83.3% on the largest public-synthetic scale-up run; added a limited MILP
+SKU-warehouse activation extension with binary stocking decisions and fixed stocking costs.
+
+## Reproducible fixture bullet
 
 Built InventoryFlowOpt, a Pyomo/HiGHS stochastic inventory placement benchmark for multi-warehouse
 e-commerce fulfillment. Maintained simulated OOS fill rate while reducing solve time by 90.7%,
 extensive-form variables by 59.8%, and fulfillment arcs by 80.0% versus dense SAA on the same
-selected scenario set in a reproducible 50-SKU / 5-warehouse / 10-region public benchmark.
+selected scenario set in a reproducible 50-SKU / 5-warehouse / 10-region public fixture.
 
 ## Local scale-up bullet
 
@@ -61,7 +64,9 @@ open-source and reproducible with HiGHS.
 - Do not claim real Walmart inventory costs, replenishment logs, or fulfillment paths.
 - Do not claim a novel stochastic programming algorithm.
 - Do not claim production-scale MPI stochastic optimization.
-- Do not claim integer batch-ordering or fixed-charge MILP unless a future extension actually adds it.
+- Do not claim production-scale MILP, integer batch-ordering, carton constraints, or fixed-charge
+  network design; the current MILP path is a limited small-instance SKU-warehouse activation
+  extension.
 
 ## Validation commands
 

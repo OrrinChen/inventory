@@ -10,26 +10,34 @@ constraints are uncertain.
 
 ## Hero Result
 
-The HR-facing result is intentionally business-readable: sparse SKU-warehouse activation reduces
-the extensive-form model size while preserving held-out simulated service metrics. The committed
-hero artifact uses a public synthetic M5-style fixture so reviewers can reproduce it without raw M5
-files; optional local runs can swap in real M5 sales CSVs.
+The HR-facing result is intentionally business-readable: sparse SKU-warehouse activation preserves
+held-out simulated service metrics while reducing solve time and extensive-form model size.
 
+On the largest public-synthetic scale-up run
+(`75 SKUs / 6 warehouses / 12 demand regions / 2 demand scenarios`), sparse activation maintained
+simulated OOS fill rate while reducing:
+
+- solve time by **94.3%**
+- extensive-form variables by **62.2%**
+- fulfillment arcs by **83.3%**
+
+versus dense SAA on the same selected scenario set.
+
+The smaller public synthetic M5-style fixture remains the quick reviewer reproduction path:
 Maintained simulated OOS fill rate while reducing solve time by **90.7%**, extensive-form
 variables by **59.8%**, and fulfillment arcs by **80.0%** versus dense SAA on the same selected
 scenario set in the committed 50-SKU / 5-warehouse / 10-region / 2-scenario public benchmark.
-These are simulated decision metrics, not real retailer operations logs.
 
 Phase 12A adds a separate local scale-up benchmark path for larger public-synthetic or optional
 local-M5 runs. It is meant to demonstrate scale readiness, not production scale.
-Local scale-up benchmark: Maintained simulated OOS fill rate while reducing solve time by
-**94.3%**, variables by **62.2%**, and fulfillment arcs by **83.3%** versus dense SAA on the same
-selected scenario set in a 75-SKU / 6-warehouse / 12-region public-synthetic run.
 
 Phase 12B adds a limited MILP extension for small-instance OR discussion: binary SKU-warehouse
 stocking decisions, fixed stocking costs, placement/replenishment linking constraints, and an
 optional maximum active warehouses per SKU. This path is intentionally small-instance and not
 production scale.
+
+All costs are simulated decision costs under a synthetic two-echelon fulfillment network, not real
+retailer operations logs.
 
 - Hero report: `reports/hero_result.md`
 - Medium benchmark summary: `reports/medium_benchmark_summary.csv`
