@@ -22,6 +22,9 @@ def evaluate_policy_oos(
     initial_inventory = {
         (row.sku_id, row.warehouse_id): row.quantity for row in plan.placement_rows
     }
+    replenishment = defaultdict(float)
+    for row in plan.replenishment_rows:
+        replenishment[(row.sku_id, row.warehouse_id, row.day)] += row.quantity
 
     total_demand = 0.0
     fulfilled_units = 0.0
@@ -32,18 +35,23 @@ def evaluate_policy_oos(
 
     for scenario_id in scenario_ids:
         inventory = defaultdict(float, initial_inventory)
-        for row in _oos_rows_for_scenario(scenarios, scenario_id):
-            warehouse_id = region_to_warehouse[row.region_id]
-            key = (row.sku_id, warehouse_id)
-            demand = row.demand
-            fulfilled = min(inventory[key], demand)
-            shortage = demand - fulfilled
-            inventory[key] -= fulfilled
-            total_demand += demand
-            fulfilled_units += fulfilled
-            shortage_units += shortage
-            holding_unit_cost, stockout_unit_cost = sku_cost[row.sku_id]
-            stockout_cost += shortage * stockout_unit_cost
+        rows_by_period = _oos_rows_by_period(scenarios, scenario_id)
+        for period in sorted(rows_by_period):
+            for (sku_id, warehouse_id, day), quantity in replenishment.items():
+                if day == period:
+                    inventory[(sku_id, warehouse_id)] += quantity
+            for row in rows_by_period[period]:
+                warehouse_id = region_to_warehouse[row.region_id]
+                key = (row.sku_id, warehouse_id)
+                demand = row.demand
+                fulfilled = min(inventory[key], demand)
+                shortage = demand - fulfilled
+                inventory[key] -= fulfilled
+                total_demand += demand
+                fulfilled_units += fulfilled
+                shortage_units += shortage
+                _holding_unit_cost, stockout_unit_cost = sku_cost[row.sku_id]
+                stockout_cost += shortage * stockout_unit_cost
         holding_cost += sum(
             quantity * sku_cost[sku_id][0]
             for (sku_id, _warehouse_id), quantity in inventory.items()
@@ -63,12 +71,11 @@ def evaluate_policy_oos(
     )
 
 
-def _oos_rows_for_scenario(scenarios: DemandScenarioBundle, scenario_id: str):
-    return sorted(
-        (
-            row
-            for row in scenarios.demand_rows
-            if row.set_name == "oos" and row.scenario_id == scenario_id
-        ),
-        key=lambda row: (row.period, row.sku_id, row.region_id),
-    )
+def _oos_rows_by_period(scenarios: DemandScenarioBundle, scenario_id: str):
+    rows_by_period = defaultdict(list)
+    for row in scenarios.demand_rows:
+        if row.set_name == "oos" and row.scenario_id == scenario_id:
+            rows_by_period[row.period].append(row)
+    for rows in rows_by_period.values():
+        rows.sort(key=lambda row: (row.sku_id, row.region_id))
+    return rows_by_period

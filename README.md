@@ -42,11 +42,11 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 3 Status
+## Phase 4 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
-non-solver heuristic baselines:
+non-solver heuristic baselines. Phase 4 adds the first Pyomo optimization baseline:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -68,9 +68,13 @@ non-solver heuristic baselines:
 - capacity projection for warehouse-feasible placement plans
 - lightweight held-out OOS evaluation metrics
 - `run-policy` CLI command
+- deterministic mean-demand Pyomo model
+- HiGHS solve path through Pyomo Appsi
+- placement and planned replenishment extraction from solved variables
+- deterministic-fit metrics, model stats, and held-out OOS evaluation
+- `solve-deterministic` CLI command
 
-No mathematical optimization model is implemented yet. Pyomo, HiGHS, Gurobi, SAA, and sparse
-activation arrive in later phases.
+SAA, scenario reduction, sparse activation, Gurobi, and mpi-sppy remain deferred.
 
 ## Quickstart
 
@@ -88,6 +92,12 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-policy \
   --config configs/tiny.yaml \
   --sales-csv examples/m5_sales_tiny.csv \
   --policy base_stock \
+  --train-scenarios 3 \
+  --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-deterministic \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
   --train-scenarios 3 \
   --oos-scenarios 2
 python3 -m pytest -q
@@ -118,6 +128,15 @@ by default:
 
 - `placement.csv`
 - `replenishment.csv`
+- `oos_metrics.csv`
+
+Phase 4 writes deterministic optimization artifacts under `data/generated/deterministic_tiny/` by
+default:
+
+- `placement.csv`
+- `replenishment.csv`
+- `model_stats.csv`
+- `deterministic_metrics.csv`
 - `oos_metrics.csv`
 
 The final project should produce:

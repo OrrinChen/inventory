@@ -8,15 +8,14 @@ Completed:
 - Phase 1: synthetic fulfillment network generator
 - Phase 2: M5-derived demand scenario sampler
 - Phase 3: heuristic baselines
+- Phase 4: deterministic mean-demand optimization
 
 Current phase:
 
-- Phase 4: deterministic mean-demand optimization
+- Phase 5: random SAA extensive form
 
 Deferred:
 
-- Pyomo deterministic model
-- HiGHS solve path
 - SAA extensive form
 - scenario reduction
 - sparse activation
@@ -117,6 +116,17 @@ Acceptance criteria:
 ## Phase 4: Deterministic Mean-Demand Optimization
 
 Goal: implement the first Pyomo model using mean demand over training scenarios.
+
+Tasks:
+
+- [x] Build deterministic mean-demand tables from train scenarios.
+- [x] Add Pyomo model with demand balance, inventory balance, warehouse capacity,
+      replenishment-capacity, and eligibility-aware fulfillment arcs.
+- [x] Add HiGHS solve path through Pyomo Appsi.
+- [x] Extract deterministic placement and planned replenishment policy tables.
+- [x] Add deterministic-fit metrics and held-out OOS policy metrics.
+- [x] Add `solve-deterministic` CLI command.
+- [x] Add tests for model components, solve diagnostics, output tables, and CLI.
 
 Acceptance criteria:
 

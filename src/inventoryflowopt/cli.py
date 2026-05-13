@@ -36,7 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="inventoryflowopt",
         description=(
             "Stochastic inventory placement and replenishment optimization benchmark. "
-            "Phase 3 exposes synthetic network generation, demand scenarios, and heuristics."
+            "Phase 4 exposes deterministic mean-demand optimization with HiGHS."
         ),
     )
     parser.add_argument("--verbose", action="store_true", help="Enable debug logging.")
@@ -139,6 +139,49 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    deterministic = subparsers.add_parser(
+        "solve-deterministic",
+        help="Solve deterministic mean-demand optimization and evaluate OOS.",
+    )
+    deterministic.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    deterministic.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    deterministic.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend. Phase 4 supports highs.",
+    )
+    deterministic.add_argument(
+        "--output-dir",
+        type=Path,
+        help=(
+            "Directory for deterministic solution tables. Defaults to config outputs.generated_dir."
+        ),
+    )
+    deterministic.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    deterministic.add_argument(
+        "--max-stores", type=int, help="Optional store/region limit for demos."
+    )
+    deterministic.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Number of train scenarios. Defaults to config scenarios.train_scenarios.",
+    )
+    deterministic.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -198,24 +241,7 @@ def main(argv: list[str] | None = None) -> int:
             args.output_dir
             or config.outputs.generated_dir / f"policy_{args.policy}_{config.experiment.name}"
         )
-        network = generate_network(config)
-        sales_rows = load_m5_sales_wide(
-            args.sales_csv,
-            max_items=args.max_items,
-            max_stores=args.max_stores,
-        )
-        observations = transform_sales_to_demand(
-            sales_rows,
-            max_skus=config.network.num_skus,
-            max_regions=config.network.num_regions,
-        )
-        bundle = sample_demand_scenarios(
-            observations,
-            horizon_days=config.network.horizon_days,
-            train_scenarios=args.train_scenarios or config.scenarios.train_scenarios,
-            oos_scenarios=args.oos_scenarios or config.scenarios.oos_scenarios,
-            seed=config.experiment.seed,
-        )
+        network, bundle = _network_and_scenarios(config, args)
         plan = _build_policy(args.policy, network, bundle)
         metrics = evaluate_policy_oos(network, bundle, plan)
         written = [*write_policy_tables(plan, output_dir), write_metrics(metrics, output_dir)]
@@ -236,6 +262,50 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
+    if args.command == "solve-deterministic":
+        from inventoryflowopt.models.deterministic import solve_deterministic_mean
+        from inventoryflowopt.models.model_stats import write_model_stats
+
+        config = load_config(args.config)
+        output_dir = (
+            args.output_dir
+            or config.outputs.generated_dir / f"deterministic_{config.experiment.name}"
+        )
+        network, bundle = _network_and_scenarios(config, args)
+        result = solve_deterministic_mean(
+            network,
+            bundle,
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+        )
+        written = [
+            *write_policy_tables(result.plan, output_dir),
+            write_model_stats(result.stats, output_dir),
+            write_metrics(
+                result.deterministic_metrics,
+                output_dir,
+                filename="deterministic_metrics.csv",
+            ),
+            write_metrics(result.oos_metrics, output_dir),
+        ]
+        LOGGER.info("solved deterministic model and wrote outputs in %s", output_dir)
+        print(
+            json.dumps(
+                {
+                    "policy_name": result.plan.policy_name,
+                    "solver_name": args.solver,
+                    "output_dir": str(output_dir),
+                    "tables_written": len(written),
+                    "model_stats": result.stats.to_row(),
+                    "deterministic_metrics": result.deterministic_metrics.to_row(),
+                    "oos_metrics": result.oos_metrics.to_row(),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
     parser.print_help()
     return 0
 
@@ -246,6 +316,28 @@ def _build_policy(policy_name, network, bundle):
     if policy_name == "newsvendor":
         return build_newsvendor_policy(network, bundle)
     raise ValueError(f"unsupported policy: {policy_name}")
+
+
+def _network_and_scenarios(config, args):
+    network = generate_network(config)
+    sales_rows = load_m5_sales_wide(
+        args.sales_csv,
+        max_items=args.max_items,
+        max_stores=args.max_stores,
+    )
+    observations = transform_sales_to_demand(
+        sales_rows,
+        max_skus=config.network.num_skus,
+        max_regions=config.network.num_regions,
+    )
+    bundle = sample_demand_scenarios(
+        observations,
+        horizon_days=config.network.horizon_days,
+        train_scenarios=args.train_scenarios or config.scenarios.train_scenarios,
+        oos_scenarios=args.oos_scenarios or config.scenarios.oos_scenarios,
+        seed=config.experiment.seed,
+    )
+    return network, bundle
 
 
 if __name__ == "__main__":

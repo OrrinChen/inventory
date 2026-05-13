@@ -8,6 +8,7 @@ from inventoryflowopt.evaluation.oos_simulator import evaluate_policy_oos
 from inventoryflowopt.network.generator import generate_network
 from inventoryflowopt.policies.base_stock import build_base_stock_policy
 from inventoryflowopt.policies.newsvendor import build_newsvendor_policy
+from inventoryflowopt.policies.schema import PolicyPlan, ReplenishmentRow
 
 
 def test_base_stock_policy_outputs_nonnegative_capacity_feasible_plan() -> None:
@@ -49,6 +50,30 @@ def test_heuristic_policies_can_be_evaluated_on_oos_paths() -> None:
     assert metrics.shortage_units >= 0
     assert 0 <= metrics.fill_rate <= 1
     assert metrics.total_cost >= 0
+
+
+def test_oos_evaluator_applies_planned_replenishment() -> None:
+    network, scenarios = _network_and_scenarios()
+    plan = PolicyPlan(
+        policy_name="replenishment_only_fixture",
+        placement_rows=[],
+        replenishment_rows=[
+            ReplenishmentRow(
+                policy_name="replenishment_only_fixture",
+                sku_id="SKU_0001",
+                fc_id="FC_01",
+                warehouse_id=warehouse.warehouse_id,
+                day=1,
+                quantity=100.0,
+            )
+            for warehouse in network.warehouses
+        ],
+    )
+
+    metrics = evaluate_policy_oos(network, scenarios, plan)
+
+    assert metrics.fulfilled_units > 0
+    assert metrics.fill_rate > 0
 
 
 def _network_and_scenarios():

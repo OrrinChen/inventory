@@ -4,15 +4,21 @@ Run from the `InventoryFlowOpt/` directory.
 
 ## Install
 
-For Phase 0 smoke checks:
+For Phase 4 smoke checks with optimization dependencies:
 
 ```bash
-python3 -m pip install -e ".[dev]"
+python3 -m pip install -e ".[dev,optimization]"
 ```
 
-The optimization phases will later add optional solver extras. Gurobi should remain optional.
+If your system pip is too old to editable-install a `pyproject.toml` project, use:
 
-## Phase 0/3 Smoke
+```bash
+python3 -m pip install --user pytest ruff pyomo highspy PyYAML
+```
+
+HiGHS is the default public solver through `highspy` / Pyomo Appsi. Gurobi remains optional.
+
+## Phase 0/4 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -29,6 +35,12 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-policy \
   --policy base_stock \
   --train-scenarios 3 \
   --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-deterministic \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --train-scenarios 3 \
+  --oos-scenarios 2
 python3 -m pytest -q
 ```
 
@@ -38,6 +50,8 @@ tables are generated artifacts and are intentionally ignored by git.
 `--output-dir` is supplied.
 `run-policy` writes Phase 3 heuristic plan and OOS metric CSVs to
 `data/generated/policy_<policy>_tiny/` by default.
+`solve-deterministic` writes Phase 4 Pyomo/HiGHS solution artifacts to
+`data/generated/deterministic_tiny/` by default.
 
 To use local raw M5 data, replace the fixture path with a local ignored sales file such as
 `data/raw/m5/sales_train_evaluation.csv`. The project treats that file as a demand source only; it
@@ -45,7 +59,7 @@ does not include fulfillment network, inventory, or replenishment logs.
 
 ## Intended Reviewer Flow
 
-The first three steps are now implemented. Later phases should fill in the rest of this sequence:
+The first four steps are now implemented. Later phases should fill in the rest of this sequence:
 
 1. Generate synthetic fulfillment network.
 2. Build M5-derived demand scenarios.

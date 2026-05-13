@@ -27,11 +27,16 @@ class OosMetrics:
         return asdict(self)
 
 
-def write_metrics(metrics: OosMetrics, output_dir: str | Path) -> Path:
+def write_metrics(
+    metrics: OosMetrics,
+    output_dir: str | Path,
+    *,
+    filename: str = "oos_metrics.csv",
+) -> Path:
     """Write one-row OOS metrics CSV."""
     target = Path(output_dir)
     target.mkdir(parents=True, exist_ok=True)
-    path = target / "oos_metrics.csv"
+    path = target / filename
     row = metrics.to_row()
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(row))

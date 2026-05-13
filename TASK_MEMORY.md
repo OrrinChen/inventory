@@ -2,11 +2,11 @@
 
 ## Latest Status
 
-Current branch: `codex/inventoryflowopt-phase3`
-Latest committed baseline before Phase 3: `43b2e1d feat: add M5 demand scenario sampler`
+Current branch: `codex/inventoryflowopt-phase4`
+Latest committed baseline before Phase 4: `2d8f6e6 feat: add heuristic policy baselines`
 Current phase: Phase 4 deterministic mean-demand optimization
 Main blocker: none
-Next recommended action: implement Phase 4 deterministic mean-demand optimization
+Next recommended action: implement Phase 5 random SAA extensive form
 
 ## Completed Phases
 
@@ -144,6 +144,44 @@ Known limitations:
   scenario demand paths.
 - No Pyomo model, SAA model, solver path, or optimization benchmark exists yet.
 
+### Phase 4: Deterministic Mean-Demand Optimization
+
+Commit: this milestone commit, `feat: add deterministic optimization baseline`
+
+What changed:
+
+- Added deterministic mean-demand table construction from train scenarios.
+- Added the first Pyomo optimization model with demand balance, inventory balance, initial
+  warehouse capacity, period warehouse capacity, replenishment capacity, and eligibility-aware
+  fulfillment arcs.
+- Added HiGHS solve path through Pyomo Appsi.
+- Added model stats output: objective, runtime, variable count, constraint count, solver, and
+  termination condition.
+- Extracted placement and planned replenishment tables from solved variables.
+- Added deterministic-fit metrics and held-out OOS evaluation metrics.
+- Updated OOS evaluator so planned replenishment arrives by period before demand is served.
+- Added `solve-deterministic` CLI command.
+- Added tests for model construction, solve diagnostics, OOS evaluation, replenishment handling,
+  and CLI artifacts.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 4 commands and dependency notes.
+
+Validation:
+
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli solve-deterministic --config
+  configs/tiny.yaml --sales-csv examples/m5_sales_tiny.csv --solver highs --train-scenarios 3
+  --oos-scenarios 2` passed and wrote 5 CSV tables under
+  `data/generated/deterministic_tiny/`.
+- `python3 -m pytest -q` passed: 25 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
+
+Known limitations:
+
+- This is deterministic mean-demand planning, not stochastic SAA.
+- The model is an LP relaxation with continuous quantities; integer ordering is deferred.
+- Gurobi and commercial solver paths remain optional and unimplemented.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -160,6 +198,11 @@ Known limitations:
   stockout costs.
   Date: 2026-05-13
 
+- Decision: use Pyomo Appsi + highspy for the Phase 4 public solve path.
+  Reason: it keeps the optimization baseline open-source and reproducible without a commercial
+  solver license.
+  Date: 2026-05-13
+
 ## Known Limitations
 
 - The network, costs, capacities, and SLA parameters are synthetic by design.
@@ -168,6 +211,7 @@ Known limitations:
 
 ## Next Steps
 
-1. Implement deterministic mean-demand optimization formulation.
-2. Add a HiGHS/Pyomo solve path for `configs/tiny.yaml`.
-3. Compare deterministic optimization against Phase 3 heuristic OOS metrics.
+1. Implement random SAA-N extensive form with shared first-stage variables.
+2. Add tests that first-stage variables are nonanticipative and second-stage variables are
+   scenario-specific.
+3. Compare deterministic mean-demand planning against random SAA on held-out demand paths.

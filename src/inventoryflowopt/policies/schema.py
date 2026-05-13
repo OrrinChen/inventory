@@ -52,17 +52,19 @@ def write_policy_tables(plan: PolicyPlan, output_dir: str | Path) -> list[Path]:
     target.mkdir(parents=True, exist_ok=True)
     rows_by_table = plan.to_table_rows()
     written: list[Path] = []
-    for table_name in ("placement", "replenishment"):
+    fieldnames = {
+        "placement": ["policy_name", "sku_id", "warehouse_id", "quantity"],
+        "replenishment": ["policy_name", "sku_id", "fc_id", "warehouse_id", "day", "quantity"],
+    }
+    for table_name, fields in fieldnames.items():
         path = target / f"{table_name}.csv"
-        _write_csv(path, rows_by_table[table_name])
+        _write_csv(path, rows_by_table[table_name], fields)
         written.append(path)
     return written
 
 
-def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
-    if not rows:
-        raise ValueError(f"cannot write empty policy table: {path}")
+def _write_csv(path: Path, rows: list[dict[str, Any]], fieldnames: list[str]) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
