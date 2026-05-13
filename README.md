@@ -42,13 +42,14 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 8 Status
+## Phase 9 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
 non-solver heuristic baselines. Phase 4 added the first Pyomo optimization baseline. Phase 5 adds
 the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls. Phase 7 adds
-dense-vs-sparse SKU-warehouse activation. Phase 8 adds stress configs and bottleneck diagnostics:
+dense-vs-sparse SKU-warehouse activation. Phase 8 adds stress configs and bottleneck diagnostics.
+Phase 9 adds a tiny serial PH-style prototype:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -95,8 +96,12 @@ dense-vs-sparse SKU-warehouse activation. Phase 8 adds stress configs and bottle
 - synthetic stress-demand scaling through generated SKU weights and region multipliers
 - `diagnose` CLI command for capacity, stockout, SLA, and sparse-activation diagnostics
 - formal Phase 8 report artifact at `reports/stress_diagnostics.csv`
+- minimal mpi-sppy-style scenario creator with ROOT nonanticipative variables
+- one-pass serial PH-style consensus prototype over tiny selected scenarios
+- `run-ph-prototype` CLI command comparing the prototype against extensive-form SAA
+- formal Phase 9 report artifact at `reports/ph_prototype_comparison.csv`
 
-Gurobi and mpi-sppy remain deferred.
+Industrial MPI / cluster-scale mpi-sppy runs and Gurobi remain deferred.
 
 ## Quickstart
 
@@ -163,6 +168,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose \
   --train-scenarios 3 \
   --oos-scenarios 2 \
   --activation-top-k 1
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11
 python3 -m pytest -q
 ```
 
@@ -246,6 +259,16 @@ warehouse capacity utilization, top stockout SKUs on held-out demand paths, regi
 SLA eligibility, and warehouse-region arcs removed by sparse activation. These are synthetic
 stress diagnostics over a synthetic network, not real retailer operational bottlenecks.
 
+Phase 9 writes a tiny PH-style prototype comparison under `data/generated/ph_prototype_N<n>_tiny/`
+by default:
+
+- `ph_prototype_comparison.csv`
+
+The same table is also written to `reports/ph_prototype_comparison.csv`. This prototype is a serial
+one-pass PH-style consensus comparison against extensive-form SAA on a tiny scenario set. It is not
+industrial MPI scaling, does not require mpi-sppy, and is not presented as a replacement for the
+extensive-form benchmark.
+
 The final project should produce:
 
 - `reports/results_summary.csv`
@@ -253,6 +276,8 @@ The final project should produce:
 - `reports/model_stats.csv`
 - `reports/ablation_sparse_activation.csv`
 - `reports/ablation_scenario_reduction.csv`
+- `reports/stress_diagnostics.csv`
+- `reports/ph_prototype_comparison.csv`
 
 The most important final tables are baseline comparison, dense-vs-sparse activation, and
 random-SAA-vs-scenario-reduced-SAA at the same scenario budget.

@@ -2,8 +2,8 @@
 
 ## Latest Status
 
-Current branch: `codex/inventoryflowopt-phase8`
-Latest commit: this milestone commit, `feat: add stress diagnostics`
+Current branch: `codex/inventoryflowopt-phase9`
+Latest commit: this milestone commit, `feat: add ph prototype comparison`
 Current phase: Phase 10 final report and README first-screen table
 Main blocker: none
 Next recommended action: implement Phase 10 final report and README first-screen benchmark table.
@@ -402,7 +402,51 @@ Known limitations:
   synthetic network; they are not real retailer operational incidents.
 - `stress_diagnostics.csv` is produced for the selected stress config, not an all-config
   benchmark grid.
-- Phase 9 mpi-sppy / PH remains optional and deferred.
+- Industrial MPI / cluster-scale mpi-sppy runs remain deferred.
+
+### Phase 9: Optional mpi-sppy / PH Prototype
+
+Commit: this milestone commit, `feat: add ph prototype comparison`
+
+What changed:
+
+- Added a minimal mpi-sppy-style scenario creator that records a `ROOT` node and first-stage
+  nonanticipative `place[...]` and `replenish[...]` variable names.
+- Added a tiny one-pass serial PH-style consensus prototype that solves one-scenario subproblems,
+  averages first-stage decisions by selected scenario probabilities, and evaluates the consensus
+  plan on held-out demand paths.
+- Compared the serial PH-style consensus plan against extensive-form SAA on the same selected
+  scenario set.
+- Added `run-ph-prototype` CLI command.
+- Added generated `ph_prototype_comparison.csv` output and formal
+  `reports/ph_prototype_comparison.csv`.
+- Added fixture-backed tests for the scenario creator, same-scenario-set comparison, conservative
+  report wording, and CLI artifacts.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 9 commands and limitations.
+
+Validation:
+
+- `python3 -m pytest tests/test_phase9_ph_prototype.py -q` passed: 3 tests.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --solver highs --num-scenarios 2
+  --train-scenarios 5 --oos-scenarios 2 --selection-seed 11` passed and wrote
+  `data/generated/ph_prototype_N2_tiny/ph_prototype_comparison.csv` plus
+  `reports/ph_prototype_comparison.csv`.
+- Tiny smoke comparison used scenarios `train_004,train_005`; extensive-form OOS total cost was
+  `145.8464`, and serial PH-style consensus OOS total cost was `157.0984`.
+- Full Phase 0/9 validation smoke from `VALIDATION.md` passed, including `run-ph-prototype` and
+  required artifact checks.
+- `python3 -m pytest -q` passed: 43 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
+
+Known limitations:
+
+- This is a tiny serial PH-style prototype, not industrial MPI scaling.
+- The implementation does not require mpi-sppy and does not claim mpi-sppy cluster performance.
+- The consensus step is a one-pass average of independent scenario subproblem decisions; it is
+  included as an explanatory decomposition prototype, not as a replacement for extensive-form SAA.
 
 ## Important Decisions
 
@@ -449,10 +493,15 @@ Known limitations:
   assumptions.
   Date: 2026-05-13
 
+- Decision: Phase 9 uses a tiny serial PH-style consensus prototype without mpi-sppy dependency.
+  Reason: the roadmap only calls for a small prototype and explicitly forbids implying industrial
+  MPI scaling unless actually tested.
+  Date: 2026-05-13
+
 ## Known Limitations
 
 - The network, costs, capacities, and SLA parameters are synthetic by design.
-- mpi-sppy / PH is optional and must not be claimed unless actually implemented and tested.
+- Industrial MPI / cluster-scale mpi-sppy performance is not implemented and must not be claimed.
 - Gurobi is optional and must not be required for the default validation path.
 
 ## Next Steps

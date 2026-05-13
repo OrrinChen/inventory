@@ -18,7 +18,7 @@ python3 -m pip install --user pytest ruff pyomo highspy PyYAML
 
 HiGHS is the default public solver through `highspy` / Pyomo Appsi. Gurobi remains optional.
 
-## Phase 0/8 Smoke
+## Phase 0/9 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -82,6 +82,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose \
   --train-scenarios 3 \
   --oos-scenarios 2 \
   --activation-top-k 1
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11
 python3 -m pytest -q
 ```
 
@@ -106,6 +114,9 @@ tables are generated artifacts and are intentionally ignored by git.
 `diagnose` writes the Phase 8 stress diagnostics table to
 `data/generated/diagnostics_<experiment>/` by default, and writes the formal report to
 `reports/stress_diagnostics.csv`.
+`run-ph-prototype` writes the Phase 9 tiny serial PH-style comparison to
+`data/generated/ph_prototype_N<n>_tiny/` by default, and writes the formal report to
+`reports/ph_prototype_comparison.csv`.
 
 Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
 are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
@@ -117,7 +128,7 @@ does not include fulfillment network, inventory, or replenishment logs.
 
 ## Intended Reviewer Flow
 
-The first eight steps are now implemented. Later phases should fill in the rest of this sequence:
+The first nine steps are now implemented. Later phases should fill in the rest of this sequence:
 
 1. Generate synthetic fulfillment network.
 2. Build M5-derived demand scenarios.
@@ -127,8 +138,9 @@ The first eight steps are now implemented. Later phases should fill in the rest 
 6. Solve scenario-reduced SAA with the same scenario budget.
 7. Run dense vs sparse activation ablation.
 8. Run stress diagnostics for capacity, stockout, SLA, long-tail, and regional-spike configs.
-9. Evaluate all policies on held-out demand paths.
-10. Generate final report tables.
+9. Run the tiny serial PH-style prototype comparison against extensive form.
+10. Evaluate all policies on held-out demand paths.
+11. Generate final report tables.
 
 ## Phase 8 Stress Configs
 
@@ -153,6 +165,24 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose \
   --oos-scenarios 2 \
   --selection-seed 11 \
   --activation-top-k 1
+```
+
+## Phase 9 PH-Style Prototype
+
+The PH prototype is intentionally tiny and serial. It creates scenario metadata with a `ROOT`
+nonanticipativity node, solves one-scenario subproblems, averages first-stage decisions into a
+consensus plan, and compares that plan against the extensive form on the same selected scenarios.
+It does not claim industrial MPI scaling and does not require mpi-sppy.
+
+```bash
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11
 ```
 
 ## Boundary Notes

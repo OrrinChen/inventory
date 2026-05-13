@@ -445,6 +445,61 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    ph = subparsers.add_parser(
+        "run-ph-prototype",
+        help="Run tiny serial PH-style prototype against extensive-form SAA.",
+    )
+    ph.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    ph.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    ph.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend.",
+    )
+    ph.add_argument(
+        "--num-scenarios",
+        type=int,
+        required=True,
+        help="Tiny scenario count for the PH-style prototype.",
+    )
+    ph.add_argument(
+        "--selection-seed",
+        type=int,
+        help="Seed for tiny train scenario selection.",
+    )
+    ph.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Directory for PH prototype table. Defaults to config outputs.generated_dir.",
+    )
+    ph.add_argument(
+        "--report-dir",
+        type=Path,
+        help="Directory for formal PH prototype report. Defaults to config outputs.report_dir.",
+    )
+    ph.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    ph.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    ph.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Train scenario pool size. Defaults to max(config train, num-scenarios).",
+    )
+    ph.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -820,6 +875,54 @@ def main(argv: list[str] | None = None) -> int:
                     **summary,
                     "scenario_name": config.experiment.name,
                     "policy": plan.policy_name,
+                    "output_dir": str(output_dir),
+                    "report_dir": str(report_dir),
+                    "tables_written": len(written),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
+    if args.command == "run-ph-prototype":
+        from inventoryflowopt.solvers.ph_prototype import (
+            run_serial_ph_prototype_comparison,
+            write_ph_prototype_table,
+        )
+
+        config = load_config(args.config)
+        output_dir = (
+            args.output_dir
+            or config.outputs.generated_dir
+            / f"ph_prototype_N{args.num_scenarios}_{config.experiment.name}"
+        )
+        report_dir = args.report_dir or config.outputs.report_dir
+        network, bundle = _network_and_scenarios(
+            config,
+            args,
+            train_scenarios=max(
+                args.train_scenarios or config.scenarios.train_scenarios,
+                args.num_scenarios,
+            ),
+        )
+        result = run_serial_ph_prototype_comparison(
+            network,
+            bundle,
+            scenario_count=args.num_scenarios,
+            selection_seed=args.selection_seed or config.experiment.seed,
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+        )
+        written = [
+            write_ph_prototype_table(result.rows, output_dir),
+            write_ph_prototype_table(result.rows, report_dir),
+        ]
+        LOGGER.info("ran tiny serial PH-style prototype in %s", output_dir)
+        print(
+            json.dumps(
+                {
+                    **result.summary(),
                     "output_dir": str(output_dir),
                     "report_dir": str(report_dir),
                     "tables_written": len(written),

@@ -13,6 +13,7 @@ Completed:
 - Phase 6: scenario-reduced SAA with random SAA control
 - Phase 7: sparse SKU-warehouse activation
 - Phase 8: stress scenarios and diagnostics
+- Phase 9: tiny serial PH-style prototype
 
 Current phase:
 
@@ -20,7 +21,7 @@ Current phase:
 
 Deferred:
 
-- mpi-sppy / PH prototype
+- industrial MPI / cluster-scale mpi-sppy runs
 - Gurobi optional backend
 
 ## Phase 0: Project Skeleton and Guardrails
@@ -227,6 +228,16 @@ Acceptance criteria:
 ## Phase 9: Optional mpi-sppy / PH Prototype
 
 Goal: small optional prototype only; not part of MVP.
+
+Tasks:
+
+- [x] Add a minimal mpi-sppy-style scenario creator with ROOT nonanticipative variables.
+- [x] Add a one-pass serial PH-style consensus prototype over tiny selected scenarios.
+- [x] Compare the serial PH-style consensus plan against extensive-form SAA on the same scenario
+      set.
+- [x] Add `run-ph-prototype` CLI command.
+- [x] Write `ph_prototype_comparison.csv` and formal `reports/ph_prototype_comparison.csv`.
+- [x] Keep report wording explicit that this is not industrial MPI scaling.
 
 Acceptance criteria:
 
