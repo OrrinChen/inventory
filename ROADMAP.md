@@ -15,10 +15,11 @@ Completed:
 - Phase 8: stress scenarios and diagnostics
 - Phase 9: serial multi-round Progressive Hedging plus optional mpi-sppy backend
 - Phase 10: final report and README first-screen table
+- Phase 11: hero benchmark and resume packaging
 
 Current phase:
 
-- Roadmap complete through Phase 10
+- Roadmap complete through Phase 11
 
 Deferred:
 
@@ -271,3 +272,27 @@ Acceptance criteria:
 - [x] report includes dense-vs-sparse ablation
 - [x] report includes random-SAA vs scenario-reduced-SAA same-budget comparison
 - [x] all metrics are OOS on held-out demand paths
+
+## Phase 11: Hero Benchmark and Resume Packaging
+
+Goal: make the completed benchmark easier for HR and non-OR readers to understand without adding
+new algorithms.
+
+Tasks:
+
+- [x] Add `run-hero-benchmark` CLI command.
+- [x] Add public synthetic M5-style fixture fallback when raw M5 files are unavailable.
+- [x] Generate `reports/hero_result.md`.
+- [x] Generate `reports/medium_benchmark_summary.csv`.
+- [x] Generate `reports/medium_sparse_ablation.csv`.
+- [x] Generate `reports/medium_oos_metrics.csv`.
+- [x] Add `docs/RESUME.md` with pitch, resume bullets, safe claims, and forbidden claims.
+- [x] Update README first screen with a business-readable hero result.
+
+Acceptance criteria:
+
+- [x] hero benchmark artifacts are generated from existing deterministic, SAA,
+      scenario-reduction, and sparse-activation components
+- [x] public artifact is reproducible without raw M5 data
+- [x] README and resume docs keep costs framed as simulated decision costs
+- [x] no real Walmart fulfillment network or production-scale MPI claims are introduced

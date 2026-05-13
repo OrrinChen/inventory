@@ -18,7 +18,7 @@ python3 -m pip install --user pytest ruff pyomo highspy PyYAML
 
 HiGHS is the default public solver through `highspy` / Pyomo Appsi. Gurobi remains optional.
 
-## Phase 0/9 Smoke
+## Phase 0/11 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -109,6 +109,13 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-final-report \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --selection-seed 11
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-hero-benchmark \
+  --config configs/hero_public.yaml \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 6 \
+  --oos-scenarios 2 \
+  --random-seeds 1,2
 python3 -m pytest -q
 ```
 
@@ -140,6 +147,11 @@ algorithms.
 `run-final-report` writes Phase 10 report artifacts to `reports/` by default:
 `results_summary.csv`, `oos_metrics.csv`, `model_stats.csv`, `README_FIRST_SCREEN_TABLE.md`, and
 `final_report.md`.
+`run-hero-benchmark` writes Phase 11 HR-facing artifacts to `reports/` by default:
+`hero_result.md`, `medium_benchmark_summary.csv`, `medium_sparse_ablation.csv`, and
+`medium_oos_metrics.csv`. If `--sales-csv` is omitted, it uses a public synthetic M5-style demand
+fixture generated in memory; pass a local ignored M5 sales CSV to use real M5-derived demand
+signals.
 
 Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
 are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
@@ -164,7 +176,9 @@ The first nine steps are now implemented. Later phases should fill in the rest o
 9. Run the tiny serial PH-style prototype comparison against extensive form.
 10. Evaluate all policies on held-out demand paths.
 11. Generate final report tables.
-12. Read `reports/README_FIRST_SCREEN_TABLE.md` and `reports/final_report.md`.
+12. Generate the hero benchmark package for README/resume use.
+13. Read `reports/README_FIRST_SCREEN_TABLE.md`, `reports/final_report.md`,
+    `reports/hero_result.md`, and `docs/RESUME.md`.
 
 ## Phase 8 Stress Configs
 

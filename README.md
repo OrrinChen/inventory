@@ -1,4 +1,4 @@
-# InventoryFlowOpt
+# InventoryFlowOpt: Stochastic Inventory Placement for E-commerce Fulfillment
 
 InventoryFlowOpt studies how demand uncertainty can be incorporated directly into inventory
 placement, replenishment, and fulfillment decisions for e-commerce operations.
@@ -7,6 +7,24 @@ This project is the stochastic optimization extension to the older decision-focu
 evaluation work. The old project asks whether lower forecast error leads to better inventory cost.
 InventoryFlowOpt asks how to model and solve inventory decisions when demand, capacity, and service
 constraints are uncertain.
+
+## Hero Result
+
+The HR-facing result is intentionally business-readable: sparse SKU-warehouse activation reduces
+the extensive-form model size while preserving held-out simulated service metrics. The committed
+hero artifact uses a public synthetic M5-style fixture so reviewers can reproduce it without raw M5
+files; optional local runs can swap in real M5 sales CSVs.
+
+On the committed 50-SKU / 5-warehouse / 10-region / 2-scenario public benchmark, sparse
+SKU-warehouse activation reduced extensive-form variables by **59.8%**, fulfillment arcs by
+**80.0%**, and solve time by **90.7%** versus dense SAA on the same selected scenario set, with no
+fill-rate degradation. These are simulated decision metrics, not real retailer operations logs.
+
+- Hero report: `reports/hero_result.md`
+- Medium benchmark summary: `reports/medium_benchmark_summary.csv`
+- Sparse activation ablation: `reports/medium_sparse_ablation.csv`
+- OOS metrics: `reports/medium_oos_metrics.csv`
+- Resume wording: `docs/RESUME.md`
 
 ## First-Screen Benchmark
 
@@ -59,14 +77,15 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 10 Status
+## Phase 11 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
 non-solver heuristic baselines. Phase 4 added the first Pyomo optimization baseline. Phase 5 adds
 the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls. Phase 7 adds
 dense-vs-sparse SKU-warehouse activation. Phase 8 adds stress configs and bottleneck diagnostics.
-Phase 10 adds the final first-screen benchmark table and concise report artifacts:
+Phase 10 adds the final first-screen benchmark table and concise report artifacts. Phase 11 adds a
+resume-facing hero benchmark package and conservative resume documentation:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -126,6 +145,11 @@ Phase 10 adds the final first-screen benchmark table and concise report artifact
 - final report at `reports/final_report.md`
 - final CSV artifacts at `reports/results_summary.csv`, `reports/oos_metrics.csv`, and
   `reports/model_stats.csv`
+- Phase 11 `run-hero-benchmark` CLI command
+- public synthetic M5-style hero benchmark path when raw M5 files are unavailable
+- hero artifacts at `reports/hero_result.md`, `reports/medium_benchmark_summary.csv`,
+  `reports/medium_sparse_ablation.csv`, and `reports/medium_oos_metrics.csv`
+- resume-safe project pitch, bullets, and forbidden claims in `docs/RESUME.md`
 
 Industrial cluster-scale mpi-sppy runs and Gurobi remain deferred. The mpi-sppy path is a local
 backend integration, not a claim of distributed scaling.

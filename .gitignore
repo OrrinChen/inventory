@@ -15,6 +15,9 @@ reports/*.json
 !reports/stress_diagnostics.csv
 !reports/ph_prototype_comparison.csv
 !reports/ph_iteration_history.csv
+!reports/medium_benchmark_summary.csv
+!reports/medium_sparse_ablation.csv
+!reports/medium_oos_metrics.csv
 
 .venv/
 dist/

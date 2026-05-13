@@ -1,0 +1,9 @@
+activation,method,oos_fill_rate,oos_stockout_cost,oos_stockout_rate,oos_total_cost,scenario_mode
+policy,Base-stock heuristic,0.158661,49926.4647,0.841339,49926.6747,policy
+policy,Newsvendor heuristic,0.158294,49947.8012,0.841706,49948.0116,policy
+dense,Deterministic mean-demand optimization,0.63737,18254.8435,0.36263,18512.8316,mean
+dense,Random SAA,0.637718,18105.6855,0.362282,18364.1399,random
+dense,Random SAA,0.636608,17938.1279,0.363392,18206.6433,random
+dense,Scenario-reduced SAA,0.636696,18092.6527,0.363304,18345.9972,reduced
+dense,Dense SAA,0.637718,18105.6855,0.362282,18364.1399,random
+sparse,Sparse SAA,0.641351,14253.5497,0.358649,14261.2048,random

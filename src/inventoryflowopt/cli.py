@@ -584,6 +584,80 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    hero = subparsers.add_parser(
+        "run-hero-benchmark",
+        help="Build Phase 11 HR-facing hero benchmark and resume packaging artifacts.",
+    )
+    hero.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    hero.add_argument(
+        "--sales-csv",
+        type=Path,
+        help=(
+            "Optional M5-style sales CSV. If omitted, the public synthetic M5-style fixture is "
+            "used."
+        ),
+    )
+    hero.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend.",
+    )
+    hero.add_argument(
+        "--num-scenarios",
+        type=int,
+        required=True,
+        help="Scenario budget N for hero random/reduced SAA rows.",
+    )
+    hero.add_argument(
+        "--random-seeds",
+        default="1,2,3",
+        help="Comma-separated random control seeds.",
+    )
+    hero.add_argument(
+        "--activation-top-k",
+        type=int,
+        default=1,
+        help="Warehouses kept per region by sparse activation.",
+    )
+    hero.add_argument(
+        "--report-dir",
+        type=Path,
+        help="Directory for hero artifacts. Defaults to config outputs.report_dir.",
+    )
+    hero.add_argument("--max-items", type=int, help="Optional item limit for local M5 demos.")
+    hero.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    hero.add_argument(
+        "--synthetic-skus",
+        type=int,
+        help="SKU count for the public synthetic fixture. Defaults to config network size.",
+    )
+    hero.add_argument(
+        "--synthetic-regions",
+        type=int,
+        help="Region count for the public synthetic fixture. Defaults to config network size.",
+    )
+    hero.add_argument(
+        "--synthetic-days",
+        type=int,
+        default=42,
+        help="Source days for the public synthetic fixture.",
+    )
+    hero.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Train scenario pool size. Defaults to max(config train, num-scenarios).",
+    )
+    hero.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -1099,6 +1173,47 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
+    if args.command == "run-hero-benchmark":
+        from inventoryflowopt.evaluation.hero_benchmark import (
+            build_hero_benchmark_package,
+            write_hero_benchmark_package,
+        )
+
+        config = load_config(args.config)
+        report_dir = args.report_dir or config.outputs.report_dir
+        network, bundle, demand_source = _network_and_hero_scenarios(
+            config,
+            args,
+            train_scenarios=max(
+                args.train_scenarios or config.scenarios.train_scenarios,
+                args.num_scenarios,
+            ),
+        )
+        package = build_hero_benchmark_package(
+            network,
+            bundle,
+            scenario_count=args.num_scenarios,
+            random_seeds=_parse_int_list(args.random_seeds),
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+            activation_top_k=args.activation_top_k,
+            demand_source=demand_source,
+        )
+        written = write_hero_benchmark_package(package, report_dir)
+        LOGGER.info("wrote Phase 11 hero benchmark artifacts in %s", report_dir)
+        print(
+            json.dumps(
+                {
+                    **package.summary(),
+                    "report_dir": str(report_dir),
+                    "tables_written": len(written),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
     parser.print_help()
     return 0
 
@@ -1131,6 +1246,40 @@ def _network_and_scenarios(config, args, *, train_scenarios=None):
         seed=config.experiment.seed,
     )
     return network, bundle
+
+
+def _network_and_hero_scenarios(config, args, *, train_scenarios=None):
+    from inventoryflowopt.evaluation.hero_benchmark import build_public_synthetic_observations
+
+    network = generate_network(config)
+    if args.sales_csv:
+        sales_rows = load_m5_sales_wide(
+            args.sales_csv,
+            max_items=args.max_items,
+            max_stores=args.max_stores,
+        )
+        observations = transform_sales_to_demand(
+            sales_rows,
+            max_skus=config.network.num_skus,
+            max_regions=config.network.num_regions,
+        )
+        demand_source = "M5-style sales CSV"
+    else:
+        observations = build_public_synthetic_observations(
+            config,
+            sku_count=args.synthetic_skus,
+            region_count=args.synthetic_regions,
+            day_count=args.synthetic_days,
+        )
+        demand_source = "public synthetic M5-style fixture"
+    bundle = sample_demand_scenarios(
+        observations,
+        horizon_days=config.network.horizon_days,
+        train_scenarios=train_scenarios or args.train_scenarios or config.scenarios.train_scenarios,
+        oos_scenarios=args.oos_scenarios or config.scenarios.oos_scenarios,
+        seed=config.experiment.seed,
+    )
+    return network, bundle, demand_source
 
 
 def _parse_int_list(value: str) -> list[int]:

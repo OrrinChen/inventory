@@ -2,7 +2,7 @@
 
 Run from the `InventoryFlowOpt/` directory.
 
-## Phase 0/9 Validation
+## Phase 0/11 Validation
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -93,6 +93,15 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-final-report \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --selection-seed 11
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-hero-benchmark \
+  --config configs/tiny.yaml \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --random-seeds 1,2 \
+  --synthetic-skus 4 \
+  --synthetic-regions 3
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark_summary.csv
 test -f reports/ablation_scenario_reduction.csv
@@ -110,6 +119,11 @@ test -f reports/oos_metrics.csv
 test -f reports/model_stats.csv
 test -f reports/README_FIRST_SCREEN_TABLE.md
 test -f reports/final_report.md
+test -f reports/hero_result.md
+test -f reports/medium_benchmark_summary.csv
+test -f reports/medium_sparse_ablation.csv
+test -f reports/medium_oos_metrics.csv
+test -f docs/RESUME.md
 python3 -m pytest -q
 ```
 

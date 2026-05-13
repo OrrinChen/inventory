@@ -3,11 +3,11 @@
 ## Latest Status
 
 Current branch: `codex/inventoryflowopt-phase9`
-Latest commit: this milestone commit, `feat: add final report package`
-Current phase: roadmap complete through Phase 10
+Latest commit: this milestone commit, `docs: add hero benchmark packaging`
+Current phase: roadmap complete through Phase 11
 Main blocker: none
-Next recommended action: freeze the InventoryFlowOpt MVP package or run larger local-M5 experiments
-only if raw M5 data and runtime budget are available.
+Next recommended action: freeze the InventoryFlowOpt MVP package. Larger local-M5 experiments are
+optional only if raw M5 data and runtime budget are available.
 
 ## Completed Phases
 
@@ -518,6 +518,38 @@ Known limitations:
 - Costs remain simulated decision costs under a synthetic two-echelon fulfillment network.
 - Sparse activation and scenario reduction are benchmark controls, not claimed as novel algorithms.
 
+### Phase 11: Hero Benchmark and Resume Packaging
+
+Commit: this milestone commit, `docs: add hero benchmark packaging`
+
+What changed:
+
+- Added `run-hero-benchmark` CLI command.
+- Added public synthetic M5-style fixture generation for reproducible hero runs without raw M5.
+- Added `configs/hero_public.yaml` for the committed 50-SKU / 5-warehouse / 10-region hero run.
+- Generated Phase 11 hero artifacts:
+  - `reports/hero_result.md`
+  - `reports/medium_benchmark_summary.csv`
+  - `reports/medium_sparse_ablation.csv`
+  - `reports/medium_oos_metrics.csv`
+- Added `docs/RESUME.md` with a 30-second pitch, resume bullets, safe claims, and claims not to
+  make.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 11 status and commands.
+
+Validation:
+
+- `python3 -m pytest tests/test_phase11_hero_packaging.py -q` passed.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-hero-benchmark --config
+  configs/hero_public.yaml --solver highs --num-scenarios 2 --train-scenarios 6 --oos-scenarios 2
+  --random-seeds 1,2 --report-dir reports` passed.
+
+Known limitations:
+
+- The committed hero run uses a public synthetic M5-style fixture, not raw M5, so it is
+  resume-facing reproducible evidence rather than a production benchmark.
+- The 50-SKU result is a medium public demonstration. Larger local-M5 experiments remain optional.
+- Metrics remain simulated OOS decision costs under a synthetic two-echelon fulfillment network.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -573,6 +605,11 @@ Known limitations:
   methods.
   Reason: the final README-facing table must be reproducible without private M5 data while keeping
   all metrics framed as held-out simulated decision costs.
+  Date: 2026-05-13
+
+- Decision: Phase 11 hero result uses a public synthetic M5-style fixture by default.
+  Reason: HR-facing artifacts should be reproducible from the public repo without distributing raw
+  M5 data, while optional local runs can still use real M5 sales CSVs.
   Date: 2026-05-13
 
 ## Known Limitations
