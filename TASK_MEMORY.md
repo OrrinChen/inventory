@@ -248,9 +248,13 @@ What changed:
   scenario budget as random SAA-N.
 - Added `solve-saa --scenario-mode reduced`.
 - Added `run-saa-benchmark` CLI command that runs repeated random SAA-N controls plus one
-  scenario-reduced SAA-N and writes `saa_benchmark.csv`.
-- Added benchmark rows with OOS cost, fill rate, stockout cost, SLA placeholder, runtime,
-  variables, and constraints.
+  scenario-reduced SAA-N.
+- Added raw `saa_benchmark.csv`, aggregated `saa_benchmark_summary.csv`, and formal
+  `reports/ablation_scenario_reduction.csv`.
+- Added benchmark rows with OOS cost, fill rate, stockout cost/rate, SLA penalty under strict
+  eligibility, runtime, variables, and constraints.
+- Added random-control mean/std summary rows so random SAA-N and scenario-reduced SAA-N are compared
+  with the same scenario budget and reviewer-readable aggregation.
 - Added fixture-backed tests for scenario reduction, random same-budget selection, benchmark
   result rows, and CLI artifacts.
 - Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 6 commands and limitations.
@@ -284,7 +288,9 @@ Validation:
 - `PYTHONPATH=src python3 -m inventoryflowopt.cli run-saa-benchmark --config
   configs/tiny.yaml --sales-csv examples/m5_sales_tiny.csv --solver highs --num-scenarios 2
   --train-scenarios 5 --oos-scenarios 2 --random-seeds 11,12` passed and wrote
-  `data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv`.
+  `data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv`,
+  `data/generated/saa_benchmark_N2_tiny/saa_benchmark_summary.csv`, and
+  `reports/ablation_scenario_reduction.csv`.
 - `python3 -m pytest -q` passed: 34 tests.
 - `python3 -m ruff check .` passed.
 - `python3 -m ruff format --check .` passed.
@@ -294,8 +300,9 @@ Known limitations:
 
 - Scenario reduction is a clustering/medoid baseline, not a claimed novel stochastic programming
   algorithm.
-- The benchmark reports `sla_penalty_cost=0.0` because Phase 6 enforces service eligibility in the
-  optimization model; separate OOS SLA-penalty accounting is deferred to diagnostics.
+- The benchmark reports `sla_penalty_cost=0.0` under strict warehouse-region eligibility because
+  SLA-violating fulfillment arcs are forbidden in the Phase 6 model. Soft SLA-violation diagnostics
+  are deferred to Phase 8.
 - The model remains a continuous LP relaxation; integer ordering is deferred.
 - Sparse SKU-warehouse activation is not implemented yet.
 

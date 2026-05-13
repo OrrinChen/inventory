@@ -277,6 +277,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Directory for benchmark tables. Defaults to config outputs.generated_dir.",
     )
+    benchmark.add_argument(
+        "--report-dir",
+        type=Path,
+        help="Directory for formal report tables. Defaults to config outputs.report_dir.",
+    )
     benchmark.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
     benchmark.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
     benchmark.add_argument(
@@ -481,7 +486,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "run-saa-benchmark":
-        from inventoryflowopt.evaluation.report_tables import write_saa_benchmark_table
+        from inventoryflowopt.evaluation.report_tables import (
+            write_saa_benchmark_summary_table,
+            write_saa_benchmark_table,
+        )
         from inventoryflowopt.evaluation.saa_benchmark import run_same_budget_saa_benchmark
 
         config = load_config(args.config)
@@ -490,6 +498,7 @@ def main(argv: list[str] | None = None) -> int:
             or config.outputs.generated_dir
             / f"saa_benchmark_N{args.num_scenarios}_{config.experiment.name}"
         )
+        report_dir = args.report_dir or config.outputs.report_dir
         network, bundle = _network_and_scenarios(
             config,
             args,
@@ -506,13 +515,22 @@ def main(argv: list[str] | None = None) -> int:
             solver_name=args.solver,
             time_limit_seconds=config.solver.time_limit_seconds,
         )
-        written = [write_saa_benchmark_table(result.rows, output_dir)]
+        written = [
+            write_saa_benchmark_table(result.rows, output_dir),
+            write_saa_benchmark_summary_table(result.summary_rows, output_dir),
+            write_saa_benchmark_summary_table(
+                result.summary_rows,
+                report_dir,
+                filename="ablation_scenario_reduction.csv",
+            ),
+        ]
         LOGGER.info("ran same-budget SAA benchmark and wrote outputs in %s", output_dir)
         print(
             json.dumps(
                 {
                     **result.summary(),
                     "output_dir": str(output_dir),
+                    "report_dir": str(report_dir),
                     "tables_written": len(written),
                 },
                 indent=2,

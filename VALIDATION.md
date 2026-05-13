@@ -49,6 +49,9 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-saa-benchmark \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --random-seeds 11,12
+test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv
+test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark_summary.csv
+test -f reports/ablation_scenario_reduction.csv
 python3 -m pytest -q
 ```
 

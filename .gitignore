@@ -7,6 +7,11 @@ data/generated/
 reports/*.csv
 reports/*.parquet
 reports/*.json
+!reports/results_summary.csv
+!reports/oos_metrics.csv
+!reports/model_stats.csv
+!reports/ablation_sparse_activation.csv
+!reports/ablation_scenario_reduction.csv
 
 .venv/
 dist/

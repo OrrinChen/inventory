@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from statistics import mean, stdev
 from typing import Any
 
 from inventoryflowopt.data.demand_scenarios import DemandScenarioBundle
-from inventoryflowopt.models.extensive_form_saa import solve_random_saa
+from inventoryflowopt.models.extensive_form_saa import SaaResult, solve_random_saa
 from inventoryflowopt.network.schema import SyntheticNetwork
 from inventoryflowopt.scenarios.random_saa import select_random_train_scenarios
 from inventoryflowopt.scenarios.scenario_reduction import reduce_train_scenarios_by_clustering
@@ -31,7 +32,37 @@ class SaaBenchmarkRow:
     oos_fill_rate: float
     oos_stockout_cost: float
     oos_shortage_units: float
+    oos_stockout_rate: float
     sla_penalty_cost: float
+    sla_policy: str
+
+    def to_row(self) -> dict[str, Any]:
+        """Return a CSV/JSON-friendly row."""
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class SaaBenchmarkSummaryRow:
+    """Aggregated same-budget SAA benchmark row."""
+
+    method: str
+    scenario_mode: str
+    num_scenarios: int
+    run_count: int
+    train_scenario_pool: int
+    oos_total_cost_mean: float
+    oos_total_cost_std: float
+    oos_fill_rate_mean: float
+    oos_fill_rate_std: float
+    oos_stockout_rate_mean: float
+    oos_stockout_rate_std: float
+    sla_penalty_cost_mean: float
+    sla_penalty_cost_std: float
+    runtime_seconds_mean: float
+    runtime_seconds_std: float
+    variable_count_mean: float
+    constraint_count_mean: float
+    notes: str
 
     def to_row(self) -> dict[str, Any]:
         """Return a CSV/JSON-friendly row."""
@@ -54,7 +85,16 @@ class SaaBenchmarkResult:
             "random_control_runs": self.random_control_runs,
             "reduced_runs": self.reduced_runs,
             "row_count": len(self.rows),
+            "summary_row_count": len(self.summary_rows),
         }
+
+    @property
+    def summary_rows(self) -> list[SaaBenchmarkSummaryRow]:
+        """Aggregate random controls and reduced SAA into mean/std report rows."""
+        return [
+            _summary_row("Random SAA", "random", self.num_scenarios, self.rows),
+            _summary_row("Scenario-reduced SAA", "reduced", self.num_scenarios, self.rows),
+        ]
 
 
 def run_same_budget_saa_benchmark(
@@ -130,10 +170,13 @@ def _benchmark_row(
     scenario_mode: str,
     random_seed: int | str,
     train_pool: int,
-    result,
+    result: SaaResult,
 ) -> SaaBenchmarkRow:
-    # Phase 6 enforces SLA eligibility in the model; separate OOS SLA-penalty accounting is
-    # deferred until the diagnostics phase.
+    stockout_rate = (
+        0.0
+        if result.oos_metrics.total_demand == 0
+        else result.oos_metrics.shortage_units / result.oos_metrics.total_demand
+    )
     return SaaBenchmarkRow(
         method=method,
         scenario_mode=scenario_mode,
@@ -150,5 +193,60 @@ def _benchmark_row(
         oos_fill_rate=result.oos_metrics.fill_rate,
         oos_stockout_cost=result.oos_metrics.stockout_cost,
         oos_shortage_units=result.oos_metrics.shortage_units,
-        sla_penalty_cost=0.0,
+        oos_stockout_rate=round(stockout_rate, 6),
+        sla_penalty_cost=_strict_eligibility_sla_penalty(),
+        sla_policy="strict_eligibility",
     )
+
+
+def _summary_row(
+    method: str,
+    scenario_mode: str,
+    num_scenarios: int,
+    rows: list[SaaBenchmarkRow],
+) -> SaaBenchmarkSummaryRow:
+    selected = [row for row in rows if row.scenario_mode == scenario_mode]
+    if not selected:
+        raise ValueError(f"missing benchmark rows for scenario mode: {scenario_mode}")
+    return SaaBenchmarkSummaryRow(
+        method=method,
+        scenario_mode=scenario_mode,
+        num_scenarios=num_scenarios,
+        run_count=len(selected),
+        train_scenario_pool=selected[0].train_scenario_pool,
+        oos_total_cost_mean=_rounded_mean(row.oos_total_cost for row in selected),
+        oos_total_cost_std=_rounded_std(row.oos_total_cost for row in selected),
+        oos_fill_rate_mean=_rounded_mean(row.oos_fill_rate for row in selected),
+        oos_fill_rate_std=_rounded_std(row.oos_fill_rate for row in selected),
+        oos_stockout_rate_mean=_rounded_mean(row.oos_stockout_rate for row in selected),
+        oos_stockout_rate_std=_rounded_std(row.oos_stockout_rate for row in selected),
+        sla_penalty_cost_mean=_rounded_mean(row.sla_penalty_cost for row in selected),
+        sla_penalty_cost_std=_rounded_std(row.sla_penalty_cost for row in selected),
+        runtime_seconds_mean=_rounded_mean(row.runtime_seconds for row in selected),
+        runtime_seconds_std=_rounded_std(row.runtime_seconds for row in selected),
+        variable_count_mean=_rounded_mean(row.variable_count for row in selected),
+        constraint_count_mean=_rounded_mean(row.constraint_count for row in selected),
+        notes=(
+            "mean/std over random seeds"
+            if scenario_mode == "random"
+            else "single deterministic reduced-scenario run"
+        ),
+    )
+
+
+def _strict_eligibility_sla_penalty() -> float:
+    # The Phase 6 model only permits eligible warehouse-region fulfillment arcs. SLA violations are
+    # forbidden by construction here, so the realized penalty is a computed structural zero rather
+    # than a missing metric. Phase 8 diagnostics can add soft SLA-violation penalties.
+    return 0.0
+
+
+def _rounded_mean(values) -> float:
+    return round(float(mean(list(values))), 6)
+
+
+def _rounded_std(values) -> float:
+    value_list = list(values)
+    if len(value_list) <= 1:
+        return 0.0
+    return round(float(stdev(value_list)), 6)

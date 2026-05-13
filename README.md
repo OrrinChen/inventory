@@ -82,7 +82,8 @@ the random SAA extensive form. Phase 6 adds same-budget scenario reduction contr
 - `solve-saa --scenario-mode random` CLI command
 - seeded random SAA-N scenario subsetting for repeated controls
 - clustering-based reduced SAA-N medoid selection with cluster probability masses
-- same-budget `run-saa-benchmark` comparison table for random SAA-N vs reduced SAA-N
+- same-budget `run-saa-benchmark` raw and mean/std summary tables for random SAA-N vs reduced SAA-N
+- formal Phase 6 report artifact at `reports/ablation_scenario_reduction.csv`
 - `solve-saa --scenario-mode reduced` CLI command
 
 Sparse activation, Gurobi, and mpi-sppy remain deferred.
@@ -183,12 +184,16 @@ Phase 5 writes random SAA artifacts under `data/generated/saa_random_N<n>_tiny/`
 - `oos_metrics.csv`
 
 Phase 6 writes reduced SAA artifacts under `data/generated/saa_reduced_N<n>_tiny/` by default, and
-same-budget benchmark rows under `data/generated/saa_benchmark_N<n>_tiny/saa_benchmark.csv`.
+same-budget benchmark rows under `data/generated/saa_benchmark_N<n>_tiny/`:
+
+- `saa_benchmark.csv`
+- `saa_benchmark_summary.csv`
 
 The Phase 6 benchmark compares random SAA-N and scenario-reduced SAA-N with the same scenario
-budget. The current table includes `sla_penalty_cost` as a placeholder column because Phase 6
-enforces service eligibility inside the optimization model; separate OOS SLA-penalty accounting is
-deferred to the diagnostics phase.
+budget and also writes `reports/ablation_scenario_reduction.csv`. The model uses strict
+warehouse-region eligibility, so SLA-violating fulfillment arcs are forbidden and realized
+`sla_penalty_cost` is a structural zero in Phase 6 rather than a missing metric. Soft SLA violation
+diagnostics are deferred to Phase 8.
 
 The final project should produce:
 

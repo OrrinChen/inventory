@@ -80,8 +80,13 @@ tables are generated artifacts and are intentionally ignored by git.
 `data/generated/saa_random_N<n>_tiny/` by default.
 `solve-saa --scenario-mode reduced` writes Phase 6 reduced SAA solution artifacts to
 `data/generated/saa_reduced_N<n>_tiny/` by default.
-`run-saa-benchmark` writes the same-budget Phase 6 comparison table to
-`data/generated/saa_benchmark_N<n>_tiny/saa_benchmark.csv` by default.
+`run-saa-benchmark` writes the same-budget Phase 6 raw table and mean/std summary to
+`data/generated/saa_benchmark_N<n>_tiny/` by default, and writes the formal summary report to
+`reports/ablation_scenario_reduction.csv`.
+
+Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
+are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
+soft SLA-violation diagnostics.
 
 To use local raw M5 data, replace the fixture path with a local ignored sales file such as
 `data/raw/m5/sales_train_evaluation.csv`. The project treats that file as a demand source only; it

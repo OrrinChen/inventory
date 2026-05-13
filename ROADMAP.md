@@ -167,8 +167,10 @@ Tasks:
 - [x] Add clustering-based medoid scenario reduction with cluster probability masses.
 - [x] Support `solve-saa --scenario-mode reduced`.
 - [x] Add same-budget benchmark runner with repeated random SAA controls and reduced SAA.
-- [x] Write `saa_benchmark.csv` with OOS cost, fill rate, stockout, SLA placeholder, runtime,
-      variables, and constraints.
+- [x] Write raw `saa_benchmark.csv` and aggregated `saa_benchmark_summary.csv` with OOS cost, fill
+      rate, stockout rate/cost, SLA penalty under strict-eligibility policy, runtime, variables,
+      and constraints.
+- [x] Write formal `reports/ablation_scenario_reduction.csv` for the Phase 6 same-budget report.
 - [x] Add fixture-backed tests for reduction, random controls, benchmark rows, and CLI output.
 
 Acceptance criteria:

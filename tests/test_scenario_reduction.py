@@ -66,10 +66,23 @@ def test_same_budget_benchmark_runs_random_controls_and_reduced_saa() -> None:
     assert all(row.variable_count > 0 for row in rows)
     assert all(row.constraint_count > 0 for row in rows)
     assert all(0 <= row.oos_fill_rate <= 1 for row in rows)
+    assert all(0 <= row.oos_stockout_rate <= 1 for row in rows)
+    assert all(row.sla_policy == "strict_eligibility" for row in rows)
+
+    summary_rows = result.summary_rows
+    assert {row.scenario_mode for row in summary_rows} == {"random", "reduced"}
+    random_summary = next(row for row in summary_rows if row.scenario_mode == "random")
+    reduced_summary = next(row for row in summary_rows if row.scenario_mode == "reduced")
+    assert random_summary.run_count == 2
+    assert random_summary.oos_total_cost_std > 0
+    assert reduced_summary.run_count == 1
+    assert reduced_summary.oos_total_cost_std == 0.0
+    assert random_summary.num_scenarios == reduced_summary.num_scenarios == 2
 
 
 def test_run_saa_benchmark_cli_writes_same_n_comparison_table(tmp_path: Path) -> None:
     output_dir = tmp_path / "benchmark"
+    report_dir = tmp_path / "reports"
 
     completed = subprocess.run(
         [
@@ -93,6 +106,8 @@ def test_run_saa_benchmark_cli_writes_same_n_comparison_table(tmp_path: Path) ->
             "11,12",
             "--output-dir",
             str(output_dir),
+            "--report-dir",
+            str(report_dir),
         ],
         check=True,
         capture_output=True,
@@ -104,17 +119,35 @@ def test_run_saa_benchmark_cli_writes_same_n_comparison_table(tmp_path: Path) ->
     assert summary["num_scenarios"] == 2
     assert summary["random_control_runs"] == 2
     assert summary["reduced_runs"] == 1
-    assert summary["tables_written"] == 1
+    assert summary["tables_written"] == 3
 
     table_path = output_dir / "saa_benchmark.csv"
+    summary_path = output_dir / "saa_benchmark_summary.csv"
+    report_path = report_dir / "ablation_scenario_reduction.csv"
     assert table_path.exists()
+    assert summary_path.exists()
+    assert report_path.exists()
     with table_path.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
+    with summary_path.open(newline="", encoding="utf-8") as handle:
+        summary_rows = list(csv.DictReader(handle))
 
     assert len(rows) == 3
     assert {row["scenario_mode"] for row in rows} == {"random", "reduced"}
     assert {row["num_scenarios"] for row in rows} == {"2"}
-    assert {"oos_total_cost", "oos_fill_rate", "sla_penalty_cost"} <= set(rows[0])
+    assert {"oos_total_cost", "oos_fill_rate", "oos_stockout_rate", "sla_penalty_cost"} <= set(
+        rows[0]
+    )
+    assert {row["scenario_mode"] for row in summary_rows} == {"random", "reduced"}
+    assert {
+        "oos_total_cost_mean",
+        "oos_total_cost_std",
+        "oos_fill_rate_mean",
+        "oos_fill_rate_std",
+        "oos_stockout_rate_mean",
+        "sla_penalty_cost_mean",
+        "runtime_seconds_mean",
+    } <= set(summary_rows[0])
 
 
 def _network_and_scenarios(train_scenarios: int):
