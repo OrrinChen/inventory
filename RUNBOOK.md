@@ -231,8 +231,18 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --rho 0.5
 ```
 
-The mpi-sppy backend additionally requires a working MPI runtime such as MPICH/OpenMPI. A local
-mpi-sppy smoke run is not evidence of industrial distributed scaling.
+The `ph` extra includes the Python `mpich` wheel so `libmpi.12.dylib` is available to `mpi4py` on
+supported platforms. If your platform does not have that wheel, install a system MPI runtime such
+as MPICH/OpenMPI and verify:
+
+```bash
+python3 - <<'PY'
+import mpi4py.MPI as MPI
+print(MPI.Get_library_version().splitlines()[0])
+PY
+```
+
+A local mpi-sppy smoke run is not evidence of industrial distributed scaling.
 
 ## Boundary Notes
 

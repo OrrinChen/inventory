@@ -5,8 +5,7 @@
 Current branch: `codex/inventoryflowopt-phase9`
 Latest commit: this milestone commit, `feat: add full progressive hedging path`
 Current phase: Phase 9 expansion requested by user
-Main blocker: mpi-sppy backend needs a working MPI runtime; serial multi-round PH is implemented
-and validated locally.
+Main blocker: none for local PH; mpi-sppy backend now runs with the Python `mpich` runtime.
 Next recommended action: finish validation, then continue to Phase 10 final report and README
 first-screen benchmark table.
 
@@ -425,7 +424,7 @@ What changed:
 - Added an mpi-sppy-compatible scenario creator that attaches a `ROOT` node with placement and
   replenishment nonanticipative variables when `mpi-sppy`, `mpi4py`, and MPI runtime are available.
 - Added a guarded `mpisppy_ph` backend path that calls mpi-sppy's `PH.ph_main()`.
-- Added optional `ph` dependency extra for `mpi-sppy` and `mpi4py`.
+- Added optional `ph` dependency extra for `mpi-sppy`, `mpi4py`, and `mpich`.
 - Compared the serial PH-style consensus plan against extensive-form SAA on the same selected
   scenario set.
 - Added `run-ph-prototype` CLI command.
@@ -455,10 +454,18 @@ Validation:
   `145.8464`, and serial PH-style consensus OOS total cost was `157.0984`.
 - Expanded multi-round PH smoke used scenarios `train_004,train_005`; residual decreased from
   `5.56776436` at Iter0 to `1.53839265` after two PH iterations.
-- `mpi-sppy` and `mpi4py` Python packages were installed locally, but `mpi4py.MPI` still cannot
-  load `libmpi.dylib`; `/opt/homebrew/bin/brew install mpich` attempted to fetch the MPICH/GCC
-  dependency chain but was stopped after an unreasonable slow download. The code path remains
-  guarded and ready for a machine with MPICH/OpenMPI installed.
+- `mpi-sppy`, `mpi4py`, and `mpich==5.0.1` Python packages were installed locally; `mpi4py.MPI`
+  now loads MPICH 5.0.1 from the Python user library.
+- `/opt/homebrew/bin/brew install mpich` attempted to fetch the Homebrew MPICH/GCC dependency chain
+  but was stopped after slow GCC bottle download; the Python `mpich` wheel supplies the working
+  `libmpi.12.dylib` used by the smoke run.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --solver highs --num-scenarios 2
+  --train-scenarios 5 --oos-scenarios 2 --selection-seed 11 --algorithm mpisppy_ph
+  --ph-iterations 2 --rho 0.5` passed and wrote mpi-sppy PH rows to
+  `reports/ph_prototype_comparison.csv` and `reports/ph_iteration_history.csv`.
+- `python3 -m pytest tests/test_phase9_ph_prototype.py -q` passed after MPI runtime install:
+  7 passed.
 - `python3 -m pytest -q` passed after expansion: 45 passed, 2 skipped.
 - `python3 -m ruff check .` passed.
 - `python3 -m ruff format --check .` passed.

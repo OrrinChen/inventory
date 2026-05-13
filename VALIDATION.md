@@ -126,6 +126,10 @@ Optional mpi-sppy PH smoke requires the PH extra and a working local MPI runtime
 
 ```bash
 python3 -m pip install -e ".[ph,optimization]"
+python3 - <<'PY'
+import mpi4py.MPI as MPI
+print(MPI.Get_library_version().splitlines()[0])
+PY
 PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --config configs/tiny.yaml \
   --sales-csv examples/m5_sales_tiny.csv \

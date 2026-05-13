@@ -24,6 +24,7 @@ optimization = [
 ph = [
     "mpi-sppy>=0.13",
     "mpi4py>=4",
+    "mpich>=5.0.1",
 ]
 gurobi = [
     "gurobipy>=11",
