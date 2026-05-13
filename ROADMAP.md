@@ -1,0 +1,154 @@
+# ROADMAP.md
+
+## Current State
+
+Completed:
+
+- Phase 0: in progress
+
+Current phase:
+
+- Phase 0: Project skeleton and guardrails
+
+Deferred:
+
+- Pyomo deterministic model
+- HiGHS solve path
+- M5 scenario sampler
+- SAA extensive form
+- scenario reduction
+- sparse activation
+- mpi-sppy / PH prototype
+- Gurobi optional backend
+
+## Phase 0: Project Skeleton and Guardrails
+
+Goal: create a public, reproducible project skeleton that cannot be confused with a real Walmart
+network or novel stochastic programming claim.
+
+Tasks:
+
+- [x] Create README with project boundary and non-goals.
+- [x] Create AGENTS, ROADMAP, TASK_MEMORY, VALIDATION, and RUNBOOK.
+- [x] Set up package structure under `src/inventoryflowopt`.
+- [x] Add config loading and logging setup.
+- [x] Add CLI help and config-description smoke path.
+- [x] Add `configs/tiny.yaml`.
+- [x] Add pytest skeleton.
+
+Acceptance criteria:
+
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli --help` works.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli describe-config --config configs/tiny.yaml` works.
+- `python3 -m pytest -q` passes.
+- README states M5 is a demand source only and the network is synthetic.
+- TASK_MEMORY is updated.
+
+## Phase 1: Synthetic Fulfillment Network Generator
+
+Goal: generate a deterministic two-echelon fulfillment network.
+
+The generator should produce SKU attributes, FC supply capacity, warehouse storage capacity,
+warehouse-region eligibility, fulfillment costs, SLA penalties, FC-warehouse replenishment costs,
+and replenishment capacity.
+
+Acceptance criteria:
+
+- same seed gives same network
+- all costs are nonnegative
+- each region has at least one eligible warehouse
+- stress knobs change capacity/SLA/demand scale as intended
+- `generate-network` writes generated network tables
+
+## Phase 2: M5-Derived Demand Scenario Sampler
+
+Goal: transform local M5 item-store-day sales into SKU-region-day demand scenarios.
+
+Acceptance criteria:
+
+- demand is nonnegative
+- scenario probabilities sum to 1
+- train and test windows do not overlap
+- same seed gives the same sampled scenarios
+
+## Phase 3: Heuristic Baselines
+
+Goal: implement base-stock and newsvendor-style policies that do not require a solver.
+
+Acceptance criteria:
+
+- policies generate nonnegative placement/replenishment decisions
+- projected placement respects warehouse capacity
+- policies can be evaluated on held-out demand paths
+
+## Phase 4: Deterministic Mean-Demand Optimization
+
+Goal: implement the first Pyomo model using mean demand over training scenarios.
+
+Acceptance criteria:
+
+- demand balance, inventory balance, capacity, replenishment, and eligibility constraints exist
+- model solves on `configs/tiny.yaml` with the default open-source solver
+- report includes objective, runtime, variable count, constraint count, OOS cost, and fill rate
+
+## Phase 5: Random SAA Extensive Form
+
+Goal: implement two-stage / multi-period SAA with nonanticipative first-stage decisions and
+scenario-specific recourse decisions.
+
+Acceptance criteria:
+
+- first-stage variables are shared across scenarios
+- second-stage variables are scenario-specific
+- objective uses scenario probabilities
+- N=1 SAA matches a deterministic single-scenario model on a tiny fixture
+
+## Phase 6: Scenario-Reduced SAA With Random SAA Control
+
+Goal: compare clustering-based scenario reduction against random SAA at the same scenario budget.
+
+Acceptance criteria:
+
+- random SAA-N is repeated over multiple seeds
+- reduced SAA-N uses the same N
+- report includes OOS cost, fill rate, stockout, SLA penalty, runtime, variables, and constraints
+
+## Phase 7: Sparse SKU-Warehouse Activation
+
+Goal: compare dense extensive form against sparse-activated extensive form with the same scenario
+set and solver.
+
+Acceptance criteria:
+
+- dense and sparse models use the same scenario set
+- report variable/constraint/build-time/solve-time reductions
+- report OOS cost and fill-rate degradation
+
+## Phase 8: Stress Scenarios and Diagnostics
+
+Goal: add business-style stress configs and model diagnostics.
+
+Acceptance criteria:
+
+- capacity, stockout, SLA, long-tail, and regional-spike stress configs exist
+- diagnostics identify binding capacities, top stockout SKUs, SLA bottlenecks, and removed arcs
+
+## Phase 9: Optional mpi-sppy / PH Prototype
+
+Goal: small optional prototype only; not part of MVP.
+
+Acceptance criteria:
+
+- tiny serial PH or mpi-sppy-style scenario creator is compared against extensive form
+- report is explicit that this is not industrial MPI scaling
+
+## Phase 10: Final Report and README First-Screen Table
+
+Goal: publish concise benchmark tables.
+
+Acceptance criteria:
+
+- README first screen includes baseline comparison table
+- report includes dense-vs-sparse ablation
+- report includes random-SAA vs scenario-reduced-SAA same-budget comparison
+- all metrics are OOS on held-out demand paths

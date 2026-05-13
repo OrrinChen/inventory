@@ -1,0 +1,78 @@
+# InventoryFlowOpt
+
+InventoryFlowOpt studies how demand uncertainty can be incorporated directly into inventory
+placement, replenishment, and fulfillment decisions for e-commerce operations.
+
+This project is the stochastic optimization extension to the older decision-focused inventory
+evaluation work. The old project asks whether lower forecast error leads to better inventory cost.
+InventoryFlowOpt asks how to model and solve inventory decisions when demand, capacity, and service
+constraints are uncertain.
+
+## Boundary
+
+This project uses M5-derived retail demand scenarios with a synthetic two-echelon fulfillment
+network.
+
+It does not claim:
+
+- a real Walmart fulfillment network
+- real Walmart inventory costs, replenishment logs, or fulfillment paths
+- a novel stochastic programming algorithm
+- industrial MPI or cluster-scale stochastic optimization
+- optimization of HiGHS, Gurobi, or CPLEX internals
+
+M5 is used only as a demand signal source. Warehouse topology, costs, capacity, SLA parameters, and
+replenishment paths are synthetically generated for controlled optimization experiments.
+
+## Planned Benchmark
+
+| Method | Scenario Budget | Activation | Purpose |
+| --- | ---: | --- | --- |
+| Base-stock heuristic | - | sparse by policy | Simple business baseline |
+| Newsvendor heuristic | - | sparse by policy | Cost-ratio baseline |
+| Deterministic mean-demand optimization | - | dense | Solver/formulation baseline |
+| Random SAA | N | dense | Stochastic control |
+| Random SAA | N | sparse | Activation ablation |
+| Scenario-reduced SAA | N | sparse | Same-budget scenario reduction |
+
+The core comparisons are:
+
+- random SAA-N vs scenario-reduced SAA-N with the same scenario budget
+- dense SAA vs sparse-activated SAA with the same scenario set
+- deterministic planning vs SAA under held-out demand paths
+- heuristic policies vs optimization under the same OOS evaluation
+
+## Phase 0 Status
+
+Phase 0 establishes the project skeleton and guardrails:
+
+- documentation files for agent workflow and reviewer reproduction
+- package skeleton under `src/inventoryflowopt`
+- config loading and logging setup
+- tiny smoke config
+- pytest skeleton
+
+No optimization model is implemented in Phase 0. Pyomo, HiGHS, Gurobi, SAA, and sparse activation
+arrive in later phases.
+
+## Quickstart
+
+```bash
+cd InventoryFlowOpt
+PYTHONPATH=src python3 -m inventoryflowopt.cli --help
+PYTHONPATH=src python3 -m inventoryflowopt.cli describe-config --config configs/tiny.yaml
+python3 -m pytest -q
+```
+
+## Expected Final Outputs
+
+The final project should produce:
+
+- `reports/results_summary.csv`
+- `reports/oos_metrics.csv`
+- `reports/model_stats.csv`
+- `reports/ablation_sparse_activation.csv`
+- `reports/ablation_scenario_reduction.csv`
+
+The most important final tables are baseline comparison, dense-vs-sparse activation, and
+random-SAA-vs-scenario-reduced-SAA at the same scenario budget.

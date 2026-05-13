@@ -1,0 +1,11 @@
+name: inventoryflowopt
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - pip
+  - pyyaml
+  - pytest
+  - ruff
+  - pip:
+      - -e .[dev]
