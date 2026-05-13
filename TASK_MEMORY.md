@@ -2,11 +2,12 @@
 
 ## Latest Status
 
-Current branch: `codex/inventoryflowopt-phase4`
-Latest committed baseline before Phase 4: `2d8f6e6 feat: add heuristic policy baselines`
-Current phase: Phase 4 deterministic mean-demand optimization
+Current branch: `codex/inventoryflowopt-phase5`
+Latest committed baseline before Phase 5: `01ec7e3 feat: add deterministic optimization baseline`
+Current phase: Phase 6 scenario-reduced SAA with random SAA control
 Main blocker: none
-Next recommended action: implement Phase 5 random SAA extensive form
+Next recommended action: implement Phase 6 clustering-based scenario reduction and compare it
+against random SAA with the same scenario budget.
 
 ## Completed Phases
 
@@ -182,6 +183,58 @@ Known limitations:
 - The model is an LP relaxation with continuous quantities; integer ordering is deferred.
 - Gurobi and commercial solver paths remain optional and unimplemented.
 
+### Phase 5: Random SAA Extensive Form
+
+Commit: this milestone commit, `feat: add random SAA extensive form`
+
+What changed:
+
+- Added random SAA extensive-form Pyomo model over sampled train scenarios.
+- Kept placement and planned replenishment as nonanticipative first-stage variables shared across
+  scenarios.
+- Added scenario-specific fulfillment, shortage, and ending-inventory recourse variables.
+- Weighted second-stage objective terms by renormalized selected train scenario probabilities.
+- Added HiGHS solve path, first-stage policy extraction, train-fit metrics, and held-out OOS
+  evaluation.
+- Added `solve-saa --scenario-mode random` CLI command.
+- Added tests for nonanticipativity, scenario-specific recourse, scenario probability usage, N=1
+  deterministic consistency, and CLI artifacts.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 5 commands and boundaries.
+
+Validation:
+
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli --help` passed.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli describe-config --config configs/tiny.yaml`
+  passed.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs/tiny.yaml`
+  passed and wrote 6 CSV tables under `data/generated/network_tiny/`.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli sample-scenarios --config
+  configs/tiny.yaml --sales-csv examples/m5_sales_tiny.csv --train-scenarios 3
+  --oos-scenarios 2` passed and wrote 3 CSV tables under `data/generated/scenarios_tiny/`.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-policy --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --policy base_stock --train-scenarios 3
+  --oos-scenarios 2` passed and wrote 3 CSV tables under
+  `data/generated/policy_base_stock_tiny/`.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli solve-deterministic --config
+  configs/tiny.yaml --sales-csv examples/m5_sales_tiny.csv --solver highs --train-scenarios 3
+  --oos-scenarios 2` passed and wrote 5 CSV tables under
+  `data/generated/deterministic_tiny/`.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --solver highs --scenario-mode random
+  --num-scenarios 3 --train-scenarios 3 --oos-scenarios 2` passed and wrote 5 CSV tables
+  under `data/generated/saa_random_N3_tiny/`.
+- `python3 -m pytest -q` passed: 30 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
+
+Known limitations:
+
+- Only random SAA is implemented; scenario-reduced SAA is Phase 6.
+- The model remains a continuous LP relaxation; integer ordering is deferred.
+- Sparse SKU-warehouse activation is not implemented yet.
+- Gurobi and commercial solver paths remain optional and unimplemented.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -203,6 +256,12 @@ Known limitations:
   solver license.
   Date: 2026-05-13
 
+- Decision: random SAA solves use a selected subset of train scenarios and renormalize their
+  probabilities when `scenario_count` is smaller than the available train scenario pool.
+  Reason: this keeps the objective probability-weighted while allowing controlled same-N benchmark
+  comparisons in later phases.
+  Date: 2026-05-13
+
 ## Known Limitations
 
 - The network, costs, capacities, and SLA parameters are synthetic by design.
@@ -211,7 +270,7 @@ Known limitations:
 
 ## Next Steps
 
-1. Implement random SAA-N extensive form with shared first-stage variables.
-2. Add tests that first-stage variables are nonanticipative and second-stage variables are
-   scenario-specific.
-3. Compare deterministic mean-demand planning against random SAA on held-out demand paths.
+1. Implement clustering-based scenario reduction for same-N SAA comparisons.
+2. Add repeated random SAA controls over multiple seeds.
+3. Generate comparison tables for OOS cost, fill rate, stockout, runtime, variables, and
+   constraints.

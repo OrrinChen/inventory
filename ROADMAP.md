@@ -9,14 +9,14 @@ Completed:
 - Phase 2: M5-derived demand scenario sampler
 - Phase 3: heuristic baselines
 - Phase 4: deterministic mean-demand optimization
+- Phase 5: random SAA extensive form
 
 Current phase:
 
-- Phase 5: random SAA extensive form
+- Phase 6: scenario-reduced SAA with random SAA control
 
 Deferred:
 
-- SAA extensive form
 - scenario reduction
 - sparse activation
 - mpi-sppy / PH prototype
@@ -138,6 +138,18 @@ Acceptance criteria:
 
 Goal: implement two-stage / multi-period SAA with nonanticipative first-stage decisions and
 scenario-specific recourse decisions.
+
+Tasks:
+
+- [x] Build random SAA extensive-form Pyomo model over sampled train scenarios.
+- [x] Keep first-stage placement and planned replenishment variables shared across scenarios.
+- [x] Add scenario-specific fulfillment, shortage, and ending-inventory recourse variables.
+- [x] Weight second-stage objective terms by scenario probabilities.
+- [x] Add HiGHS solve path and policy extraction.
+- [x] Add train-fit and held-out OOS metrics.
+- [x] Add `solve-saa` CLI command for `--scenario-mode random`.
+- [x] Add tests for nonanticipativity, scenario-specific recourse, probability usage, N=1
+      deterministic consistency, and CLI artifacts.
 
 Acceptance criteria:
 

@@ -4,7 +4,7 @@ Run from the `InventoryFlowOpt/` directory.
 
 ## Install
 
-For Phase 4 smoke checks with optimization dependencies:
+For Phase 4+ smoke checks with optimization dependencies:
 
 ```bash
 python3 -m pip install -e ".[dev,optimization]"
@@ -18,7 +18,7 @@ python3 -m pip install --user pytest ruff pyomo highspy PyYAML
 
 HiGHS is the default public solver through `highspy` / Pyomo Appsi. Gurobi remains optional.
 
-## Phase 0/4 Smoke
+## Phase 0/5 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -41,6 +41,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli solve-deterministic \
   --solver highs \
   --train-scenarios 3 \
   --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --scenario-mode random \
+  --num-scenarios 3 \
+  --train-scenarios 3 \
+  --oos-scenarios 2
 python3 -m pytest -q
 ```
 
@@ -52,6 +60,8 @@ tables are generated artifacts and are intentionally ignored by git.
 `data/generated/policy_<policy>_tiny/` by default.
 `solve-deterministic` writes Phase 4 Pyomo/HiGHS solution artifacts to
 `data/generated/deterministic_tiny/` by default.
+`solve-saa --scenario-mode random` writes Phase 5 random SAA solution artifacts to
+`data/generated/saa_random_N<n>_tiny/` by default.
 
 To use local raw M5 data, replace the fixture path with a local ignored sales file such as
 `data/raw/m5/sales_train_evaluation.csv`. The project treats that file as a demand source only; it
@@ -59,7 +69,7 @@ does not include fulfillment network, inventory, or replenishment logs.
 
 ## Intended Reviewer Flow
 
-The first four steps are now implemented. Later phases should fill in the rest of this sequence:
+The first five steps are now implemented. Later phases should fill in the rest of this sequence:
 
 1. Generate synthetic fulfillment network.
 2. Build M5-derived demand scenarios.

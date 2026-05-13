@@ -36,7 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="inventoryflowopt",
         description=(
             "Stochastic inventory placement and replenishment optimization benchmark. "
-            "Phase 4 exposes deterministic mean-demand optimization with HiGHS."
+            "Phase 5 exposes random SAA extensive-form optimization with HiGHS."
         ),
     )
     parser.add_argument("--verbose", action="store_true", help="Enable debug logging.")
@@ -182,6 +182,57 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    saa = subparsers.add_parser(
+        "solve-saa",
+        help="Solve random SAA extensive-form optimization and evaluate OOS.",
+    )
+    saa.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    saa.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    saa.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend. Phase 5 supports highs.",
+    )
+    saa.add_argument(
+        "--scenario-mode",
+        default="random",
+        choices=("random",),
+        help="SAA scenario selection mode. Phase 5 supports random only.",
+    )
+    saa.add_argument(
+        "--num-scenarios",
+        type=int,
+        required=True,
+        help="Number of train scenarios to include in the SAA extensive form.",
+    )
+    saa.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Directory for SAA solution tables. Defaults to config outputs.generated_dir.",
+    )
+    saa.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    saa.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    saa.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Number of sampled train scenarios. Defaults to max(config train, num-scenarios).",
+    )
+    saa.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -306,6 +357,57 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
+    if args.command == "solve-saa":
+        from inventoryflowopt.models.extensive_form_saa import solve_random_saa
+        from inventoryflowopt.models.model_stats import write_model_stats
+
+        config = load_config(args.config)
+        output_dir = (
+            args.output_dir
+            or config.outputs.generated_dir
+            / f"saa_{args.scenario_mode}_N{args.num_scenarios}_{config.experiment.name}"
+        )
+        network, bundle = _network_and_scenarios(
+            config,
+            args,
+            train_scenarios=max(
+                args.train_scenarios or config.scenarios.train_scenarios,
+                args.num_scenarios,
+            ),
+        )
+        result = solve_random_saa(
+            network,
+            bundle,
+            scenario_count=args.num_scenarios,
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+        )
+        written = [
+            *write_policy_tables(result.plan, output_dir),
+            write_model_stats(result.stats, output_dir),
+            write_metrics(result.train_metrics, output_dir, filename="saa_train_metrics.csv"),
+            write_metrics(result.oos_metrics, output_dir),
+        ]
+        LOGGER.info("solved random SAA model and wrote outputs in %s", output_dir)
+        print(
+            json.dumps(
+                {
+                    "policy_name": result.plan.policy_name,
+                    "solver_name": args.solver,
+                    "scenario_mode": result.scenario_mode,
+                    "num_scenarios": result.num_scenarios,
+                    "output_dir": str(output_dir),
+                    "tables_written": len(written),
+                    "model_stats": result.stats.to_row(),
+                    "saa_train_metrics": result.train_metrics.to_row(),
+                    "oos_metrics": result.oos_metrics.to_row(),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
     parser.print_help()
     return 0
 
@@ -318,7 +420,7 @@ def _build_policy(policy_name, network, bundle):
     raise ValueError(f"unsupported policy: {policy_name}")
 
 
-def _network_and_scenarios(config, args):
+def _network_and_scenarios(config, args, *, train_scenarios=None):
     network = generate_network(config)
     sales_rows = load_m5_sales_wide(
         args.sales_csv,
@@ -333,7 +435,7 @@ def _network_and_scenarios(config, args):
     bundle = sample_demand_scenarios(
         observations,
         horizon_days=config.network.horizon_days,
-        train_scenarios=args.train_scenarios or config.scenarios.train_scenarios,
+        train_scenarios=train_scenarios or args.train_scenarios or config.scenarios.train_scenarios,
         oos_scenarios=args.oos_scenarios or config.scenarios.oos_scenarios,
         seed=config.experiment.seed,
     )

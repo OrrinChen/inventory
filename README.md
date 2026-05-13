@@ -42,11 +42,12 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 4 Status
+## Phase 5 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
-non-solver heuristic baselines. Phase 4 adds the first Pyomo optimization baseline:
+non-solver heuristic baselines. Phase 4 added the first Pyomo optimization baseline. Phase 5 adds
+the random SAA extensive form:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -73,8 +74,14 @@ non-solver heuristic baselines. Phase 4 adds the first Pyomo optimization baseli
 - placement and planned replenishment extraction from solved variables
 - deterministic-fit metrics, model stats, and held-out OOS evaluation
 - `solve-deterministic` CLI command
+- random SAA-N extensive-form Pyomo model
+- nonanticipative first-stage placement and replenishment variables
+- scenario-specific fulfillment, shortage, and ending-inventory recourse variables
+- scenario-probability-weighted objective
+- SAA train-fit metrics and held-out OOS evaluation
+- `solve-saa --scenario-mode random` CLI command
 
-SAA, scenario reduction, sparse activation, Gurobi, and mpi-sppy remain deferred.
+Scenario reduction, sparse activation, Gurobi, and mpi-sppy remain deferred.
 
 ## Quickstart
 
@@ -98,6 +105,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli solve-deterministic \
   --config configs/tiny.yaml \
   --sales-csv examples/m5_sales_tiny.csv \
   --solver highs \
+  --train-scenarios 3 \
+  --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --scenario-mode random \
+  --num-scenarios 3 \
   --train-scenarios 3 \
   --oos-scenarios 2
 python3 -m pytest -q
@@ -137,6 +152,14 @@ default:
 - `replenishment.csv`
 - `model_stats.csv`
 - `deterministic_metrics.csv`
+- `oos_metrics.csv`
+
+Phase 5 writes random SAA artifacts under `data/generated/saa_random_N<n>_tiny/` by default:
+
+- `placement.csv`
+- `replenishment.csv`
+- `model_stats.csv`
+- `saa_train_metrics.csv`
 - `oos_metrics.csv`
 
 The final project should produce:
