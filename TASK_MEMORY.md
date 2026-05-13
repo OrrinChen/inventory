@@ -2,11 +2,11 @@
 
 ## Latest Status
 
-Current branch: `codex/inventoryflowopt-phase1`
-Latest committed baseline before Phase 1: `54ff5da docs: scaffold InventoryFlowOpt roadmap`
-Current phase: Phase 1 synthetic fulfillment network generator
+Current branch: `codex/inventoryflowopt-phase2`
+Latest committed baseline before Phase 2: `416284e feat: add synthetic network generator`
+Current phase: Phase 2 M5-derived demand scenario sampler
 Main blocker: none
-Next recommended action: implement Phase 2 M5-derived demand scenario sampler
+Next recommended action: implement Phase 3 heuristic baselines
 
 ## Completed Phases
 
@@ -69,6 +69,39 @@ Known limitations:
 
 - Generated network topology, costs, capacities, and SLA penalties are synthetic.
 - No M5 demand scenario sampler exists yet.
+- No policy, simulator, Pyomo model, SAA model, solver path, or OOS evaluation exists yet.
+
+### Phase 2: M5-Derived Demand Scenario Sampler
+
+Commit: this milestone commit, `feat: add M5 demand scenario sampler`
+
+What changed:
+
+- Added M5-style wide sales loader for `d_<n>` daily sales columns.
+- Added deterministic item-store to SKU-region demand transform.
+- Added chronological train/OOS split helper with non-overlapping source windows.
+- Added random historical-window scenario sampler with scenario probabilities.
+- Added CSV writer for `demand_scenarios.csv`, `scenario_probabilities.csv`, and
+  `scenario_split.csv`.
+- Added `sample-scenarios` CLI command.
+- Added public tiny M5-style fixture at `examples/m5_sales_tiny.csv`.
+- Added fixture-backed tests that do not require raw M5 files.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 2 commands and boundaries.
+
+Validation:
+
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli sample-scenarios --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --train-scenarios 3 --oos-scenarios 2` passed and
+  wrote 3 CSV tables under `data/generated/scenarios_tiny/`.
+- `python3 -m pytest -q` passed: 17 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
+
+Known limitations:
+
+- Demand scenarios are historical-window samples, not forecast-derived scenarios yet.
+- M5 raw CSVs remain local optional inputs and are not distributed with this repo.
 - No policy, simulator, Pyomo model, SAA model, solver path, or OOS evaluation exists yet.
 
 ## Important Decisions

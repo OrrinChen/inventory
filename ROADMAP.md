@@ -6,16 +6,16 @@ Completed:
 
 - Phase 0: project skeleton and guardrails
 - Phase 1: synthetic fulfillment network generator
+- Phase 2: M5-derived demand scenario sampler
 
 Current phase:
 
-- Phase 2: M5-derived demand scenario sampler
+- Phase 3: heuristic baselines
 
 Deferred:
 
 - Pyomo deterministic model
 - HiGHS solve path
-- M5 scenario sampler
 - SAA extensive form
 - scenario reduction
 - sparse activation
@@ -74,6 +74,16 @@ Acceptance criteria:
 ## Phase 2: M5-Derived Demand Scenario Sampler
 
 Goal: transform local M5 item-store-day sales into SKU-region-day demand scenarios.
+
+Tasks:
+
+- [x] Load M5-style wide sales CSVs with `d_<n>` demand columns.
+- [x] Transform item-store-day sales into synthetic SKU-region-day demand rows.
+- [x] Build a chronological train/OOS scenario split with non-overlapping source windows.
+- [x] Sample random historical-window train and OOS scenarios with deterministic seeds.
+- [x] Write scenario demand, probability, and split CSV tables.
+- [x] Add `sample-scenarios` CLI command.
+- [x] Add fixture-backed tests so CI does not require raw M5 CSVs.
 
 Acceptance criteria:
 

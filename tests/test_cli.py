@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import json
 import os
 import subprocess
@@ -75,3 +76,79 @@ def test_generate_network_writes_tables(tmp_path: Path) -> None:
     assert summary["output_dir"] == str(tmp_path)
     assert (tmp_path / "skus.csv").exists()
     assert (tmp_path / "warehouse_regions.csv").exists()
+
+
+def test_sample_scenarios_writes_tables(tmp_path: Path) -> None:
+    sales_path = _write_m5_fixture(tmp_path)
+    output_dir = tmp_path / "scenario_tables"
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "inventoryflowopt.cli",
+            "sample-scenarios",
+            "--config",
+            "configs/tiny.yaml",
+            "--sales-csv",
+            str(sales_path),
+            "--output-dir",
+            str(output_dir),
+            "--train-scenarios",
+            "3",
+            "--oos-scenarios",
+            "2",
+        ],
+        check=True,
+        capture_output=True,
+        env=_subprocess_env(),
+        text=True,
+    )
+
+    summary = json.loads(result.stdout)
+    assert summary["tables_written"] == 3
+    assert summary["train_scenarios"] == 3
+    assert summary["oos_scenarios"] == 2
+    assert (output_dir / "demand_scenarios.csv").exists()
+    assert (output_dir / "scenario_probabilities.csv").exists()
+    assert (output_dir / "scenario_split.csv").exists()
+
+
+def _write_m5_fixture(tmp_path: Path) -> Path:
+    path = tmp_path / "m5_sales_tiny.csv"
+    day_columns = [f"d_{day}" for day in range(1, 29)]
+    rows = [
+        _sales_row("FOODS_1_001_CA_1", "FOODS_1_001", "CA_1", "CA", 1, day_columns),
+        _sales_row("FOODS_1_001_TX_1", "FOODS_1_001", "TX_1", "TX", 2, day_columns),
+        _sales_row("FOODS_1_002_CA_1", "FOODS_1_002", "CA_1", "CA", 3, day_columns),
+        _sales_row("FOODS_1_002_TX_1", "FOODS_1_002", "TX_1", "TX", 4, day_columns),
+    ]
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["id", "item_id", "dept_id", "cat_id", "store_id", "state_id", *day_columns],
+        )
+        writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
+def _sales_row(
+    row_id: str,
+    item_id: str,
+    store_id: str,
+    state_id: str,
+    base: int,
+    day_columns: list[str],
+) -> dict[str, str | int]:
+    row: dict[str, str | int] = {
+        "id": row_id,
+        "item_id": item_id,
+        "dept_id": "FOODS_1",
+        "cat_id": "FOODS",
+        "store_id": store_id,
+        "state_id": state_id,
+    }
+    for index, column in enumerate(day_columns, start=1):
+        row[column] = base + (index % 5)
+    return row

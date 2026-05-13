@@ -12,21 +12,32 @@ python3 -m pip install -e ".[dev]"
 
 The optimization phases will later add optional solver extras. Gurobi should remain optional.
 
-## Phase 0/1 Smoke
+## Phase 0/2 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
 PYTHONPATH=src python3 -m inventoryflowopt.cli describe-config --config configs/tiny.yaml
 PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs/tiny.yaml
+PYTHONPATH=src python3 -m inventoryflowopt.cli sample-scenarios \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --train-scenarios 3 \
+  --oos-scenarios 2
 python3 -m pytest -q
 ```
 
 `generate-network` writes Phase 1 CSV tables to `data/generated/network_tiny/` by default. These
 tables are generated artifacts and are intentionally ignored by git.
+`sample-scenarios` writes Phase 2 CSV tables to `data/generated/scenarios_tiny/` by default when no
+`--output-dir` is supplied.
+
+To use local raw M5 data, replace the fixture path with a local ignored sales file such as
+`data/raw/m5/sales_train_evaluation.csv`. The project treats that file as a demand source only; it
+does not include fulfillment network, inventory, or replenishment logs.
 
 ## Intended Reviewer Flow
 
-The first step is now implemented. Later phases should fill in the rest of this sequence:
+The first two steps are now implemented. Later phases should fill in the rest of this sequence:
 
 1. Generate synthetic fulfillment network.
 2. Build M5-derived demand scenarios.

@@ -8,6 +8,13 @@ import logging
 from pathlib import Path
 
 from inventoryflowopt.config import config_summary, load_config
+from inventoryflowopt.data.demand_scenarios import (
+    sample_demand_scenarios,
+    scenario_summary,
+    write_scenario_tables,
+)
+from inventoryflowopt.data.demand_transform import transform_sales_to_demand
+from inventoryflowopt.data.m5_loader import load_m5_sales_wide
 from inventoryflowopt.logging_utils import configure_logging
 from inventoryflowopt.network.generator import (
     generate_network,
@@ -24,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="inventoryflowopt",
         description=(
             "Stochastic inventory placement and replenishment optimization benchmark. "
-            "Phase 1 exposes config smoke checks and synthetic network generation."
+            "Phase 2 exposes synthetic network generation and demand scenario sampling."
         ),
     )
     parser.add_argument("--verbose", action="store_true", help="Enable debug logging.")
@@ -55,6 +62,39 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Directory for generated network tables. Defaults to config outputs.generated_dir.",
     )
+    sample = subparsers.add_parser(
+        "sample-scenarios",
+        help="Sample M5-derived SKU-region-day train/OOS demand scenarios.",
+    )
+    sample.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    sample.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    sample.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Directory for generated scenario tables. Defaults to config outputs.generated_dir.",
+    )
+    sample.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    sample.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    sample.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Number of train scenarios. Defaults to config scenarios.train_scenarios.",
+    )
+    sample.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -79,6 +119,33 @@ def main(argv: list[str] | None = None) -> int:
         write_network_tables(network, output_dir)
         LOGGER.info("generated synthetic network tables in %s", output_dir)
         print(json.dumps(network_summary(network, output_dir), indent=2, sort_keys=True))
+        return 0
+
+    if args.command == "sample-scenarios":
+        config = load_config(args.config)
+        output_dir = (
+            args.output_dir or config.outputs.generated_dir / f"scenarios_{config.experiment.name}"
+        )
+        sales_rows = load_m5_sales_wide(
+            args.sales_csv,
+            max_items=args.max_items,
+            max_stores=args.max_stores,
+        )
+        observations = transform_sales_to_demand(
+            sales_rows,
+            max_skus=config.network.num_skus,
+            max_regions=config.network.num_regions,
+        )
+        bundle = sample_demand_scenarios(
+            observations,
+            horizon_days=config.network.horizon_days,
+            train_scenarios=args.train_scenarios or config.scenarios.train_scenarios,
+            oos_scenarios=args.oos_scenarios or config.scenarios.oos_scenarios,
+            seed=config.experiment.seed,
+        )
+        write_scenario_tables(bundle, output_dir)
+        LOGGER.info("sampled demand scenarios in %s", output_dir)
+        print(json.dumps(scenario_summary(bundle, output_dir), indent=2, sort_keys=True))
         return 0
 
     parser.print_help()

@@ -42,10 +42,10 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 1 Status
+## Phase 2 Status
 
-Phase 0 established the project skeleton and guardrails. Phase 1 adds the deterministic synthetic
-fulfillment network generator:
+Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
+fulfillment network generator. Phase 2 adds M5-style demand scenario sampling:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -56,6 +56,12 @@ fulfillment network generator:
 - CSV tables for SKUs, FCs, warehouses, regions, warehouse-region arcs, and replenishment lanes
 - tests for deterministic seeds, nonnegative costs/capacities, region coverage, stress knobs, and
   network table output
+- M5 wide-sales loader for `d_<n>` demand columns
+- deterministic transform from M5 item-store-day sales to synthetic SKU-region-day demand
+- non-overlapping chronological train/OOS scenario split
+- random historical-window scenario sampling
+- `sample-scenarios` CLI command
+- public tiny M5-style fixture under `examples/m5_sales_tiny.csv`
 
 No optimization model is implemented yet. Pyomo, HiGHS, Gurobi, SAA, and sparse activation arrive
 in later phases.
@@ -67,6 +73,11 @@ cd InventoryFlowOpt
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
 PYTHONPATH=src python3 -m inventoryflowopt.cli describe-config --config configs/tiny.yaml
 PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs/tiny.yaml
+PYTHONPATH=src python3 -m inventoryflowopt.cli sample-scenarios \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --train-scenarios 3 \
+  --oos-scenarios 2
 python3 -m pytest -q
 ```
 
@@ -80,6 +91,15 @@ Phase 1 writes generated network tables under `data/generated/network_tiny/` by 
 - `regions.csv`
 - `warehouse_regions.csv`
 - `replenishment_lanes.csv`
+
+Phase 2 writes generated demand scenario tables under `data/generated/scenarios_tiny/` by default:
+
+- `demand_scenarios.csv`
+- `scenario_probabilities.csv`
+- `scenario_split.csv`
+
+For real M5 runs, pass a local ignored M5 sales file through `--sales-csv`, for example
+`data/raw/m5/sales_train_evaluation.csv`. Raw M5 files are not distributed with this repo.
 
 The final project should produce:
 
