@@ -1,0 +1,4 @@
+iteration,scenario_count,scenario_ids,rho,weighted_original_objective,weighted_ph_objective,primal_residual,max_deviation,solved_subproblems,runtime_seconds,convergence_met
+0,2,"train_004,train_005",0.5,325.26251,325.26251,5.56776436,2.0,2,0.616365,false
+1,2,"train_004,train_005",0.5,327.488737,330.690136,3.29962381,1.55523709,2,0.337096,false
+2,2,"train_004,train_005",0.5,330.633293,333.254014,1.53839265,0.64279994,2,0.367528,false

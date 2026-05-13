@@ -74,6 +74,17 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --selection-seed 11
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --algorithm progressive_hedging \
+  --ph-iterations 2 \
+  --rho 0.5
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark_summary.csv
 test -f reports/ablation_scenario_reduction.csv
@@ -83,7 +94,9 @@ test -f reports/ablation_sparse_activation.csv
 test -f data/generated/diagnostics_stress_capacity/diagnostics.csv
 test -f reports/stress_diagnostics.csv
 test -f data/generated/ph_prototype_N2_tiny/ph_prototype_comparison.csv
+test -f data/generated/ph_prototype_N2_tiny/ph_iteration_history.csv
 test -f reports/ph_prototype_comparison.csv
+test -f reports/ph_iteration_history.csv
 python3 -m pytest -q
 ```
 
@@ -107,6 +120,23 @@ runtime packages directly:
 
 ```bash
 python3 -m pip install --user pytest ruff pyomo highspy PyYAML
+```
+
+Optional mpi-sppy PH smoke requires the PH extra and a working local MPI runtime:
+
+```bash
+python3 -m pip install -e ".[ph,optimization]"
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --algorithm mpisppy_ph \
+  --ph-iterations 2 \
+  --rho 0.5
 ```
 
 ## Future Phase Smoke Commands

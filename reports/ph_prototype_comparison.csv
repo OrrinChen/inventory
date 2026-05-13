@@ -1,3 +1,3 @@
 method,num_scenarios,scenario_ids,objective_value,runtime_seconds,variable_count,constraint_count,oos_total_cost,oos_fill_rate,oos_stockout_cost,ph_iterations,is_parallel,industrial_mpi_scaling_claim,notes
-extensive_form_saa,2,"train_004,train_005",335.564062,0.077662,626,341,145.8464,0.868421,129.123,0,false,false,extensive-form reference on the same tiny scenario set
-serial_ph_style_consensus,2,"train_004,train_005",325.26251,0.02794,776,416,157.0984,0.859649,137.7312,1,false,false,one-pass serial PH-style consensus prototype; not industrial MPI scaling and not a replacement for extensive-form SAA
+extensive_form_saa,2,"train_004,train_005",335.564062,1.382645,626,341,145.8464,0.868421,129.123,0,false,false,extensive-form reference on the same tiny scenario set
+progressive_hedging,2,"train_004,train_005",330.633293,1.320989,776,416,147.7246,0.868496,129.0498,2,false,false,serial multi-round quadratic PH with ROOT nonanticipative placement and replenishment variables; not industrial MPI scaling

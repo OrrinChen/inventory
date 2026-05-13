@@ -14,6 +14,7 @@ reports/*.json
 !reports/ablation_scenario_reduction.csv
 !reports/stress_diagnostics.csv
 !reports/ph_prototype_comparison.csv
+!reports/ph_iteration_history.csv
 
 .venv/
 dist/

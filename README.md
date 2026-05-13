@@ -18,7 +18,7 @@ It does not claim:
 - a real Walmart fulfillment network
 - real Walmart inventory costs, replenishment logs, or fulfillment paths
 - a novel stochastic programming algorithm
-- industrial MPI or cluster-scale stochastic optimization
+- industrial MPI or cluster-scale stochastic optimization beyond guarded local mpi-sppy smoke runs
 - optimization of HiGHS, Gurobi, or CPLEX internals
 
 M5 is used only as a demand signal source. Warehouse topology, costs, capacity, SLA parameters, and
@@ -49,7 +49,7 @@ fulfillment network generator. Phase 2 added M5-style demand scenario sampling. 
 non-solver heuristic baselines. Phase 4 added the first Pyomo optimization baseline. Phase 5 adds
 the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls. Phase 7 adds
 dense-vs-sparse SKU-warehouse activation. Phase 8 adds stress configs and bottleneck diagnostics.
-Phase 9 adds a tiny serial PH-style prototype:
+Phase 9 adds a local Progressive Hedging implementation:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -96,12 +96,17 @@ Phase 9 adds a tiny serial PH-style prototype:
 - synthetic stress-demand scaling through generated SKU weights and region multipliers
 - `diagnose` CLI command for capacity, stockout, SLA, and sparse-activation diagnostics
 - formal Phase 8 report artifact at `reports/stress_diagnostics.csv`
-- minimal mpi-sppy-style scenario creator with ROOT nonanticipative variables
+- mpi-sppy-compatible scenario creator with ROOT nonanticipative variables
 - one-pass serial PH-style consensus prototype over tiny selected scenarios
-- `run-ph-prototype` CLI command comparing the prototype against extensive-form SAA
+- serial multi-round quadratic Progressive Hedging loop with primal-residual history
+- optional mpi-sppy PH backend when `mpi-sppy`, `mpi4py`, and a local MPI runtime are available
+- `run-ph-prototype` CLI command comparing serial consensus, multi-round PH, or mpi-sppy PH against
+  extensive-form SAA
 - formal Phase 9 report artifact at `reports/ph_prototype_comparison.csv`
+- formal Phase 9 iteration artifact at `reports/ph_iteration_history.csv`
 
-Industrial MPI / cluster-scale mpi-sppy runs and Gurobi remain deferred.
+Industrial cluster-scale mpi-sppy runs and Gurobi remain deferred. The mpi-sppy path is a local
+backend integration, not a claim of distributed scaling.
 
 ## Quickstart
 
@@ -176,6 +181,17 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --selection-seed 11
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --algorithm progressive_hedging \
+  --ph-iterations 2 \
+  --rho 0.5
 python3 -m pytest -q
 ```
 
@@ -259,15 +275,17 @@ warehouse capacity utilization, top stockout SKUs on held-out demand paths, regi
 SLA eligibility, and warehouse-region arcs removed by sparse activation. These are synthetic
 stress diagnostics over a synthetic network, not real retailer operational bottlenecks.
 
-Phase 9 writes a tiny PH-style prototype comparison under `data/generated/ph_prototype_N<n>_tiny/`
-by default:
+Phase 9 writes PH comparison artifacts under `data/generated/ph_prototype_N<n>_tiny/` by default:
 
 - `ph_prototype_comparison.csv`
+- `ph_iteration_history.csv` when `--algorithm progressive_hedging` or `--algorithm mpisppy_ph`
+  is used
 
-The same table is also written to `reports/ph_prototype_comparison.csv`. This prototype is a serial
-one-pass PH-style consensus comparison against extensive-form SAA on a tiny scenario set. It is not
-industrial MPI scaling, does not require mpi-sppy, and is not presented as a replacement for the
-extensive-form benchmark.
+The same tables are also written to `reports/`. The default command preserves the original serial
+one-pass consensus comparison. `--algorithm progressive_hedging` runs a real multi-round quadratic
+PH loop. `--algorithm mpisppy_ph` runs the optional mpi-sppy backend when MPI runtime dependencies
+are available. None of these local Phase 9 paths is presented as industrial MPI scaling or as a
+replacement for the extensive-form benchmark.
 
 The final project should produce:
 
@@ -278,6 +296,7 @@ The final project should produce:
 - `reports/ablation_scenario_reduction.csv`
 - `reports/stress_diagnostics.csv`
 - `reports/ph_prototype_comparison.csv`
+- `reports/ph_iteration_history.csv`
 
 The most important final tables are baseline comparison, dense-vs-sparse activation, and
 random-SAA-vs-scenario-reduced-SAA at the same scenario budget.

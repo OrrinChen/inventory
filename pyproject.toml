@@ -21,6 +21,10 @@ optimization = [
     "pyomo>=6.8",
     "highspy>=1.8",
 ]
+ph = [
+    "mpi-sppy>=0.13",
+    "mpi4py>=4",
+]
 gurobi = [
     "gurobipy>=11",
 ]

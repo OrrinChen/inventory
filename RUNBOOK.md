@@ -90,6 +90,17 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --selection-seed 11
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --algorithm progressive_hedging \
+  --ph-iterations 2 \
+  --rho 0.5
 python3 -m pytest -q
 ```
 
@@ -114,9 +125,10 @@ tables are generated artifacts and are intentionally ignored by git.
 `diagnose` writes the Phase 8 stress diagnostics table to
 `data/generated/diagnostics_<experiment>/` by default, and writes the formal report to
 `reports/stress_diagnostics.csv`.
-`run-ph-prototype` writes the Phase 9 tiny serial PH-style comparison to
-`data/generated/ph_prototype_N<n>_tiny/` by default, and writes the formal report to
-`reports/ph_prototype_comparison.csv`.
+`run-ph-prototype` writes Phase 9 PH comparisons to
+`data/generated/ph_prototype_N<n>_tiny/` by default, and writes formal reports to
+`reports/ph_prototype_comparison.csv` plus `reports/ph_iteration_history.csv` for multi-round
+algorithms.
 
 Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
 are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
@@ -167,12 +179,13 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose \
   --activation-top-k 1
 ```
 
-## Phase 9 PH-Style Prototype
+## Phase 9 Progressive Hedging
 
-The PH prototype is intentionally tiny and serial. It creates scenario metadata with a `ROOT`
-nonanticipativity node, solves one-scenario subproblems, averages first-stage decisions into a
-consensus plan, and compares that plan against the extensive form on the same selected scenarios.
-It does not claim industrial MPI scaling and does not require mpi-sppy.
+The default PH command preserves the original tiny serial consensus prototype. The
+`progressive_hedging` algorithm runs a real multi-round quadratic PH loop: it solves per-scenario
+subproblems, computes nonanticipative first-stage consensus variables, updates PH dual weights, and
+records primal residuals by iteration. It remains a local tiny/small validation path, not a
+cluster-scale claim.
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
@@ -184,6 +197,42 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --oos-scenarios 2 \
   --selection-seed 11
 ```
+
+Multi-round serial PH:
+
+```bash
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --algorithm progressive_hedging \
+  --ph-iterations 3 \
+  --rho 0.5
+```
+
+Optional mpi-sppy backend:
+
+```bash
+python3 -m pip install -e ".[ph,optimization]"
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --algorithm mpisppy_ph \
+  --ph-iterations 2 \
+  --rho 0.5
+```
+
+The mpi-sppy backend additionally requires a working MPI runtime such as MPICH/OpenMPI. A local
+mpi-sppy smoke run is not evidence of industrial distributed scaling.
 
 ## Boundary Notes
 

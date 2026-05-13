@@ -3,10 +3,12 @@
 ## Latest Status
 
 Current branch: `codex/inventoryflowopt-phase9`
-Latest commit: this milestone commit, `feat: add ph prototype comparison`
-Current phase: Phase 10 final report and README first-screen table
-Main blocker: none
-Next recommended action: implement Phase 10 final report and README first-screen benchmark table.
+Latest commit: this milestone commit, `feat: add full progressive hedging path`
+Current phase: Phase 9 expansion requested by user
+Main blocker: mpi-sppy backend needs a working MPI runtime; serial multi-round PH is implemented
+and validated locally.
+Next recommended action: finish validation, then continue to Phase 10 final report and README
+first-screen benchmark table.
 
 ## Completed Phases
 
@@ -406,7 +408,8 @@ Known limitations:
 
 ### Phase 9: Optional mpi-sppy / PH Prototype
 
-Commit: this milestone commit, `feat: add ph prototype comparison`
+Commit: this milestone commit, `feat: add ph prototype comparison`; expanded in
+this milestone commit, `feat: add full progressive hedging path`
 
 What changed:
 
@@ -415,11 +418,20 @@ What changed:
 - Added a tiny one-pass serial PH-style consensus prototype that solves one-scenario subproblems,
   averages first-stage decisions by selected scenario probabilities, and evaluates the consensus
   plan on held-out demand paths.
+- Added a serial multi-round quadratic Progressive Hedging loop with Iter0, repeated scenario
+  subproblem solves, nonanticipative first-stage consensus, dual-weight updates, and
+  primal-residual/max-deviation tracking.
+- Added `ph_iteration_history.csv` output for the multi-round PH path.
+- Added an mpi-sppy-compatible scenario creator that attaches a `ROOT` node with placement and
+  replenishment nonanticipative variables when `mpi-sppy`, `mpi4py`, and MPI runtime are available.
+- Added a guarded `mpisppy_ph` backend path that calls mpi-sppy's `PH.ph_main()`.
+- Added optional `ph` dependency extra for `mpi-sppy` and `mpi4py`.
 - Compared the serial PH-style consensus plan against extensive-form SAA on the same selected
   scenario set.
 - Added `run-ph-prototype` CLI command.
 - Added generated `ph_prototype_comparison.csv` output and formal
   `reports/ph_prototype_comparison.csv`.
+- Added formal `reports/ph_iteration_history.csv` for multi-round PH.
 - Added fixture-backed tests for the scenario creator, same-scenario-set comparison, conservative
   report wording, and CLI artifacts.
 - Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 9 commands and limitations.
@@ -427,13 +439,30 @@ What changed:
 Validation:
 
 - `python3 -m pytest tests/test_phase9_ph_prototype.py -q` passed: 3 tests.
+- `python3 -m pytest tests/test_phase9_ph_prototype.py -q` passed after expansion: 5 passed,
+  1 skipped when MPI runtime was unavailable.
 - `PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype --config configs/tiny.yaml
   --sales-csv examples/m5_sales_tiny.csv --solver highs --num-scenarios 2
   --train-scenarios 5 --oos-scenarios 2 --selection-seed 11` passed and wrote
   `data/generated/ph_prototype_N2_tiny/ph_prototype_comparison.csv` plus
   `reports/ph_prototype_comparison.csv`.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --solver highs --num-scenarios 2
+  --train-scenarios 5 --oos-scenarios 2 --selection-seed 11 --algorithm progressive_hedging
+  --ph-iterations 2 --rho 0.5` passed and wrote `reports/ph_prototype_comparison.csv` plus
+  `reports/ph_iteration_history.csv`.
 - Tiny smoke comparison used scenarios `train_004,train_005`; extensive-form OOS total cost was
   `145.8464`, and serial PH-style consensus OOS total cost was `157.0984`.
+- Expanded multi-round PH smoke used scenarios `train_004,train_005`; residual decreased from
+  `5.56776436` at Iter0 to `1.53839265` after two PH iterations.
+- `mpi-sppy` and `mpi4py` Python packages were installed locally, but `mpi4py.MPI` still cannot
+  load `libmpi.dylib`; `/opt/homebrew/bin/brew install mpich` attempted to fetch the MPICH/GCC
+  dependency chain but was stopped after an unreasonable slow download. The code path remains
+  guarded and ready for a machine with MPICH/OpenMPI installed.
+- `python3 -m pytest -q` passed after expansion: 45 passed, 2 skipped.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
 - Full Phase 0/9 validation smoke from `VALIDATION.md` passed, including `run-ph-prototype` and
   required artifact checks.
 - `python3 -m pytest -q` passed: 43 tests.
@@ -443,10 +472,11 @@ Validation:
 
 Known limitations:
 
-- This is a tiny serial PH-style prototype, not industrial MPI scaling.
-- The implementation does not require mpi-sppy and does not claim mpi-sppy cluster performance.
-- The consensus step is a one-pass average of independent scenario subproblem decisions; it is
-  included as an explanatory decomposition prototype, not as a replacement for extensive-form SAA.
+- Serial PH is for tiny/small validation, not industrial MPI scaling.
+- The `mpisppy_ph` backend requires a local MPI runtime such as MPICH/OpenMPI and does not claim
+  cluster-scale performance.
+- The original consensus step remains available as `--algorithm serial_consensus`, but the stronger
+  PH path is `--algorithm progressive_hedging`.
 
 ## Important Decisions
 
@@ -493,9 +523,10 @@ Known limitations:
   assumptions.
   Date: 2026-05-13
 
-- Decision: Phase 9 uses a tiny serial PH-style consensus prototype without mpi-sppy dependency.
-  Reason: the roadmap only calls for a small prototype and explicitly forbids implying industrial
-  MPI scaling unless actually tested.
+- Decision: Phase 9 now includes serial multi-round quadratic PH and a guarded mpi-sppy backend,
+  but still avoids industrial MPI scaling claims.
+  Reason: the user explicitly requested a fuller PH implementation; local tiny/small PH validation
+  strengthens the optional extension without changing the core stochastic-optimization benchmark.
   Date: 2026-05-13
 
 ## Known Limitations

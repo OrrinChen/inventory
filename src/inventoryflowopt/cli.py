@@ -474,6 +474,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="Tiny scenario count for the PH-style prototype.",
     )
     ph.add_argument(
+        "--algorithm",
+        default="serial_consensus",
+        choices=("serial_consensus", "progressive_hedging", "mpisppy_ph"),
+        help=(
+            "PH comparison algorithm. serial_consensus preserves the original one-pass "
+            "prototype; progressive_hedging runs a true multi-round quadratic PH loop; "
+            "mpisppy_ph runs the optional mpi-sppy backend when MPI is installed."
+        ),
+    )
+    ph.add_argument(
+        "--ph-iterations",
+        type=int,
+        default=3,
+        help="Maximum multi-round Progressive Hedging iterations after Iter0.",
+    )
+    ph.add_argument(
+        "--rho",
+        type=float,
+        default=1.0,
+        help="Progressive Hedging quadratic proximal penalty.",
+    )
+    ph.add_argument(
+        "--conv-threshold",
+        type=float,
+        default=1e-4,
+        help="Progressive Hedging primal residual convergence threshold.",
+    )
+    ph.add_argument(
         "--selection-seed",
         type=int,
         help="Seed for tiny train scenario selection.",
@@ -890,6 +918,11 @@ def main(argv: list[str] | None = None) -> int:
             run_serial_ph_prototype_comparison,
             write_ph_prototype_table,
         )
+        from inventoryflowopt.solvers.progressive_hedging import (
+            run_mpisppy_ph_comparison,
+            run_progressive_hedging_comparison,
+            write_ph_iteration_history,
+        )
 
         config = load_config(args.config)
         output_dir = (
@@ -906,23 +939,60 @@ def main(argv: list[str] | None = None) -> int:
                 args.num_scenarios,
             ),
         )
-        result = run_serial_ph_prototype_comparison(
-            network,
-            bundle,
-            scenario_count=args.num_scenarios,
-            selection_seed=args.selection_seed or config.experiment.seed,
-            solver_name=args.solver,
-            time_limit_seconds=config.solver.time_limit_seconds,
-        )
-        written = [
-            write_ph_prototype_table(result.rows, output_dir),
-            write_ph_prototype_table(result.rows, report_dir),
-        ]
-        LOGGER.info("ran tiny serial PH-style prototype in %s", output_dir)
+        if args.algorithm == "serial_consensus":
+            result = run_serial_ph_prototype_comparison(
+                network,
+                bundle,
+                scenario_count=args.num_scenarios,
+                selection_seed=args.selection_seed or config.experiment.seed,
+                solver_name=args.solver,
+                time_limit_seconds=config.solver.time_limit_seconds,
+            )
+            written = [
+                write_ph_prototype_table(result.rows, output_dir),
+                write_ph_prototype_table(result.rows, report_dir),
+            ]
+        elif args.algorithm == "progressive_hedging":
+            result = run_progressive_hedging_comparison(
+                network,
+                bundle,
+                scenario_count=args.num_scenarios,
+                selection_seed=args.selection_seed or config.experiment.seed,
+                solver_name=args.solver,
+                time_limit_seconds=config.solver.time_limit_seconds,
+                rho=args.rho,
+                max_iterations=args.ph_iterations,
+                convergence_threshold=args.conv_threshold,
+            )
+            written = [
+                write_ph_prototype_table(result.rows, output_dir),
+                write_ph_iteration_history(result.iteration_rows, output_dir),
+                write_ph_prototype_table(result.rows, report_dir),
+                write_ph_iteration_history(result.iteration_rows, report_dir),
+            ]
+        else:
+            result = run_mpisppy_ph_comparison(
+                network,
+                bundle,
+                scenario_count=args.num_scenarios,
+                selection_seed=args.selection_seed or config.experiment.seed,
+                solver_name=args.solver,
+                rho=args.rho,
+                max_iterations=args.ph_iterations,
+                convergence_threshold=args.conv_threshold,
+            )
+            written = [
+                write_ph_prototype_table(result.rows, output_dir),
+                write_ph_iteration_history(result.iteration_rows, output_dir),
+                write_ph_prototype_table(result.rows, report_dir),
+                write_ph_iteration_history(result.iteration_rows, report_dir),
+            ]
+        LOGGER.info("ran %s PH comparison in %s", args.algorithm, output_dir)
         print(
             json.dumps(
                 {
                     **result.summary(),
+                    "algorithm": args.algorithm,
                     "output_dir": str(output_dir),
                     "report_dir": str(report_dir),
                     "tables_written": len(written),

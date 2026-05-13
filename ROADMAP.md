@@ -13,7 +13,7 @@ Completed:
 - Phase 6: scenario-reduced SAA with random SAA control
 - Phase 7: sparse SKU-warehouse activation
 - Phase 8: stress scenarios and diagnostics
-- Phase 9: tiny serial PH-style prototype
+- Phase 9: serial multi-round Progressive Hedging plus optional mpi-sppy backend
 
 Current phase:
 
@@ -21,7 +21,7 @@ Current phase:
 
 Deferred:
 
-- industrial MPI / cluster-scale mpi-sppy runs
+- industrial MPI / cluster-scale scaling claims beyond the local mpi-sppy backend
 - Gurobi optional backend
 
 ## Phase 0: Project Skeleton and Guardrails
@@ -225,23 +225,29 @@ Acceptance criteria:
 - capacity, stockout, SLA, long-tail, and regional-spike stress configs exist
 - diagnostics identify binding capacities, top stockout SKUs, SLA bottlenecks, and removed arcs
 
-## Phase 9: Optional mpi-sppy / PH Prototype
+## Phase 9: Optional mpi-sppy / Progressive Hedging
 
-Goal: small optional prototype only; not part of MVP.
+Goal: implement a real multi-round PH algorithm for tiny/small validation and expose a guarded
+mpi-sppy backend without claiming industrial cluster scaling.
 
 Tasks:
 
-- [x] Add a minimal mpi-sppy-style scenario creator with ROOT nonanticipative variables.
-- [x] Add a one-pass serial PH-style consensus prototype over tiny selected scenarios.
+- [x] Add an mpi-sppy-compatible scenario creator with ROOT nonanticipative variables.
+- [x] Preserve the original one-pass serial PH-style consensus prototype for comparison.
+- [x] Add a serial multi-round quadratic Progressive Hedging loop over tiny selected scenarios.
+- [x] Add PH iteration-history output with primal residual and max deviation.
+- [x] Add optional mpi-sppy PH backend guarded by a local MPI-runtime check.
 - [x] Compare the serial PH-style consensus plan against extensive-form SAA on the same scenario
       set.
 - [x] Add `run-ph-prototype` CLI command.
 - [x] Write `ph_prototype_comparison.csv` and formal `reports/ph_prototype_comparison.csv`.
-- [x] Keep report wording explicit that this is not industrial MPI scaling.
+- [x] Write `ph_iteration_history.csv` for the multi-round PH path.
+- [x] Keep report wording explicit that local PH/mpi-sppy runs are not industrial MPI scaling.
 
 Acceptance criteria:
 
-- tiny serial PH or mpi-sppy-style scenario creator is compared against extensive form
+- serial multi-round PH is compared against extensive form on the same tiny scenario set
+- mpi-sppy scenario creator attaches the ROOT nonanticipativity node when MPI runtime is available
 - report is explicit that this is not industrial MPI scaling
 
 ## Phase 10: Final Report and README First-Screen Table
