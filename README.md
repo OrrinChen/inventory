@@ -42,10 +42,11 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 2 Status
+## Phase 3 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
-fulfillment network generator. Phase 2 adds M5-style demand scenario sampling:
+fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
+non-solver heuristic baselines:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -62,9 +63,14 @@ fulfillment network generator. Phase 2 adds M5-style demand scenario sampling:
 - random historical-window scenario sampling
 - `sample-scenarios` CLI command
 - public tiny M5-style fixture under `examples/m5_sales_tiny.csv`
+- base-stock heuristic policy from train scenario demand quantiles
+- newsvendor-style heuristic policy from SKU holding and stockout costs
+- capacity projection for warehouse-feasible placement plans
+- lightweight held-out OOS evaluation metrics
+- `run-policy` CLI command
 
-No optimization model is implemented yet. Pyomo, HiGHS, Gurobi, SAA, and sparse activation arrive
-in later phases.
+No mathematical optimization model is implemented yet. Pyomo, HiGHS, Gurobi, SAA, and sparse
+activation arrive in later phases.
 
 ## Quickstart
 
@@ -76,6 +82,12 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs
 PYTHONPATH=src python3 -m inventoryflowopt.cli sample-scenarios \
   --config configs/tiny.yaml \
   --sales-csv examples/m5_sales_tiny.csv \
+  --train-scenarios 3 \
+  --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-policy \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --policy base_stock \
   --train-scenarios 3 \
   --oos-scenarios 2
 python3 -m pytest -q
@@ -100,6 +112,13 @@ Phase 2 writes generated demand scenario tables under `data/generated/scenarios_
 
 For real M5 runs, pass a local ignored M5 sales file through `--sales-csv`, for example
 `data/raw/m5/sales_train_evaluation.csv`. Raw M5 files are not distributed with this repo.
+
+Phase 3 writes heuristic plan and OOS evaluation tables under `data/generated/policy_<policy>_tiny/`
+by default:
+
+- `placement.csv`
+- `replenishment.csv`
+- `oos_metrics.csv`
 
 The final project should produce:
 

@@ -15,12 +15,17 @@ from inventoryflowopt.data.demand_scenarios import (
 )
 from inventoryflowopt.data.demand_transform import transform_sales_to_demand
 from inventoryflowopt.data.m5_loader import load_m5_sales_wide
+from inventoryflowopt.evaluation.metrics import write_metrics
+from inventoryflowopt.evaluation.oos_simulator import evaluate_policy_oos
 from inventoryflowopt.logging_utils import configure_logging
 from inventoryflowopt.network.generator import (
     generate_network,
     network_summary,
     write_network_tables,
 )
+from inventoryflowopt.policies.base_stock import build_base_stock_policy
+from inventoryflowopt.policies.newsvendor import build_newsvendor_policy
+from inventoryflowopt.policies.schema import write_policy_tables
 
 LOGGER = logging.getLogger(__name__)
 
@@ -31,7 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="inventoryflowopt",
         description=(
             "Stochastic inventory placement and replenishment optimization benchmark. "
-            "Phase 2 exposes synthetic network generation and demand scenario sampling."
+            "Phase 3 exposes synthetic network generation, demand scenarios, and heuristics."
         ),
     )
     parser.add_argument("--verbose", action="store_true", help="Enable debug logging.")
@@ -95,6 +100,45 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    policy = subparsers.add_parser(
+        "run-policy",
+        help="Run a non-solver heuristic policy and evaluate it on OOS scenarios.",
+    )
+    policy.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    policy.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    policy.add_argument(
+        "--policy",
+        choices=("base_stock", "newsvendor"),
+        required=True,
+        help="Heuristic policy to run.",
+    )
+    policy.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Directory for policy plan and OOS metrics. Defaults to config outputs.generated_dir.",
+    )
+    policy.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    policy.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    policy.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Number of train scenarios. Defaults to config scenarios.train_scenarios.",
+    )
+    policy.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -148,8 +192,60 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(scenario_summary(bundle, output_dir), indent=2, sort_keys=True))
         return 0
 
+    if args.command == "run-policy":
+        config = load_config(args.config)
+        output_dir = (
+            args.output_dir
+            or config.outputs.generated_dir / f"policy_{args.policy}_{config.experiment.name}"
+        )
+        network = generate_network(config)
+        sales_rows = load_m5_sales_wide(
+            args.sales_csv,
+            max_items=args.max_items,
+            max_stores=args.max_stores,
+        )
+        observations = transform_sales_to_demand(
+            sales_rows,
+            max_skus=config.network.num_skus,
+            max_regions=config.network.num_regions,
+        )
+        bundle = sample_demand_scenarios(
+            observations,
+            horizon_days=config.network.horizon_days,
+            train_scenarios=args.train_scenarios or config.scenarios.train_scenarios,
+            oos_scenarios=args.oos_scenarios or config.scenarios.oos_scenarios,
+            seed=config.experiment.seed,
+        )
+        plan = _build_policy(args.policy, network, bundle)
+        metrics = evaluate_policy_oos(network, bundle, plan)
+        written = [*write_policy_tables(plan, output_dir), write_metrics(metrics, output_dir)]
+        LOGGER.info("ran %s policy and wrote outputs in %s", args.policy, output_dir)
+        print(
+            json.dumps(
+                {
+                    "policy_name": plan.policy_name,
+                    "output_dir": str(output_dir),
+                    "tables_written": len(written),
+                    "placement_rows": len(plan.placement_rows),
+                    "replenishment_rows": len(plan.replenishment_rows),
+                    "metrics": metrics.to_row(),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
     parser.print_help()
     return 0
+
+
+def _build_policy(policy_name, network, bundle):
+    if policy_name == "base_stock":
+        return build_base_stock_policy(network, bundle)
+    if policy_name == "newsvendor":
+        return build_newsvendor_policy(network, bundle)
+    raise ValueError(f"unsupported policy: {policy_name}")
 
 
 if __name__ == "__main__":

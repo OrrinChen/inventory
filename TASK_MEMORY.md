@@ -2,11 +2,11 @@
 
 ## Latest Status
 
-Current branch: `codex/inventoryflowopt-phase2`
-Latest committed baseline before Phase 2: `416284e feat: add synthetic network generator`
-Current phase: Phase 2 M5-derived demand scenario sampler
+Current branch: `codex/inventoryflowopt-phase3`
+Latest committed baseline before Phase 3: `43b2e1d feat: add M5 demand scenario sampler`
+Current phase: Phase 4 deterministic mean-demand optimization
 Main blocker: none
-Next recommended action: implement Phase 3 heuristic baselines
+Next recommended action: implement Phase 4 deterministic mean-demand optimization
 
 ## Completed Phases
 
@@ -69,7 +69,8 @@ Known limitations:
 
 - Generated network topology, costs, capacities, and SLA penalties are synthetic.
 - No M5 demand scenario sampler exists yet.
-- No policy, simulator, Pyomo model, SAA model, solver path, or OOS evaluation exists yet.
+- At Phase 2 completion, no policy, simulator, Pyomo model, SAA model, solver path, or OOS
+  evaluation existed yet.
 
 ### Phase 2: M5-Derived Demand Scenario Sampler
 
@@ -104,6 +105,45 @@ Known limitations:
 - M5 raw CSVs remain local optional inputs and are not distributed with this repo.
 - No policy, simulator, Pyomo model, SAA model, solver path, or OOS evaluation exists yet.
 
+### Phase 3: Heuristic Baselines
+
+Commit: this milestone commit, `feat: add heuristic policy baselines`
+
+What changed:
+
+- Added policy plan schema for placement and planned replenishment rows.
+- Added base-stock heuristic policy using train scenario demand quantiles.
+- Added newsvendor-style heuristic policy using SKU holding and stockout cost critical ratios.
+- Added warehouse-capacity projection for static placement decisions.
+- Added lightweight OOS policy evaluator over held-out demand scenario paths.
+- Added CSV writers for placement, replenishment, and OOS metrics.
+- Added `run-policy` CLI command for `base_stock` and `newsvendor`.
+- Added fixture-backed tests for policy nonnegativity, capacity feasibility, OOS evaluation, and CLI
+  artifacts.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 3 commands and limitations.
+
+Validation:
+
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-policy --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --policy base_stock --train-scenarios 3
+  --oos-scenarios 2` passed and wrote 3 CSV tables under
+  `data/generated/policy_base_stock_tiny/`.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-policy --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --policy newsvendor --train-scenarios 3
+  --oos-scenarios 2` passed and wrote 3 CSV tables under
+  `data/generated/policy_newsvendor_tiny/`.
+- `python3 -m pytest -q` passed: 21 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
+
+Known limitations:
+
+- Heuristic policies are static baselines, not solver-optimal network policies.
+- OOS evaluator is intentionally lightweight and evaluates static placement against held-out
+  scenario demand paths.
+- No Pyomo model, SAA model, solver path, or optimization benchmark exists yet.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -128,6 +168,6 @@ Known limitations:
 
 ## Next Steps
 
-1. Implement local M5 demand loader boundary checks and fixture path.
-2. Add demand transformation from item-store-day sales into SKU-region-day rows.
-3. Add random historical-window scenario sampler with train/OOS split checks.
+1. Implement deterministic mean-demand optimization formulation.
+2. Add a HiGHS/Pyomo solve path for `configs/tiny.yaml`.
+3. Compare deterministic optimization against Phase 3 heuristic OOS metrics.

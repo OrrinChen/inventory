@@ -114,6 +114,45 @@ def test_sample_scenarios_writes_tables(tmp_path: Path) -> None:
     assert (output_dir / "scenario_split.csv").exists()
 
 
+def test_run_policy_writes_plan_and_oos_metrics(tmp_path: Path) -> None:
+    sales_path = _write_m5_fixture(tmp_path)
+    output_dir = tmp_path / "policy_output"
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "inventoryflowopt.cli",
+            "run-policy",
+            "--config",
+            "configs/tiny.yaml",
+            "--sales-csv",
+            str(sales_path),
+            "--policy",
+            "base_stock",
+            "--output-dir",
+            str(output_dir),
+            "--train-scenarios",
+            "3",
+            "--oos-scenarios",
+            "2",
+        ],
+        check=True,
+        capture_output=True,
+        env=_subprocess_env(),
+        text=True,
+    )
+
+    summary = json.loads(result.stdout)
+    assert summary["policy_name"] == "base_stock"
+    assert summary["tables_written"] == 3
+    assert summary["metrics"]["oos_scenarios"] == 2
+    assert 0 <= summary["metrics"]["fill_rate"] <= 1
+    assert (output_dir / "placement.csv").exists()
+    assert (output_dir / "replenishment.csv").exists()
+    assert (output_dir / "oos_metrics.csv").exists()
+
+
 def _write_m5_fixture(tmp_path: Path) -> Path:
     path = tmp_path / "m5_sales_tiny.csv"
     day_columns = [f"d_{day}" for day in range(1, 29)]

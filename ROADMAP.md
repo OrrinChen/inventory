@@ -7,10 +7,11 @@ Completed:
 - Phase 0: project skeleton and guardrails
 - Phase 1: synthetic fulfillment network generator
 - Phase 2: M5-derived demand scenario sampler
+- Phase 3: heuristic baselines
 
 Current phase:
 
-- Phase 3: heuristic baselines
+- Phase 4: deterministic mean-demand optimization
 
 Deferred:
 
@@ -95,6 +96,17 @@ Acceptance criteria:
 ## Phase 3: Heuristic Baselines
 
 Goal: implement base-stock and newsvendor-style policies that do not require a solver.
+
+Tasks:
+
+- [x] Add policy plan schema for placement and planned replenishment rows.
+- [x] Implement base-stock heuristic from train scenario demand quantiles.
+- [x] Implement newsvendor-style heuristic from SKU holding and stockout costs.
+- [x] Project placement decisions back to warehouse capacity.
+- [x] Add lightweight OOS evaluator over held-out demand paths.
+- [x] Add `run-policy` CLI command.
+- [x] Add fixture-backed tests for nonnegative decisions, capacity feasibility, OOS metrics, and
+      CLI artifacts.
 
 Acceptance criteria:
 
