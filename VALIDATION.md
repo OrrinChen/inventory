@@ -102,6 +102,15 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-hero-benchmark \
   --random-seeds 1,2 \
   --synthetic-skus 4 \
   --synthetic-regions 3
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-scaleup-benchmark \
+  --config configs/tiny.yaml \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --synthetic-skus 4 \
+  --synthetic-regions 3
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark_summary.csv
 test -f reports/ablation_scenario_reduction.csv
@@ -123,6 +132,10 @@ test -f reports/hero_result.md
 test -f reports/medium_benchmark_summary.csv
 test -f reports/medium_sparse_ablation.csv
 test -f reports/medium_oos_metrics.csv
+test -f reports/local_scale_benchmark.md
+test -f reports/local_scale_benchmark_summary.csv
+test -f reports/local_scale_sparse_ablation.csv
+test -f reports/local_scale_oos_metrics.csv
 test -f docs/RESUME.md
 python3 -m pytest -q
 ```

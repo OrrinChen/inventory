@@ -116,6 +116,13 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-hero-benchmark \
   --train-scenarios 6 \
   --oos-scenarios 2 \
   --random-seeds 1,2
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-scaleup-benchmark \
+  --config configs/scaleup_public.yaml \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 6 \
+  --oos-scenarios 2 \
+  --selection-seed 11
 python3 -m pytest -q
 ```
 
@@ -152,6 +159,11 @@ algorithms.
 `medium_oos_metrics.csv`. If `--sales-csv` is omitted, it uses a public synthetic M5-style demand
 fixture generated in memory; pass a local ignored M5 sales CSV to use real M5-derived demand
 signals.
+`run-scaleup-benchmark` writes Phase 12A local scale-up artifacts to `reports/` by default:
+`local_scale_benchmark.md`, `local_scale_benchmark_summary.csv`,
+`local_scale_sparse_ablation.csv`, and `local_scale_oos_metrics.csv`. This command is for
+scale-readiness evidence and remains explicit that the committed public run is not production
+scale.
 
 Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
 are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
@@ -177,8 +189,9 @@ The first nine steps are now implemented. Later phases should fill in the rest o
 10. Evaluate all policies on held-out demand paths.
 11. Generate final report tables.
 12. Generate the hero benchmark package for README/resume use.
-13. Read `reports/README_FIRST_SCREEN_TABLE.md`, `reports/final_report.md`,
-    `reports/hero_result.md`, and `docs/RESUME.md`.
+13. Generate the separate local scale-up benchmark package.
+14. Read `reports/README_FIRST_SCREEN_TABLE.md`, `reports/final_report.md`,
+    `reports/hero_result.md`, `reports/local_scale_benchmark.md`, and `docs/RESUME.md`.
 
 ## Phase 8 Stress Configs
 

@@ -15,15 +15,23 @@ the extensive-form model size while preserving held-out simulated service metric
 hero artifact uses a public synthetic M5-style fixture so reviewers can reproduce it without raw M5
 files; optional local runs can swap in real M5 sales CSVs.
 
-On the committed 50-SKU / 5-warehouse / 10-region / 2-scenario public benchmark, sparse
-SKU-warehouse activation reduced extensive-form variables by **59.8%**, fulfillment arcs by
-**80.0%**, and solve time by **90.7%** versus dense SAA on the same selected scenario set, with no
-fill-rate degradation. These are simulated decision metrics, not real retailer operations logs.
+Maintained simulated OOS fill rate while reducing solve time by **90.7%**, extensive-form
+variables by **59.8%**, and fulfillment arcs by **80.0%** versus dense SAA on the same selected
+scenario set in the committed 50-SKU / 5-warehouse / 10-region / 2-scenario public benchmark.
+These are simulated decision metrics, not real retailer operations logs.
+
+Phase 12A adds a separate local scale-up benchmark path for larger public-synthetic or optional
+local-M5 runs. It is meant to demonstrate scale readiness, not production scale.
+Local scale-up benchmark: Maintained simulated OOS fill rate while reducing solve time by
+**94.3%**, variables by **62.2%**, and fulfillment arcs by **83.3%** versus dense SAA on the same
+selected scenario set in a 75-SKU / 6-warehouse / 12-region public-synthetic run.
 
 - Hero report: `reports/hero_result.md`
 - Medium benchmark summary: `reports/medium_benchmark_summary.csv`
 - Sparse activation ablation: `reports/medium_sparse_ablation.csv`
 - OOS metrics: `reports/medium_oos_metrics.csv`
+- Local scale-up report: `reports/local_scale_benchmark.md`
+- Local scale-up summary: `reports/local_scale_benchmark_summary.csv`
 - Resume wording: `docs/RESUME.md`
 
 ## First-Screen Benchmark
@@ -77,7 +85,7 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 11 Status
+## Phase 12A Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
@@ -85,7 +93,8 @@ non-solver heuristic baselines. Phase 4 added the first Pyomo optimization basel
 the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls. Phase 7 adds
 dense-vs-sparse SKU-warehouse activation. Phase 8 adds stress configs and bottleneck diagnostics.
 Phase 10 adds the final first-screen benchmark table and concise report artifacts. Phase 11 adds a
-resume-facing hero benchmark package and conservative resume documentation:
+resume-facing hero benchmark package and conservative resume documentation. Phase 12A adds a
+separate local scale-up benchmark path:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -150,6 +159,10 @@ resume-facing hero benchmark package and conservative resume documentation:
 - hero artifacts at `reports/hero_result.md`, `reports/medium_benchmark_summary.csv`,
   `reports/medium_sparse_ablation.csv`, and `reports/medium_oos_metrics.csv`
 - resume-safe project pitch, bullets, and forbidden claims in `docs/RESUME.md`
+- Phase 12A `run-scaleup-benchmark` CLI command
+- local scale-up artifacts at `reports/local_scale_benchmark.md`,
+  `reports/local_scale_benchmark_summary.csv`, `reports/local_scale_sparse_ablation.csv`, and
+  `reports/local_scale_oos_metrics.csv`
 
 Industrial cluster-scale mpi-sppy runs and Gurobi remain deferred. The mpi-sppy path is a local
 backend integration, not a claim of distributed scaling.

@@ -16,10 +16,11 @@ Completed:
 - Phase 9: serial multi-round Progressive Hedging plus optional mpi-sppy backend
 - Phase 10: final report and README first-screen table
 - Phase 11: hero benchmark and resume packaging
+- Phase 12A: local scale-up benchmark path
 
 Current phase:
 
-- Roadmap complete through Phase 11
+- Roadmap complete through Phase 12A
 
 Deferred:
 
@@ -296,3 +297,25 @@ Acceptance criteria:
 - [x] public artifact is reproducible without raw M5 data
 - [x] README and resume docs keep costs framed as simulated decision costs
 - [x] no real Walmart fulfillment network or production-scale MPI claims are introduced
+
+## Phase 12A: Local Scale-Up Benchmark Path
+
+Goal: improve scale perception by separating the public fixture result from optional larger local
+scale-up runs, without adding new optimization algorithms.
+
+Tasks:
+
+- [x] Add `run-scaleup-benchmark` CLI command.
+- [x] Add `configs/scaleup_public.yaml` for a larger public-synthetic scale-up path.
+- [x] Generate `reports/local_scale_benchmark.md`.
+- [x] Generate `reports/local_scale_benchmark_summary.csv`.
+- [x] Generate `reports/local_scale_sparse_ablation.csv`.
+- [x] Generate `reports/local_scale_oos_metrics.csv`.
+- [x] Update README and resume wording to put service preservation before model-size reduction.
+
+Acceptance criteria:
+
+- [x] scale-up artifacts are separate from Phase 11 hero artifacts
+- [x] dense and sparse SAA use the same selected scenario set
+- [x] README says local scale-up is not production scale
+- [x] no MILP, PH expansion, or new solver method is added

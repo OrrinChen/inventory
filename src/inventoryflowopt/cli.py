@@ -658,6 +658,85 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    scaleup = subparsers.add_parser(
+        "run-scaleup-benchmark",
+        help="Build Phase 12A local scale-up dense-vs-sparse SAA benchmark artifacts.",
+    )
+    scaleup.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    scaleup.add_argument(
+        "--sales-csv",
+        type=Path,
+        help=(
+            "Optional M5-style sales CSV. If omitted, the public synthetic M5-style fixture is "
+            "used."
+        ),
+    )
+    scaleup.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend.",
+    )
+    scaleup.add_argument(
+        "--num-scenarios",
+        type=int,
+        required=True,
+        help="Scenario budget N for the scale-up dense/sparse comparison.",
+    )
+    scaleup.add_argument(
+        "--selection-seed",
+        type=int,
+        help="Seed for scale-up random SAA scenario selection.",
+    )
+    scaleup.add_argument(
+        "--activation-top-k",
+        type=int,
+        default=1,
+        help="Warehouses kept per region by sparse activation.",
+    )
+    scaleup.add_argument(
+        "--benchmark-label",
+        default="local_scaleup",
+        help="Label written into scale-up reports.",
+    )
+    scaleup.add_argument(
+        "--report-dir",
+        type=Path,
+        help="Directory for scale-up artifacts. Defaults to config outputs.report_dir.",
+    )
+    scaleup.add_argument("--max-items", type=int, help="Optional item limit for local M5 demos.")
+    scaleup.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    scaleup.add_argument(
+        "--synthetic-skus",
+        type=int,
+        help="SKU count for the public synthetic fixture. Defaults to config network size.",
+    )
+    scaleup.add_argument(
+        "--synthetic-regions",
+        type=int,
+        help="Region count for the public synthetic fixture. Defaults to config network size.",
+    )
+    scaleup.add_argument(
+        "--synthetic-days",
+        type=int,
+        default=42,
+        help="Source days for the public synthetic fixture.",
+    )
+    scaleup.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Train scenario pool size. Defaults to max(config train, num-scenarios).",
+    )
+    scaleup.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -1201,6 +1280,48 @@ def main(argv: list[str] | None = None) -> int:
         )
         written = write_hero_benchmark_package(package, report_dir)
         LOGGER.info("wrote Phase 11 hero benchmark artifacts in %s", report_dir)
+        print(
+            json.dumps(
+                {
+                    **package.summary(),
+                    "report_dir": str(report_dir),
+                    "tables_written": len(written),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
+    if args.command == "run-scaleup-benchmark":
+        from inventoryflowopt.evaluation.scaleup_benchmark import (
+            build_scaleup_benchmark_package,
+            write_scaleup_benchmark_package,
+        )
+
+        config = load_config(args.config)
+        report_dir = args.report_dir or config.outputs.report_dir
+        network, bundle, demand_source = _network_and_hero_scenarios(
+            config,
+            args,
+            train_scenarios=max(
+                args.train_scenarios or config.scenarios.train_scenarios,
+                args.num_scenarios,
+            ),
+        )
+        package = build_scaleup_benchmark_package(
+            network,
+            bundle,
+            scenario_count=args.num_scenarios,
+            selection_seed=args.selection_seed or config.experiment.seed,
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+            activation_top_k=args.activation_top_k,
+            benchmark_label=args.benchmark_label,
+            demand_source=demand_source,
+        )
+        written = write_scaleup_benchmark_package(package, report_dir)
+        LOGGER.info("wrote Phase 12A scale-up benchmark artifacts in %s", report_dir)
         print(
             json.dumps(
                 {

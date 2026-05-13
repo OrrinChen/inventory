@@ -3,10 +3,10 @@
 ## Latest Status
 
 Current branch: `codex/inventoryflowopt-phase9`
-Latest commit: this milestone commit, `docs: add hero benchmark packaging`
-Current phase: roadmap complete through Phase 11
+Latest commit: this milestone commit, `docs: add local scale-up benchmark`
+Current phase: roadmap complete through Phase 12A
 Main blocker: none
-Next recommended action: freeze the InventoryFlowOpt MVP package. Larger local-M5 experiments are
+Next recommended action: freeze the InventoryFlowOpt MVP package. Further local-M5 experiments are
 optional only if raw M5 data and runtime budget are available.
 
 ## Completed Phases
@@ -550,6 +550,43 @@ Known limitations:
 - The 50-SKU result is a medium public demonstration. Larger local-M5 experiments remain optional.
 - Metrics remain simulated OOS decision costs under a synthetic two-echelon fulfillment network.
 
+### Phase 12A: Local Scale-Up Benchmark Path
+
+Commit: this milestone commit, `docs: add local scale-up benchmark`
+
+What changed:
+
+- Added `run-scaleup-benchmark` CLI command for a separate dense-vs-sparse SAA scale-up artifact.
+- Added `configs/scaleup_public.yaml`.
+- Generated Phase 12A scale-up artifacts:
+  - `reports/local_scale_benchmark.md`
+  - `reports/local_scale_benchmark_summary.csv`
+  - `reports/local_scale_sparse_ablation.csv`
+  - `reports/local_scale_oos_metrics.csv`
+- Updated README and `docs/RESUME.md` to put service preservation before model-size reduction.
+- Updated ROADMAP, RUNBOOK, and VALIDATION with Phase 12A commands and artifacts.
+
+Validation:
+
+- `python3 -m pytest tests/test_phase12_scaleup_benchmark.py -q` passed.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-scaleup-benchmark --config
+  configs/scaleup_public.yaml --solver highs --num-scenarios 2 --train-scenarios 6
+  --oos-scenarios 2 --selection-seed 11 --report-dir reports` passed.
+
+Results:
+
+- Completed 75-SKU / 6-warehouse / 12-region / 2-scenario public-synthetic scale-up.
+- Sparse activation maintained simulated OOS fill rate versus dense SAA.
+- Sparse activation reduced solve time by 94.3%, variables by 62.2%, and fulfillment arcs by 83.3%.
+
+Known limitations:
+
+- A larger 100-SKU / 8-warehouse / 12-region dense solve was attempted first and hit the 120s
+  HiGHS time limit without a loadable feasible solution. The committed scale-up config is the
+  largest public-synthetic run completed in this pass.
+- Phase 12A remains a public-synthetic scale-up benchmark, not production scale.
+- Metrics remain simulated OOS decision costs under a synthetic two-echelon fulfillment network.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -611,6 +648,11 @@ Known limitations:
   Reason: HR-facing artifacts should be reproducible from the public repo without distributing raw
   M5 data, while optional local runs can still use real M5 sales CSVs.
   Date: 2026-05-13
+
+- Decision: Phase 12A keeps scale-up artifacts separate from Phase 11 hero artifacts.
+  Reason: the public fixture and local scale-up answer different reviewer questions, and mixing
+  them would make resume claims easier to overstate.
+  Date: 2026-05-14
 
 ## Known Limitations
 

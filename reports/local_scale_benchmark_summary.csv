@@ -1,0 +1,2 @@
+benchmark_label,constraint_reduction_pct,demand_source,fill_rate_change,fill_rate_degradation,fulfillment_arc_reduction_pct,horizon_days,oos_cost_change_pct,region_count,scenario_count,sku_count,solve_time_reduction_pct,variable_reduction_pct,warehouse_count
+local_scaleup,0.0,public synthetic M5-style fixture,0.002308,0.0,83.333333,7,0.0,12,2,75,94.287101,62.222222,6

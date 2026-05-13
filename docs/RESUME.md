@@ -26,10 +26,18 @@ stockout metrics.
 ## Hero-result bullet
 
 Built InventoryFlowOpt, a Pyomo/HiGHS stochastic inventory placement benchmark for multi-warehouse
-e-commerce fulfillment; on a reproducible 50-SKU / 5-warehouse / 10-region public benchmark,
-sparse SKU-warehouse activation reduced extensive-form variables by 59.8%, fulfillment arcs by
-80.0%, and solve time by 90.7% versus dense SAA on the same selected scenario set, with no
-fill-rate degradation under simulated OOS evaluation.
+e-commerce fulfillment. Maintained simulated OOS fill rate while reducing solve time by 90.7%,
+extensive-form variables by 59.8%, and fulfillment arcs by 80.0% versus dense SAA on the same
+selected scenario set in a reproducible 50-SKU / 5-warehouse / 10-region public benchmark.
+
+## Local scale-up bullet
+
+Added a local scale-up benchmark path that separates public reproducible fixture results from
+larger optional local-M5 experiments, reporting dense-vs-sparse SAA runtime, model size, OOS cost,
+and fill-rate preservation without claiming production scale. In the committed 75-SKU /
+6-warehouse / 12-region public-synthetic scale-up run, sparse activation maintained simulated OOS
+fill rate while reducing solve time by 94.3%, variables by 62.2%, and fulfillment arcs by 83.3%
+versus dense SAA on the same selected scenario set.
 
 ## Interview-safe claims
 
