@@ -123,6 +123,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-scaleup-benchmark \
   --train-scenarios 6 \
   --oos-scenarios 2 \
   --selection-seed 11
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-milp-activation \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --fixed-stocking-cost 0.25 \
+  --max-active-warehouses-per-sku 1 \
+  --train-scenarios 3 \
+  --oos-scenarios 2
 python3 -m pytest -q
 ```
 
@@ -164,6 +172,10 @@ signals.
 `local_scale_sparse_ablation.csv`, and `local_scale_oos_metrics.csv`. This command is for
 scale-readiness evidence and remains explicit that the committed public run is not production
 scale.
+`solve-milp-activation` writes Phase 12B limited MILP artifacts to
+`data/generated/milp_activation_<experiment>/` by default, and writes the formal summary report to
+`reports/milp_activation_summary.csv`. This is a small-instance extension for OR discussion, not
+the default large stochastic benchmark path.
 
 Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
 are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
@@ -190,8 +202,10 @@ The first nine steps are now implemented. Later phases should fill in the rest o
 11. Generate final report tables.
 12. Generate the hero benchmark package for README/resume use.
 13. Generate the separate local scale-up benchmark package.
-14. Read `reports/README_FIRST_SCREEN_TABLE.md`, `reports/final_report.md`,
-    `reports/hero_result.md`, `reports/local_scale_benchmark.md`, and `docs/RESUME.md`.
+14. Run the limited MILP activation extension on tiny/small instances.
+15. Read `reports/README_FIRST_SCREEN_TABLE.md`, `reports/final_report.md`,
+    `reports/hero_result.md`, `reports/local_scale_benchmark.md`,
+    `reports/milp_activation_summary.csv`, and `docs/RESUME.md`.
 
 ## Phase 8 Stress Configs
 

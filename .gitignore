@@ -21,6 +21,7 @@ reports/*.json
 !reports/local_scale_benchmark_summary.csv
 !reports/local_scale_sparse_ablation.csv
 !reports/local_scale_oos_metrics.csv
+!reports/milp_activation_summary.csv
 
 .venv/
 dist/

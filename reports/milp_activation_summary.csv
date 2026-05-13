@@ -1,0 +1,2 @@
+model_name,fixed_stocking_cost,max_active_warehouses_per_sku,binary_variable_count,active_pair_count,termination_condition,objective_value,runtime_seconds,variable_count,constraint_count,oos_total_cost,oos_fill_rate
+milp_activation,0.25,1,10,2,TerminationCondition.optimal,431.078574,0.213643,398,360,590.0171,0.498588

@@ -26,12 +26,18 @@ Local scale-up benchmark: Maintained simulated OOS fill rate while reducing solv
 **94.3%**, variables by **62.2%**, and fulfillment arcs by **83.3%** versus dense SAA on the same
 selected scenario set in a 75-SKU / 6-warehouse / 12-region public-synthetic run.
 
+Phase 12B adds a limited MILP extension for small-instance OR discussion: binary SKU-warehouse
+stocking decisions, fixed stocking costs, placement/replenishment linking constraints, and an
+optional maximum active warehouses per SKU. This path is intentionally small-instance and not
+production scale.
+
 - Hero report: `reports/hero_result.md`
 - Medium benchmark summary: `reports/medium_benchmark_summary.csv`
 - Sparse activation ablation: `reports/medium_sparse_ablation.csv`
 - OOS metrics: `reports/medium_oos_metrics.csv`
 - Local scale-up report: `reports/local_scale_benchmark.md`
 - Local scale-up summary: `reports/local_scale_benchmark_summary.csv`
+- Limited MILP summary: `reports/milp_activation_summary.csv`
 - Resume wording: `docs/RESUME.md`
 
 ## First-Screen Benchmark
@@ -163,6 +169,8 @@ separate local scale-up benchmark path:
 - local scale-up artifacts at `reports/local_scale_benchmark.md`,
   `reports/local_scale_benchmark_summary.csv`, `reports/local_scale_sparse_ablation.csv`, and
   `reports/local_scale_oos_metrics.csv`
+- Phase 12B `solve-milp-activation` CLI command for a limited MILP extension on small instances
+- formal Phase 12B artifact at `reports/milp_activation_summary.csv`
 
 Industrial cluster-scale mpi-sppy runs and Gurobi remain deferred. The mpi-sppy path is a local
 backend integration, not a claim of distributed scaling.

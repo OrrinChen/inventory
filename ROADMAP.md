@@ -17,10 +17,11 @@ Completed:
 - Phase 10: final report and README first-screen table
 - Phase 11: hero benchmark and resume packaging
 - Phase 12A: local scale-up benchmark path
+- Phase 12B: limited MILP SKU-warehouse activation extension
 
 Current phase:
 
-- Roadmap complete through Phase 12A
+- Roadmap complete through Phase 12B
 
 Deferred:
 
@@ -319,3 +320,25 @@ Acceptance criteria:
 - [x] dense and sparse SAA use the same selected scenario set
 - [x] README says local scale-up is not production scale
 - [x] no MILP, PH expansion, or new solver method is added
+
+## Phase 12B: Limited MILP SKU-Warehouse Activation Extension
+
+Goal: add a small-instance MILP extension for OR interview discussion without changing the main
+SAA benchmark path.
+
+Tasks:
+
+- [x] Add binary `stock_active[i,w]` SKU-warehouse activation decisions.
+- [x] Add fixed stocking cost to the deterministic objective.
+- [x] Add placement/replenishment linking constraints to activation decisions.
+- [x] Add optional max active warehouses per SKU.
+- [x] Add `solve-milp-activation` CLI command.
+- [x] Generate `reports/milp_activation_summary.csv`.
+- [x] Update README and resume wording with conservative small-instance MILP language.
+
+Acceptance criteria:
+
+- [x] binary variables are present and solved with open-source HiGHS
+- [x] max-active SKU-warehouse limits are enforced on fixture data
+- [x] report is explicit that this is a limited small-instance extension
+- [x] no claim is made that the main SAA benchmark is a full production MILP

@@ -111,6 +111,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-scaleup-benchmark \
   --selection-seed 11 \
   --synthetic-skus 4 \
   --synthetic-regions 3
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-milp-activation \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --fixed-stocking-cost 0.25 \
+  --max-active-warehouses-per-sku 1 \
+  --train-scenarios 3 \
+  --oos-scenarios 2
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark_summary.csv
 test -f reports/ablation_scenario_reduction.csv
@@ -136,6 +144,7 @@ test -f reports/local_scale_benchmark.md
 test -f reports/local_scale_benchmark_summary.csv
 test -f reports/local_scale_sparse_ablation.csv
 test -f reports/local_scale_oos_metrics.csv
+test -f reports/milp_activation_summary.csv
 test -f docs/RESUME.md
 python3 -m pytest -q
 ```

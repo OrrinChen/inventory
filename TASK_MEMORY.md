@@ -3,11 +3,11 @@
 ## Latest Status
 
 Current branch: `codex/inventoryflowopt-phase9`
-Latest commit: this milestone commit, `docs: add local scale-up benchmark`
-Current phase: roadmap complete through Phase 12A
+Latest commit: this milestone commit, `feat: add limited milp activation extension`
+Current phase: roadmap complete through Phase 12B
 Main blocker: none
-Next recommended action: freeze the InventoryFlowOpt MVP package. Further local-M5 experiments are
-optional only if raw M5 data and runtime budget are available.
+Next recommended action: freeze the InventoryFlowOpt MVP package. Further local-M5 or larger MILP
+experiments are optional only if raw M5 data and runtime budget are available.
 
 ## Completed Phases
 
@@ -587,6 +587,42 @@ Known limitations:
 - Phase 12A remains a public-synthetic scale-up benchmark, not production scale.
 - Metrics remain simulated OOS decision costs under a synthetic two-echelon fulfillment network.
 
+### Phase 12B: Limited MILP SKU-Warehouse Activation Extension
+
+Commit: this milestone commit, `feat: add limited milp activation extension`
+
+What changed:
+
+- Added deterministic small-instance MILP extension with binary `stock_active[i,w]` decisions.
+- Added fixed stocking costs to the deterministic objective.
+- Added placement and replenishment linking constraints to SKU-warehouse activation decisions.
+- Added optional `max_active_warehouses_per_sku` constraint.
+- Added `solve-milp-activation` CLI command.
+- Generated formal Phase 12B artifact:
+  - `reports/milp_activation_summary.csv`
+- Updated README, `docs/RESUME.md`, ROADMAP, RUNBOOK, and VALIDATION.
+
+Validation:
+
+- `python3 -m pytest tests/test_phase12b_milp_activation.py -q` passed.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli solve-milp-activation --config
+  configs/tiny.yaml --sales-csv examples/m5_sales_tiny.csv --solver highs
+  --fixed-stocking-cost 0.25 --max-active-warehouses-per-sku 1 --train-scenarios 3
+  --oos-scenarios 2` passed.
+
+Results:
+
+- HiGHS solved the fixture MILP with 10 binary variables and optimal termination.
+- The max-active constraint limited the fixture solution to 2 active SKU-warehouse pairs across
+  two demand SKUs.
+
+Known limitations:
+
+- Phase 12B is a limited deterministic small-instance extension, not a replacement for the main
+  stochastic SAA benchmark.
+- It does not claim production-scale MILP, integer ordering, carton/batch constraints, or fixed
+  charge network design.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -652,6 +688,12 @@ Known limitations:
 - Decision: Phase 12A keeps scale-up artifacts separate from Phase 11 hero artifacts.
   Reason: the public fixture and local scale-up answer different reviewer questions, and mixing
   them would make resume claims easier to overstate.
+  Date: 2026-05-14
+
+- Decision: Phase 12B implements MILP activation on the deterministic mean-demand model rather
+  than the SAA extensive form.
+  Reason: this provides OR interview value with binary/fixed-cost decisions while keeping the main
+  stochastic benchmark stable and reproducible.
   Date: 2026-05-14
 
 ## Known Limitations

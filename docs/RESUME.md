@@ -39,6 +39,13 @@ and fill-rate preservation without claiming production scale. In the committed 7
 fill rate while reducing solve time by 94.3%, variables by 62.2%, and fulfillment arcs by 83.3%
 versus dense SAA on the same selected scenario set.
 
+## Limited MILP bullet
+
+Extended InventoryFlowOpt with a limited MILP SKU-warehouse activation layer for small-instance OR
+discussion, adding binary stocking decisions, fixed stocking costs, placement/replenishment linking
+constraints, and optional max-active-warehouse limits while keeping the main benchmark path
+open-source and reproducible with HiGHS.
+
 ## Interview-safe claims
 
 - M5 is used as a demand signal only.
@@ -46,6 +53,7 @@ versus dense SAA on the same selected scenario set.
 - OOS costs are simulated decision costs, not real retailer inventory costs.
 - Scenario reduction and sparse activation are benchmark controls, not claimed as novel algorithms.
 - Progressive Hedging is an optional tiny/small validation path, not industrial cluster scaling.
+- The limited MILP extension is a small-instance extension, not the default large benchmark path.
 
 ## Claims not to make
 

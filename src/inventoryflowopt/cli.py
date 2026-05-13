@@ -183,6 +183,56 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    milp = subparsers.add_parser(
+        "solve-milp-activation",
+        help="Solve the limited Phase 12B MILP SKU-warehouse activation extension.",
+    )
+    milp.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    milp.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    milp.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend.",
+    )
+    milp.add_argument(
+        "--fixed-stocking-cost",
+        type=float,
+        default=0.25,
+        help="Fixed cost for each active SKU-warehouse stocking decision.",
+    )
+    milp.add_argument(
+        "--max-active-warehouses-per-sku",
+        type=int,
+        help="Optional maximum active warehouses per SKU.",
+    )
+    milp.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Directory for MILP extension artifacts. Defaults to config outputs.generated_dir.",
+    )
+    milp.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    milp.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    milp.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Number of train scenarios. Defaults to config scenarios.train_scenarios.",
+    )
+    milp.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     saa = subparsers.add_parser(
         "solve-saa",
         help="Solve SAA extensive-form optimization and evaluate OOS.",
@@ -851,6 +901,60 @@ def main(argv: list[str] | None = None) -> int:
                     "solver_name": args.solver,
                     "output_dir": str(output_dir),
                     "tables_written": len(written),
+                    "model_stats": result.stats.to_row(),
+                    "deterministic_metrics": result.deterministic_metrics.to_row(),
+                    "oos_metrics": result.oos_metrics.to_row(),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
+    if args.command == "solve-milp-activation":
+        from inventoryflowopt.models.milp_activation import (
+            solve_milp_activation,
+            write_milp_activation_rows,
+            write_milp_activation_summary,
+        )
+        from inventoryflowopt.models.model_stats import write_model_stats
+
+        config = load_config(args.config)
+        output_dir = (
+            args.output_dir
+            or config.outputs.generated_dir / f"milp_activation_{config.experiment.name}"
+        )
+        network, bundle = _network_and_scenarios(config, args)
+        result = solve_milp_activation(
+            network,
+            bundle,
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+            fixed_stocking_cost=args.fixed_stocking_cost,
+            max_active_warehouses_per_sku=args.max_active_warehouses_per_sku,
+        )
+        written = [
+            *write_policy_tables(result.plan, output_dir),
+            write_model_stats(result.stats, output_dir),
+            write_metrics(
+                result.deterministic_metrics,
+                output_dir,
+                filename="deterministic_metrics.csv",
+            ),
+            write_metrics(result.oos_metrics, output_dir),
+            write_milp_activation_rows(result.activation_rows, output_dir),
+        ]
+        write_milp_activation_summary(result, config.outputs.report_dir)
+        LOGGER.info("solved limited MILP activation model and wrote outputs in %s", output_dir)
+        print(
+            json.dumps(
+                {
+                    "policy_name": result.plan.policy_name,
+                    "solver_name": args.solver,
+                    "output_dir": str(output_dir),
+                    "tables_written": len(written),
+                    "binary_variable_count": result.binary_variable_count,
+                    "active_pair_count": result.active_pair_count,
                     "model_stats": result.stats.to_row(),
                     "deterministic_metrics": result.deterministic_metrics.to_row(),
                     "oos_metrics": result.oos_metrics.to_row(),
