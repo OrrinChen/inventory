@@ -101,6 +101,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --algorithm progressive_hedging \
   --ph-iterations 2 \
   --rho 0.5
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-final-report \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11
 python3 -m pytest -q
 ```
 
@@ -129,6 +137,9 @@ tables are generated artifacts and are intentionally ignored by git.
 `data/generated/ph_prototype_N<n>_tiny/` by default, and writes formal reports to
 `reports/ph_prototype_comparison.csv` plus `reports/ph_iteration_history.csv` for multi-round
 algorithms.
+`run-final-report` writes Phase 10 report artifacts to `reports/` by default:
+`results_summary.csv`, `oos_metrics.csv`, `model_stats.csv`, `README_FIRST_SCREEN_TABLE.md`, and
+`final_report.md`.
 
 Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
 are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
@@ -153,6 +164,7 @@ The first nine steps are now implemented. Later phases should fill in the rest o
 9. Run the tiny serial PH-style prototype comparison against extensive form.
 10. Evaluate all policies on held-out demand paths.
 11. Generate final report tables.
+12. Read `reports/README_FIRST_SCREEN_TABLE.md` and `reports/final_report.md`.
 
 ## Phase 8 Stress Configs
 

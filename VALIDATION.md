@@ -85,6 +85,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --algorithm progressive_hedging \
   --ph-iterations 2 \
   --rho 0.5
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-final-report \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark_summary.csv
 test -f reports/ablation_scenario_reduction.csv
@@ -97,6 +105,11 @@ test -f data/generated/ph_prototype_N2_tiny/ph_prototype_comparison.csv
 test -f data/generated/ph_prototype_N2_tiny/ph_iteration_history.csv
 test -f reports/ph_prototype_comparison.csv
 test -f reports/ph_iteration_history.csv
+test -f reports/results_summary.csv
+test -f reports/oos_metrics.csv
+test -f reports/model_stats.csv
+test -f reports/README_FIRST_SCREEN_TABLE.md
+test -f reports/final_report.md
 python3 -m pytest -q
 ```
 

@@ -8,6 +8,23 @@ evaluation work. The old project asks whether lower forecast error leads to bett
 InventoryFlowOpt asks how to model and solve inventory decisions when demand, capacity, and service
 constraints are uncertain.
 
+## First-Screen Benchmark
+
+All costs are simulated decision costs under a synthetic two-echelon fulfillment network. Metrics
+are evaluated on held-out demand paths.
+
+| Method | Scenarios | Activation | Variables | Runtime | OOS Cost | Fill Rate | Stockout | SLA Penalty |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Base-stock heuristic | - | policy | - | - | 70.3552 | 1.0000 | 0.0000 | 0.0000 |
+| Newsvendor heuristic | - | policy | - | - | 70.3552 | 1.0000 | 0.0000 | 0.0000 |
+| Deterministic mean-demand optimization | mean | dense | 388 | 0.2658s | 152.1703 | 0.8649 | 132.5663 | 0.0000 |
+| Random SAA | 2 | dense | 626 | 0.0267s | 145.8464 | 0.8684 | 129.1230 | 0.0000 |
+| Random SAA | 2 | sparse | 228 | 0.0189s | 2.3684 | 1.0000 | 0.0000 | 0.0000 |
+| Scenario-reduced SAA | 2 | sparse | 228 | 0.0135s | 4.0552 | 1.0000 | 0.0000 | 0.0000 |
+
+Scenario-reduced SAA is compared against random SAA with the same scenario budget. Sparse
+activation is compared against dense SAA with the same selected scenario set.
+
 ## Boundary
 
 This project uses M5-derived retail demand scenarios with a synthetic two-echelon fulfillment
@@ -24,7 +41,7 @@ It does not claim:
 M5 is used only as a demand signal source. Warehouse topology, costs, capacity, SLA parameters, and
 replenishment paths are synthetically generated for controlled optimization experiments.
 
-## Planned Benchmark
+## Benchmark Controls
 
 | Method | Scenario Budget | Activation | Purpose |
 | --- | ---: | --- | --- |
@@ -42,14 +59,14 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 9 Status
+## Phase 10 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
 non-solver heuristic baselines. Phase 4 added the first Pyomo optimization baseline. Phase 5 adds
 the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls. Phase 7 adds
 dense-vs-sparse SKU-warehouse activation. Phase 8 adds stress configs and bottleneck diagnostics.
-Phase 9 adds a local Progressive Hedging implementation:
+Phase 10 adds the final first-screen benchmark table and concise report artifacts:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -104,6 +121,11 @@ Phase 9 adds a local Progressive Hedging implementation:
   extensive-form SAA
 - formal Phase 9 report artifact at `reports/ph_prototype_comparison.csv`
 - formal Phase 9 iteration artifact at `reports/ph_iteration_history.csv`
+- Phase 10 `run-final-report` CLI command
+- final benchmark table at `reports/README_FIRST_SCREEN_TABLE.md`
+- final report at `reports/final_report.md`
+- final CSV artifacts at `reports/results_summary.csv`, `reports/oos_metrics.csv`, and
+  `reports/model_stats.csv`
 
 Industrial cluster-scale mpi-sppy runs and Gurobi remain deferred. The mpi-sppy path is a local
 backend integration, not a claim of distributed scaling.
@@ -192,6 +214,14 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-ph-prototype \
   --algorithm progressive_hedging \
   --ph-iterations 2 \
   --rho 0.5
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-final-report \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11
 python3 -m pytest -q
 ```
 
@@ -297,6 +327,8 @@ The final project should produce:
 - `reports/stress_diagnostics.csv`
 - `reports/ph_prototype_comparison.csv`
 - `reports/ph_iteration_history.csv`
+- `reports/README_FIRST_SCREEN_TABLE.md`
+- `reports/final_report.md`
 
 The most important final tables are baseline comparison, dense-vs-sparse activation, and
 random-SAA-vs-scenario-reduced-SAA at the same scenario budget.

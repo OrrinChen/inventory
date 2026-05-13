@@ -528,6 +528,62 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    final = subparsers.add_parser(
+        "run-final-report",
+        help="Build Phase 10 final benchmark tables and markdown report artifacts.",
+    )
+    final.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    final.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    final.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend.",
+    )
+    final.add_argument(
+        "--num-scenarios",
+        type=int,
+        required=True,
+        help="Scenario budget for final random/reduced SAA rows.",
+    )
+    final.add_argument(
+        "--selection-seed",
+        type=int,
+        help="Seed for final random SAA scenario selection.",
+    )
+    final.add_argument(
+        "--activation-top-k",
+        type=int,
+        default=1,
+        help="Warehouses kept per region by sparse activation.",
+    )
+    final.add_argument(
+        "--report-dir",
+        type=Path,
+        help="Directory for final report artifacts. Defaults to config outputs.report_dir.",
+    )
+    final.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    final.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    final.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Train scenario pool size. Defaults to max(config train, num-scenarios).",
+    )
+    final.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -994,6 +1050,46 @@ def main(argv: list[str] | None = None) -> int:
                     **result.summary(),
                     "algorithm": args.algorithm,
                     "output_dir": str(output_dir),
+                    "report_dir": str(report_dir),
+                    "tables_written": len(written),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
+    if args.command == "run-final-report":
+        from inventoryflowopt.evaluation.final_report import (
+            build_final_report_package,
+            write_final_report_package,
+        )
+
+        config = load_config(args.config)
+        report_dir = args.report_dir or config.outputs.report_dir
+        network, bundle = _network_and_scenarios(
+            config,
+            args,
+            train_scenarios=max(
+                args.train_scenarios or config.scenarios.train_scenarios,
+                args.num_scenarios,
+            ),
+        )
+        package = build_final_report_package(
+            network,
+            bundle,
+            scenario_count=args.num_scenarios,
+            selection_seed=args.selection_seed or config.experiment.seed,
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+            activation_top_k=args.activation_top_k,
+        )
+        written = write_final_report_package(package, report_dir)
+        LOGGER.info("wrote Phase 10 final report artifacts in %s", report_dir)
+        print(
+            json.dumps(
+                {
+                    **package.summary(),
                     "report_dir": str(report_dir),
                     "tables_written": len(written),
                 },

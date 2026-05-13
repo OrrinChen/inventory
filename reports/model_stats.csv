@@ -1,0 +1,5 @@
+model_name,solver_name,termination_condition,objective_value,runtime_seconds,variable_count,constraint_count
+deterministic_mean,highs,TerminationCondition.optimal,328.760958,0.265771,388,208
+random_saa,highs,TerminationCondition.optimal,335.564062,0.026659,626,341
+random_saa_sparse,highs,TerminationCondition.optimal,338.785558,0.018894,228,170
+reduced_saa_sparse,highs,TerminationCondition.optimal,327.9457,0.013512,228,170

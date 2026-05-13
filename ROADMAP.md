@@ -14,10 +14,11 @@ Completed:
 - Phase 7: sparse SKU-warehouse activation
 - Phase 8: stress scenarios and diagnostics
 - Phase 9: serial multi-round Progressive Hedging plus optional mpi-sppy backend
+- Phase 10: final report and README first-screen table
 
 Current phase:
 
-- Phase 10: final report and README first-screen table
+- Roadmap complete through Phase 10
 
 Deferred:
 
@@ -254,9 +255,19 @@ Acceptance criteria:
 
 Goal: publish concise benchmark tables.
 
+Tasks:
+
+- [x] Add final report package builder for README-facing benchmark rows.
+- [x] Add `run-final-report` CLI command.
+- [x] Write `reports/results_summary.csv`, `reports/oos_metrics.csv`, and `reports/model_stats.csv`.
+- [x] Write `reports/README_FIRST_SCREEN_TABLE.md` and `reports/final_report.md`.
+- [x] Update README first screen with the final benchmark table.
+- [x] Keep report wording explicit that metrics are simulated OOS decision costs on a synthetic
+      fulfillment network.
+
 Acceptance criteria:
 
-- README first screen includes baseline comparison table
-- report includes dense-vs-sparse ablation
-- report includes random-SAA vs scenario-reduced-SAA same-budget comparison
-- all metrics are OOS on held-out demand paths
+- [x] README first screen includes baseline comparison table
+- [x] report includes dense-vs-sparse ablation
+- [x] report includes random-SAA vs scenario-reduced-SAA same-budget comparison
+- [x] all metrics are OOS on held-out demand paths

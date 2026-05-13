@@ -1,0 +1,7 @@
+method,scenarios,activation,variables,constraints,runtime_seconds,oos_total_cost,fill_rate,stockout_cost,sla_penalty,evaluation_window,notes
+Base-stock heuristic,-,policy,-,-,-,70.3552,1.0,0.0,0.0,held-out OOS demand paths,non-solver heuristic baseline
+Newsvendor heuristic,-,policy,-,-,-,70.3552,1.0,0.0,0.0,held-out OOS demand paths,non-solver heuristic baseline
+Deterministic mean-demand optimization,mean,dense,388,208,0.265771,152.1703,0.864912,132.5663,0.0,held-out OOS demand paths,mean-demand optimization baseline
+Random SAA,2,dense,626,341,0.026659,145.8464,0.868421,129.123,0.0,held-out OOS demand paths,same selected scenario set
+Random SAA,2,sparse,228,170,0.018894,2.3684,1.0,0.0,0.0,held-out OOS demand paths,same selected scenario set
+Scenario-reduced SAA,2,sparse,228,170,0.013512,4.0552,1.0,0.0,0.0,held-out OOS demand paths,clustering-based scenario reduction with same N

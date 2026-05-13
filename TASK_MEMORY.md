@@ -3,11 +3,11 @@
 ## Latest Status
 
 Current branch: `codex/inventoryflowopt-phase9`
-Latest commit: this milestone commit, `feat: add full progressive hedging path`
-Current phase: Phase 9 expansion requested by user
-Main blocker: none for local PH; mpi-sppy backend now runs with the Python `mpich` runtime.
-Next recommended action: finish validation, then continue to Phase 10 final report and README
-first-screen benchmark table.
+Latest commit: this milestone commit, `feat: add final report package`
+Current phase: roadmap complete through Phase 10
+Main blocker: none
+Next recommended action: freeze the InventoryFlowOpt MVP package or run larger local-M5 experiments
+only if raw M5 data and runtime budget are available.
 
 ## Completed Phases
 
@@ -485,6 +485,39 @@ Known limitations:
 - The original consensus step remains available as `--algorithm serial_consensus`, but the stronger
   PH path is `--algorithm progressive_hedging`.
 
+### Phase 10: Final Report and README First-Screen Table
+
+Commit: this milestone commit, `feat: add final report package`
+
+What changed:
+
+- Added `inventoryflowopt.evaluation.final_report` to build README-facing final benchmark rows.
+- Added `run-final-report` CLI command.
+- Generated final Phase 10 report artifacts:
+  - `reports/results_summary.csv`
+  - `reports/oos_metrics.csv`
+  - `reports/model_stats.csv`
+  - `reports/README_FIRST_SCREEN_TABLE.md`
+  - `reports/final_report.md`
+- Updated README first screen with the final benchmark table.
+- Updated ROADMAP, RUNBOOK, and VALIDATION with Phase 10 commands and artifacts.
+- Added fixture-backed Phase 10 tests for final package construction, writer outputs, CLI
+  artifacts, and README first-screen language.
+
+Validation:
+
+- `python3 -m pytest tests/test_phase10_final_report.py -q` passed after implementation.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-final-report --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --solver highs --num-scenarios 2
+  --train-scenarios 5 --oos-scenarios 2 --selection-seed 11 --report-dir reports` passed.
+
+Known limitations:
+
+- Phase 10 benchmark is a tiny public reviewer artifact built on the fixture data. It is designed
+  for reproducibility and presentation, not as a large-scale production benchmark.
+- Costs remain simulated decision costs under a synthetic two-echelon fulfillment network.
+- Sparse activation and scenario reduction are benchmark controls, not claimed as novel algorithms.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -536,6 +569,12 @@ Known limitations:
   strengthens the optional extension without changing the core stochastic-optimization benchmark.
   Date: 2026-05-13
 
+- Decision: Phase 10 final report is generated from the public tiny fixture and existing benchmark
+  methods.
+  Reason: the final README-facing table must be reproducible without private M5 data while keeping
+  all metrics framed as held-out simulated decision costs.
+  Date: 2026-05-13
+
 ## Known Limitations
 
 - The network, costs, capacities, and SLA parameters are synthetic by design.
@@ -544,7 +583,6 @@ Known limitations:
 
 ## Next Steps
 
-1. Implement Phase 10 final report and README first-screen benchmark table.
-2. Include baseline comparison, dense-vs-sparse ablation, and random-vs-reduced SAA same-budget
-   comparison.
-3. Keep all metrics framed as simulated decision costs under synthetic network assumptions.
+1. Freeze the InventoryFlowOpt MVP package.
+2. Optional next work: add larger local-M5 experiments only if raw M5 data and runtime budget are
+   available.

@@ -1,0 +1,7 @@
+policy_name,oos_scenarios,total_demand,fulfilled_units,shortage_units,fill_rate,holding_cost,stockout_cost,total_cost,method,evaluation_window
+base_stock,2,228.0,228.0,0.0,1.0,70.3552,0.0,70.3552,Base-stock heuristic,held-out OOS demand paths
+newsvendor,2,228.0,228.0,0.0,1.0,70.3552,0.0,70.3552,Newsvendor heuristic,held-out OOS demand paths
+deterministic_mean,2,228.0,197.2,30.8,0.864912,19.604,132.5663,152.1703,Deterministic mean-demand optimization,held-out OOS demand paths
+random_saa,2,228.0,198.0,30.0,0.868421,16.7234,129.123,145.8464,Random SAA dense,held-out OOS demand paths
+random_saa_sparse,2,228.0,228.0,0.0,1.0,2.3684,0.0,2.3684,Random SAA sparse,held-out OOS demand paths
+reduced_saa_sparse,2,228.0,228.0,0.0,1.0,4.0552,0.0,4.0552,Scenario-reduced SAA sparse,held-out OOS demand paths
