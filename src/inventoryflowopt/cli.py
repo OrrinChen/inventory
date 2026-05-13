@@ -36,7 +36,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="inventoryflowopt",
         description=(
             "Stochastic inventory placement and replenishment optimization benchmark. "
-            "Phase 5 exposes random SAA extensive-form optimization with HiGHS."
+            "Phase 6 exposes random and scenario-reduced SAA extensive-form optimization "
+            "with HiGHS."
         ),
     )
     parser.add_argument("--verbose", action="store_true", help="Enable debug logging.")
@@ -184,7 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     saa = subparsers.add_parser(
         "solve-saa",
-        help="Solve random SAA extensive-form optimization and evaluate OOS.",
+        help="Solve SAA extensive-form optimization and evaluate OOS.",
     )
     saa.add_argument(
         "--config",
@@ -202,13 +203,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--solver",
         default="highs",
         choices=("highs",),
-        help="Open-source solver backend. Phase 5 supports highs.",
+        help="Open-source solver backend.",
     )
     saa.add_argument(
         "--scenario-mode",
         default="random",
-        choices=("random",),
-        help="SAA scenario selection mode. Phase 5 supports random only.",
+        choices=("random", "reduced"),
+        help="SAA scenario selection mode.",
     )
     saa.add_argument(
         "--num-scenarios",
@@ -229,6 +230,61 @@ def build_parser() -> argparse.ArgumentParser:
         help="Number of sampled train scenarios. Defaults to max(config train, num-scenarios).",
     )
     saa.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
+    saa.add_argument(
+        "--selection-seed",
+        type=int,
+        help="Seed for random same-budget train scenario selection.",
+    )
+    benchmark = subparsers.add_parser(
+        "run-saa-benchmark",
+        help="Run same-budget random SAA controls vs scenario-reduced SAA.",
+    )
+    benchmark.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    benchmark.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    benchmark.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend.",
+    )
+    benchmark.add_argument(
+        "--num-scenarios",
+        type=int,
+        required=True,
+        help="Scenario budget N for both random and reduced SAA.",
+    )
+    benchmark.add_argument(
+        "--random-seeds",
+        default="1,2,3",
+        help="Comma-separated random control seeds.",
+    )
+    benchmark.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Directory for benchmark tables. Defaults to config outputs.generated_dir.",
+    )
+    benchmark.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    benchmark.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    benchmark.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Train scenario pool size. Defaults to max(config train, num-scenarios).",
+    )
+    benchmark.add_argument(
         "--oos-scenarios",
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
@@ -360,6 +416,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "solve-saa":
         from inventoryflowopt.models.extensive_form_saa import solve_random_saa
         from inventoryflowopt.models.model_stats import write_model_stats
+        from inventoryflowopt.scenarios.random_saa import select_random_train_scenarios
+        from inventoryflowopt.scenarios.scenario_reduction import (
+            reduce_train_scenarios_by_clustering,
+        )
 
         config = load_config(args.config)
         output_dir = (
@@ -375,12 +435,24 @@ def main(argv: list[str] | None = None) -> int:
                 args.num_scenarios,
             ),
         )
+        if args.scenario_mode == "random":
+            bundle = select_random_train_scenarios(
+                bundle,
+                scenario_count=args.num_scenarios,
+                seed=args.selection_seed or config.experiment.seed,
+            )
+        else:
+            bundle = reduce_train_scenarios_by_clustering(
+                bundle,
+                scenario_count=args.num_scenarios,
+            )
         result = solve_random_saa(
             network,
             bundle,
             scenario_count=args.num_scenarios,
             solver_name=args.solver,
             time_limit_seconds=config.solver.time_limit_seconds,
+            scenario_mode=args.scenario_mode,
         )
         written = [
             *write_policy_tables(result.plan, output_dir),
@@ -388,7 +460,7 @@ def main(argv: list[str] | None = None) -> int:
             write_metrics(result.train_metrics, output_dir, filename="saa_train_metrics.csv"),
             write_metrics(result.oos_metrics, output_dir),
         ]
-        LOGGER.info("solved random SAA model and wrote outputs in %s", output_dir)
+        LOGGER.info("solved %s SAA model and wrote outputs in %s", args.scenario_mode, output_dir)
         print(
             json.dumps(
                 {
@@ -401,6 +473,47 @@ def main(argv: list[str] | None = None) -> int:
                     "model_stats": result.stats.to_row(),
                     "saa_train_metrics": result.train_metrics.to_row(),
                     "oos_metrics": result.oos_metrics.to_row(),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
+    if args.command == "run-saa-benchmark":
+        from inventoryflowopt.evaluation.report_tables import write_saa_benchmark_table
+        from inventoryflowopt.evaluation.saa_benchmark import run_same_budget_saa_benchmark
+
+        config = load_config(args.config)
+        output_dir = (
+            args.output_dir
+            or config.outputs.generated_dir
+            / f"saa_benchmark_N{args.num_scenarios}_{config.experiment.name}"
+        )
+        network, bundle = _network_and_scenarios(
+            config,
+            args,
+            train_scenarios=max(
+                args.train_scenarios or config.scenarios.train_scenarios,
+                args.num_scenarios,
+            ),
+        )
+        result = run_same_budget_saa_benchmark(
+            network,
+            bundle,
+            scenario_count=args.num_scenarios,
+            random_seeds=_parse_int_list(args.random_seeds),
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+        )
+        written = [write_saa_benchmark_table(result.rows, output_dir)]
+        LOGGER.info("ran same-budget SAA benchmark and wrote outputs in %s", output_dir)
+        print(
+            json.dumps(
+                {
+                    **result.summary(),
+                    "output_dir": str(output_dir),
+                    "tables_written": len(written),
                 },
                 indent=2,
                 sort_keys=True,
@@ -440,6 +553,13 @@ def _network_and_scenarios(config, args, *, train_scenarios=None):
         seed=config.experiment.seed,
     )
     return network, bundle
+
+
+def _parse_int_list(value: str) -> list[int]:
+    seeds = [int(item.strip()) for item in value.split(",") if item.strip()]
+    if not seeds:
+        raise ValueError("expected at least one integer seed")
+    return seeds
 
 
 if __name__ == "__main__":

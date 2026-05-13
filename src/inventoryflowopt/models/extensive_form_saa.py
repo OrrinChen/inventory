@@ -250,8 +250,9 @@ def solve_random_saa(
     scenario_count: int,
     solver_name: str = "highs",
     time_limit_seconds: int = 60,
+    scenario_mode: str = "random",
 ) -> SaaResult:
-    """Solve random SAA-N and evaluate first-stage plan on held-out demand paths."""
+    """Solve SAA-N and evaluate first-stage plan on held-out demand paths."""
     if solver_name != "highs":
         raise ValueError("Phase 5 only supports the open-source 'highs' solver")
     model_data = build_saa_model(network, scenarios, scenario_count=scenario_count)
@@ -262,11 +263,12 @@ def solve_random_saa(
     runtime_seconds = time.perf_counter() - started_at
     termination_condition = str(result.termination_condition)
     objective_value = round(float(pyo.value(model_data.model.objective)), 6)
-    plan = _extract_policy_plan(model_data.model)
-    train_metrics = _saa_train_metrics(model_data, network)
+    policy_name = f"{scenario_mode}_saa"
+    plan = _extract_policy_plan(model_data.model, policy_name=policy_name)
+    train_metrics = _saa_train_metrics(model_data, network, policy_name=policy_name)
     oos_metrics = evaluate_policy_oos(network, scenarios, plan)
     stats = ModelStats(
-        model_name="random_saa",
+        model_name=policy_name,
         solver_name=solver_name,
         termination_condition=termination_condition,
         objective_value=objective_value,
@@ -279,7 +281,7 @@ def solve_random_saa(
         stats=stats,
         train_metrics=train_metrics,
         oos_metrics=oos_metrics,
-        scenario_mode="random",
+        scenario_mode=scenario_mode,
         num_scenarios=scenario_count,
     )
 
@@ -327,10 +329,10 @@ def _constraint_count(model: pyo.ConcreteModel) -> int:
     return sum(1 for _ in model.component_data_objects(pyo.Constraint, active=True))
 
 
-def _extract_policy_plan(model: pyo.ConcreteModel) -> PolicyPlan:
+def _extract_policy_plan(model: pyo.ConcreteModel, *, policy_name: str) -> PolicyPlan:
     placement_rows = [
         PlacementRow(
-            policy_name="random_saa",
+            policy_name=policy_name,
             sku_id=sku_id,
             warehouse_id=warehouse_id,
             quantity=round(float(pyo.value(model.place[sku_id, warehouse_id])), 4),
@@ -341,7 +343,7 @@ def _extract_policy_plan(model: pyo.ConcreteModel) -> PolicyPlan:
     ]
     replenishment_rows = [
         ReplenishmentRow(
-            policy_name="random_saa",
+            policy_name=policy_name,
             sku_id=sku_id,
             fc_id=fc_id,
             warehouse_id=warehouse_id,
@@ -357,13 +359,18 @@ def _extract_policy_plan(model: pyo.ConcreteModel) -> PolicyPlan:
         if float(pyo.value(model.replenish[sku_id, fc_id, warehouse_id, period])) > 1e-7
     ]
     return PolicyPlan(
-        policy_name="random_saa",
+        policy_name=policy_name,
         placement_rows=placement_rows,
         replenishment_rows=replenishment_rows,
     )
 
 
-def _saa_train_metrics(model_data: SaaModelData, network: SyntheticNetwork) -> OosMetrics:
+def _saa_train_metrics(
+    model_data: SaaModelData,
+    network: SyntheticNetwork,
+    *,
+    policy_name: str,
+) -> OosMetrics:
     model = model_data.model
     holding_cost_by_sku = {sku.sku_id: sku.holding_cost for sku in network.skus}
     stockout_cost_by_sku = {sku.sku_id: sku.stockout_penalty for sku in network.skus}
@@ -404,7 +411,7 @@ def _saa_train_metrics(model_data: SaaModelData, network: SyntheticNetwork) -> O
     )
     fill_rate = 1.0 if total_demand == 0 else fulfilled / total_demand
     return OosMetrics(
-        policy_name="random_saa",
+        policy_name=policy_name,
         oos_scenarios=len(model_data.scenario_ids),
         total_demand=round(total_demand, 4),
         fulfilled_units=round(fulfilled, 4),

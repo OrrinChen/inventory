@@ -2,7 +2,7 @@
 
 Run from the `InventoryFlowOpt/` directory.
 
-## Phase 0/5 Validation
+## Phase 0/6 Validation
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -33,6 +33,22 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa \
   --num-scenarios 3 \
   --train-scenarios 3 \
   --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --scenario-mode reduced \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-saa-benchmark \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --random-seeds 11,12
 python3 -m pytest -q
 ```
 
@@ -64,6 +80,5 @@ These commands define the target validation surface for later phases. They are n
 until their corresponding phases are implemented.
 
 ```bash
-PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa --config configs/tiny.yaml --scenario-mode reduced --num-scenarios 10 --solver highs
 PYTHONPATH=src python3 -m inventoryflowopt.cli evaluate-oos --config configs/tiny.yaml
 ```

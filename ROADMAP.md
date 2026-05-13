@@ -10,15 +10,14 @@ Completed:
 - Phase 3: heuristic baselines
 - Phase 4: deterministic mean-demand optimization
 - Phase 5: random SAA extensive form
+- Phase 6: scenario-reduced SAA with random SAA control
 
 Current phase:
 
-- Phase 6: scenario-reduced SAA with random SAA control
+- Phase 7: sparse SKU-warehouse activation
 
 Deferred:
 
-- scenario reduction
-- sparse activation
 - mpi-sppy / PH prototype
 - Gurobi optional backend
 
@@ -161,6 +160,16 @@ Acceptance criteria:
 ## Phase 6: Scenario-Reduced SAA With Random SAA Control
 
 Goal: compare clustering-based scenario reduction against random SAA at the same scenario budget.
+
+Tasks:
+
+- [x] Add seeded random same-budget train scenario selection.
+- [x] Add clustering-based medoid scenario reduction with cluster probability masses.
+- [x] Support `solve-saa --scenario-mode reduced`.
+- [x] Add same-budget benchmark runner with repeated random SAA controls and reduced SAA.
+- [x] Write `saa_benchmark.csv` with OOS cost, fill rate, stockout, SLA placeholder, runtime,
+      variables, and constraints.
+- [x] Add fixture-backed tests for reduction, random controls, benchmark rows, and CLI output.
 
 Acceptance criteria:
 

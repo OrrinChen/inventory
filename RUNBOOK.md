@@ -18,7 +18,7 @@ python3 -m pip install --user pytest ruff pyomo highspy PyYAML
 
 HiGHS is the default public solver through `highspy` / Pyomo Appsi. Gurobi remains optional.
 
-## Phase 0/5 Smoke
+## Phase 0/6 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -49,6 +49,22 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa \
   --num-scenarios 3 \
   --train-scenarios 3 \
   --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --scenario-mode reduced \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-saa-benchmark \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --random-seeds 11,12
 python3 -m pytest -q
 ```
 
@@ -62,6 +78,10 @@ tables are generated artifacts and are intentionally ignored by git.
 `data/generated/deterministic_tiny/` by default.
 `solve-saa --scenario-mode random` writes Phase 5 random SAA solution artifacts to
 `data/generated/saa_random_N<n>_tiny/` by default.
+`solve-saa --scenario-mode reduced` writes Phase 6 reduced SAA solution artifacts to
+`data/generated/saa_reduced_N<n>_tiny/` by default.
+`run-saa-benchmark` writes the same-budget Phase 6 comparison table to
+`data/generated/saa_benchmark_N<n>_tiny/saa_benchmark.csv` by default.
 
 To use local raw M5 data, replace the fixture path with a local ignored sales file such as
 `data/raw/m5/sales_train_evaluation.csv`. The project treats that file as a demand source only; it
@@ -69,7 +89,7 @@ does not include fulfillment network, inventory, or replenishment logs.
 
 ## Intended Reviewer Flow
 
-The first five steps are now implemented. Later phases should fill in the rest of this sequence:
+The first six steps are now implemented. Later phases should fill in the rest of this sequence:
 
 1. Generate synthetic fulfillment network.
 2. Build M5-derived demand scenarios.

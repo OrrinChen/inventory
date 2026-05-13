@@ -42,12 +42,12 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 5 Status
+## Phase 6 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
 non-solver heuristic baselines. Phase 4 added the first Pyomo optimization baseline. Phase 5 adds
-the random SAA extensive form:
+the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -80,8 +80,12 @@ the random SAA extensive form:
 - scenario-probability-weighted objective
 - SAA train-fit metrics and held-out OOS evaluation
 - `solve-saa --scenario-mode random` CLI command
+- seeded random SAA-N scenario subsetting for repeated controls
+- clustering-based reduced SAA-N medoid selection with cluster probability masses
+- same-budget `run-saa-benchmark` comparison table for random SAA-N vs reduced SAA-N
+- `solve-saa --scenario-mode reduced` CLI command
 
-Scenario reduction, sparse activation, Gurobi, and mpi-sppy remain deferred.
+Sparse activation, Gurobi, and mpi-sppy remain deferred.
 
 ## Quickstart
 
@@ -115,6 +119,22 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa \
   --num-scenarios 3 \
   --train-scenarios 3 \
   --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --scenario-mode reduced \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-saa-benchmark \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --random-seeds 11,12
 python3 -m pytest -q
 ```
 
@@ -161,6 +181,14 @@ Phase 5 writes random SAA artifacts under `data/generated/saa_random_N<n>_tiny/`
 - `model_stats.csv`
 - `saa_train_metrics.csv`
 - `oos_metrics.csv`
+
+Phase 6 writes reduced SAA artifacts under `data/generated/saa_reduced_N<n>_tiny/` by default, and
+same-budget benchmark rows under `data/generated/saa_benchmark_N<n>_tiny/saa_benchmark.csv`.
+
+The Phase 6 benchmark compares random SAA-N and scenario-reduced SAA-N with the same scenario
+budget. The current table includes `sla_penalty_cost` as a placeholder column because Phase 6
+enforces service eligibility inside the optimization model; separate OOS SLA-penalty accounting is
+deferred to the diagnostics phase.
 
 The final project should produce:
 
