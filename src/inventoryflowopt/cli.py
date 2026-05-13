@@ -36,7 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="inventoryflowopt",
         description=(
             "Stochastic inventory placement and replenishment optimization benchmark. "
-            "Phase 6 exposes random and scenario-reduced SAA extensive-form optimization "
+            "Phase 7 exposes random/reduced SAA and dense-vs-sparse activation ablations "
             "with HiGHS."
         ),
     )
@@ -239,6 +239,18 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Seed for random same-budget train scenario selection.",
     )
+    saa.add_argument(
+        "--activation",
+        default="dense",
+        choices=("dense", "sparse"),
+        help="Fulfillment arc activation mode for the SAA model.",
+    )
+    saa.add_argument(
+        "--activation-top-k",
+        type=int,
+        default=1,
+        help="Warehouses kept per region for sparse activation.",
+    )
     benchmark = subparsers.add_parser(
         "run-saa-benchmark",
         help="Run same-budget random SAA controls vs scenario-reduced SAA.",
@@ -290,6 +302,73 @@ def build_parser() -> argparse.ArgumentParser:
         help="Train scenario pool size. Defaults to max(config train, num-scenarios).",
     )
     benchmark.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
+    sparse = subparsers.add_parser(
+        "run-sparse-ablation",
+        help="Run dense-vs-sparse SAA activation ablation on one scenario set.",
+    )
+    sparse.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt YAML config.",
+    )
+    sparse.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    sparse.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend.",
+    )
+    sparse.add_argument(
+        "--scenario-mode",
+        default="random",
+        choices=("random", "reduced"),
+        help="Scenario selection mode shared by dense and sparse runs.",
+    )
+    sparse.add_argument(
+        "--num-scenarios",
+        type=int,
+        required=True,
+        help="Scenario budget N used by both dense and sparse SAA.",
+    )
+    sparse.add_argument(
+        "--selection-seed",
+        type=int,
+        help="Seed for random same-budget train scenario selection.",
+    )
+    sparse.add_argument(
+        "--activation-top-k",
+        type=int,
+        default=1,
+        help="Warehouses kept per region by sparse activation.",
+    )
+    sparse.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Directory for sparse activation tables. Defaults to config outputs.generated_dir.",
+    )
+    sparse.add_argument(
+        "--report-dir",
+        type=Path,
+        help="Directory for formal report tables. Defaults to config outputs.report_dir.",
+    )
+    sparse.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    sparse.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    sparse.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Train scenario pool size. Defaults to max(config train, num-scenarios).",
+    )
+    sparse.add_argument(
         "--oos-scenarios",
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
@@ -427,10 +506,10 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         config = load_config(args.config)
-        output_dir = (
-            args.output_dir
-            or config.outputs.generated_dir
-            / f"saa_{args.scenario_mode}_N{args.num_scenarios}_{config.experiment.name}"
+        activation_suffix = "" if args.activation == "dense" else f"_{args.activation}"
+        output_dir = args.output_dir or config.outputs.generated_dir / (
+            f"saa_{args.scenario_mode}{activation_suffix}_N{args.num_scenarios}_"
+            f"{config.experiment.name}"
         )
         network, bundle = _network_and_scenarios(
             config,
@@ -458,6 +537,8 @@ def main(argv: list[str] | None = None) -> int:
             solver_name=args.solver,
             time_limit_seconds=config.solver.time_limit_seconds,
             scenario_mode=args.scenario_mode,
+            activation_mode=args.activation,
+            activation_top_k=args.activation_top_k,
         )
         written = [
             *write_policy_tables(result.plan, output_dir),
@@ -472,6 +553,11 @@ def main(argv: list[str] | None = None) -> int:
                     "policy_name": result.plan.policy_name,
                     "solver_name": args.solver,
                     "scenario_mode": result.scenario_mode,
+                    "activation_mode": result.activation_mode,
+                    "activation_top_k": result.activation_top_k,
+                    "build_time_seconds": result.build_time_seconds,
+                    "active_fulfillment_arc_count": result.active_fulfillment_arc_count,
+                    "candidate_fulfillment_arc_count": result.candidate_fulfillment_arc_count,
                     "num_scenarios": result.num_scenarios,
                     "output_dir": str(output_dir),
                     "tables_written": len(written),
@@ -525,6 +611,64 @@ def main(argv: list[str] | None = None) -> int:
             ),
         ]
         LOGGER.info("ran same-budget SAA benchmark and wrote outputs in %s", output_dir)
+        print(
+            json.dumps(
+                {
+                    **result.summary(),
+                    "output_dir": str(output_dir),
+                    "report_dir": str(report_dir),
+                    "tables_written": len(written),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
+    if args.command == "run-sparse-ablation":
+        from inventoryflowopt.evaluation.report_tables import (
+            write_sparse_activation_ablation_table,
+            write_sparse_activation_summary_table,
+        )
+        from inventoryflowopt.evaluation.sparse_activation_ablation import (
+            run_sparse_activation_ablation,
+        )
+
+        config = load_config(args.config)
+        output_dir = (
+            args.output_dir
+            or config.outputs.generated_dir
+            / f"sparse_ablation_N{args.num_scenarios}_{config.experiment.name}"
+        )
+        report_dir = args.report_dir or config.outputs.report_dir
+        network, bundle = _network_and_scenarios(
+            config,
+            args,
+            train_scenarios=max(
+                args.train_scenarios or config.scenarios.train_scenarios,
+                args.num_scenarios,
+            ),
+        )
+        result = run_sparse_activation_ablation(
+            network,
+            bundle,
+            scenario_count=args.num_scenarios,
+            scenario_mode=args.scenario_mode,
+            selection_seed=args.selection_seed or config.experiment.seed,
+            activation_top_k=args.activation_top_k,
+            solver_name=args.solver,
+            time_limit_seconds=config.solver.time_limit_seconds,
+        )
+        written = [
+            write_sparse_activation_ablation_table(result.rows, output_dir),
+            write_sparse_activation_summary_table([result.summary_row], output_dir),
+            write_sparse_activation_summary_table(
+                [result.summary_row],
+                report_dir,
+                filename="ablation_sparse_activation.csv",
+            ),
+        ]
+        LOGGER.info("ran dense-vs-sparse activation ablation in %s", output_dir)
         print(
             json.dumps(
                 {

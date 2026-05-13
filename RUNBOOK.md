@@ -18,7 +18,7 @@ python3 -m pip install --user pytest ruff pyomo highspy PyYAML
 
 HiGHS is the default public solver through `highspy` / Pyomo Appsi. Gurobi remains optional.
 
-## Phase 0/6 Smoke
+## Phase 0/7 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -65,6 +65,16 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-saa-benchmark \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --random-seeds 11,12
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-sparse-ablation \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --scenario-mode random \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --activation-top-k 1
 python3 -m pytest -q
 ```
 
@@ -83,6 +93,9 @@ tables are generated artifacts and are intentionally ignored by git.
 `run-saa-benchmark` writes the same-budget Phase 6 raw table and mean/std summary to
 `data/generated/saa_benchmark_N<n>_tiny/` by default, and writes the formal summary report to
 `reports/ablation_scenario_reduction.csv`.
+`run-sparse-ablation` writes the Phase 7 dense-vs-sparse raw table and summary to
+`data/generated/sparse_ablation_N<n>_tiny/` by default, and writes the formal summary report to
+`reports/ablation_sparse_activation.csv`.
 
 Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
 are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
@@ -94,7 +107,7 @@ does not include fulfillment network, inventory, or replenishment logs.
 
 ## Intended Reviewer Flow
 
-The first six steps are now implemented. Later phases should fill in the rest of this sequence:
+The first seven steps are now implemented. Later phases should fill in the rest of this sequence:
 
 1. Generate synthetic fulfillment network.
 2. Build M5-derived demand scenarios.

@@ -2,12 +2,11 @@
 
 ## Latest Status
 
-Current branch: `codex/inventoryflowopt-phase6`
-Latest committed baseline before Phase 6: `6a17a0c feat: add random SAA extensive form`
-Current phase: Phase 7 sparse SKU-warehouse activation
+Current branch: `codex/inventoryflowopt-phase7`
+Latest commit: this milestone commit, `feat: add sparse activation ablation`
+Current phase: Phase 8 stress scenarios and diagnostics
 Main blocker: none
-Next recommended action: implement Phase 7 dense-vs-sparse SKU-warehouse activation with the same
-scenario set and solver.
+Next recommended action: implement Phase 8 stress configs and diagnostics.
 
 ## Completed Phases
 
@@ -232,7 +231,7 @@ Known limitations:
 
 - Only random SAA is implemented; scenario-reduced SAA is Phase 6.
 - The model remains a continuous LP relaxation; integer ordering is deferred.
-- Sparse SKU-warehouse activation is not implemented yet.
+- Sparse SKU-warehouse activation was deferred to Phase 7 at that point.
 - Gurobi and commercial solver paths remain optional and unimplemented.
 
 ### Phase 6: Scenario-Reduced SAA With Random SAA Control
@@ -304,7 +303,61 @@ Known limitations:
   SLA-violating fulfillment arcs are forbidden in the Phase 6 model. Soft SLA-violation diagnostics
   are deferred to Phase 8.
 - The model remains a continuous LP relaxation; integer ordering is deferred.
-- Sparse SKU-warehouse activation is not implemented yet.
+- Sparse SKU-warehouse activation was deferred to Phase 7 at that point.
+
+### Phase 7: Sparse SKU-Warehouse Activation
+
+Commit: this milestone commit, `feat: add sparse activation ablation`
+
+What changed:
+
+- Added deterministic sparse fulfillment arc activation that keeps the top-k cheapest eligible
+  warehouses per region by fulfillment cost plus SLA penalty.
+- Extended the SAA model builder with `activation_mode` and `activation_top_k`, while preserving
+  dense activation as the default behavior.
+- Sparse SAA prunes fulfillment arcs and inactive warehouses from the extensive form, reducing
+  variable and constraint counts under the same selected scenario set.
+- Added build-time metadata, fulfillment arc counts, active warehouse counts, and scenario IDs to
+  SAA results for dense-vs-sparse reporting.
+- Added `solve-saa --activation sparse` for direct sparse SAA smoke solves.
+- Added `run-sparse-ablation` CLI command that solves dense and sparse SAA on one shared scenario
+  bundle.
+- Added raw `sparse_activation_ablation.csv`, summary `sparse_activation_summary.csv`, and formal
+  `reports/ablation_sparse_activation.csv`.
+- Added fixture-backed tests for same scenario set comparison, sparse model-size reduction,
+  degradation metrics, and CLI report artifacts.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 7 commands and limitations.
+
+Validation:
+
+- `python3 -m pytest tests/test_sparse_activation.py -q` passed: 3 tests.
+- `python3 -m pytest -q` passed: 37 tests.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli --help` passed and exposed
+  `run-sparse-ablation`.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli solve-saa --config configs/tiny.yaml
+  --sales-csv examples/m5_sales_tiny.csv --solver highs --scenario-mode random
+  --activation sparse --activation-top-k 1 --num-scenarios 2 --train-scenarios 5
+  --oos-scenarios 2 --selection-seed 11` passed and wrote 5 sparse SAA tables.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli run-sparse-ablation --config
+  configs/tiny.yaml --sales-csv examples/m5_sales_tiny.csv --solver highs --scenario-mode
+  random --num-scenarios 2 --train-scenarios 5 --oos-scenarios 2 --selection-seed 11
+  --activation-top-k 1` passed and wrote `data/generated/sparse_ablation_N2_tiny/`
+  plus `reports/ablation_sparse_activation.csv`.
+- Phase 7 smoke summary reported variable reduction `63.578275%`, constraint reduction
+  `50.146628%`, fulfillment arc reduction `80.0%`, active warehouse reduction `60.0%`, and
+  no fill-rate degradation on the tiny fixture.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
+
+Known limitations:
+
+- Sparse activation is a deterministic top-k modeling-pipeline reduction rule, not a claimed new
+  stochastic programming algorithm.
+- Sparse activation currently prunes by warehouse-region fulfillment cost/SLA score, not by a
+  learned or dynamically optimized activation policy.
+- The OOS evaluator remains the existing lightweight held-out path evaluator.
+- Stress diagnostics are still Phase 8.
 
 ## Important Decisions
 
@@ -339,6 +392,12 @@ Known limitations:
   stochastic programming method.
   Date: 2026-05-13
 
+- Decision: Phase 7 sparse activation uses deterministic top-k cheapest eligible warehouses per
+  region and compares against dense SAA on the same scenario set.
+  Reason: the roadmap calls for a modeling-pipeline ablation, not a new heuristic discovery or
+  stochastic programming algorithm.
+  Date: 2026-05-13
+
 ## Known Limitations
 
 - The network, costs, capacities, and SLA parameters are synthetic by design.
@@ -347,6 +406,8 @@ Known limitations:
 
 ## Next Steps
 
-1. Implement dense vs sparse SKU-warehouse activation using the same scenario set and solver.
-2. Report variable, constraint, build-time, and solve-time reductions.
-3. Report OOS cost and fill-rate degradation for sparse activation.
+1. Implement Phase 8 stress configs for capacity, stockout, SLA, long-tail, and regional-spike
+   cases.
+2. Add diagnostics for binding capacities, top stockout SKUs, SLA bottlenecks, and removed arcs.
+3. Keep all Phase 8 costs framed as simulated decision costs on synthetic fulfillment-network
+   assumptions.

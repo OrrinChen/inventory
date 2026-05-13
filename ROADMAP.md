@@ -11,10 +11,11 @@ Completed:
 - Phase 4: deterministic mean-demand optimization
 - Phase 5: random SAA extensive form
 - Phase 6: scenario-reduced SAA with random SAA control
+- Phase 7: sparse SKU-warehouse activation
 
 Current phase:
 
-- Phase 7: sparse SKU-warehouse activation
+- Phase 8: stress scenarios and diagnostics
 
 Deferred:
 
@@ -183,6 +184,17 @@ Acceptance criteria:
 
 Goal: compare dense extensive form against sparse-activated extensive form with the same scenario
 set and solver.
+
+Tasks:
+
+- [x] Add deterministic sparse fulfillment arc activation over top-k cheapest eligible warehouses
+      per region.
+- [x] Support dense and sparse SAA activation modes without changing scenario selection.
+- [x] Add dense-vs-sparse ablation runner and `run-sparse-ablation` CLI command.
+- [x] Write raw `sparse_activation_ablation.csv`, summary `sparse_activation_summary.csv`, and
+      formal `reports/ablation_sparse_activation.csv`.
+- [x] Add fixture-backed tests for same-scenario-set comparison, model-size reduction, degradation
+      metrics, and CLI report artifacts.
 
 Acceptance criteria:
 

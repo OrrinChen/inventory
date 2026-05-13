@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from collections import defaultdict
 from dataclasses import dataclass
 
 import pyomo.environ as pyo
@@ -13,6 +12,7 @@ from inventoryflowopt.data.demand_scenarios import DemandScenarioBundle
 from inventoryflowopt.evaluation.metrics import OosMetrics
 from inventoryflowopt.evaluation.oos_simulator import evaluate_policy_oos
 from inventoryflowopt.models.model_stats import ModelStats
+from inventoryflowopt.models.sparse_activation import build_fulfillment_activation
 from inventoryflowopt.network.schema import SyntheticNetwork
 from inventoryflowopt.policies.schema import PlacementRow, PolicyPlan, ReplenishmentRow
 
@@ -26,6 +26,12 @@ class SaaModelData:
     scenario_ids: list[str]
     scenario_probabilities: dict[str, float]
     eligible_arcs: list[tuple[str, str, str, str, int]]
+    activation_mode: str
+    activation_top_k: int
+    build_time_seconds: float
+    candidate_fulfillment_arc_count: int
+    active_fulfillment_arc_count: int
+    active_warehouse_count: int
     variable_count: int
     constraint_count: int
 
@@ -39,6 +45,13 @@ class SaaResult:
     train_metrics: OosMetrics
     oos_metrics: OosMetrics
     scenario_mode: str
+    activation_mode: str
+    activation_top_k: int
+    build_time_seconds: float
+    candidate_fulfillment_arc_count: int
+    active_fulfillment_arc_count: int
+    active_warehouse_count: int
+    scenario_ids: list[str]
     num_scenarios: int
 
 
@@ -47,12 +60,15 @@ def build_saa_model(
     scenarios: DemandScenarioBundle,
     *,
     scenario_count: int,
+    activation_mode: str = "dense",
+    activation_top_k: int = 1,
 ) -> SaaModelData:
     """Build a two-stage / multi-period SAA extensive form.
 
     First-stage `place` and `replenish` variables are shared across scenarios. Fulfillment,
     shortage, and ending inventory are scenario-specific recourse variables.
     """
+    build_started_at = time.perf_counter()
     scenario_ids = [header.scenario_id for header in scenarios.train_scenarios[:scenario_count]]
     if scenario_count <= 0:
         raise ValueError("scenario_count must be positive")
@@ -63,21 +79,39 @@ def build_saa_model(
     scenario_probabilities = _renormalized_probabilities(scenarios, scenario_ids)
     sku_ids = sorted({sku_id for _scenario_id, sku_id, _region_id, _period in demand})
     region_ids = sorted({region_id for _scenario_id, _sku_id, region_id, _period in demand})
-    warehouse_ids = [warehouse.warehouse_id for warehouse in network.warehouses]
     fc_ids = [fc.fc_id for fc in network.fcs]
     periods = sorted({period for _scenario_id, _sku_id, _region_id, period in demand})
     period_previous = {
         period: periods[index - 1] for index, period in enumerate(periods) if index > 0
     }
-    eligible_by_region = _eligible_warehouses_by_region(network)
+    dense_activation = build_fulfillment_activation(
+        network,
+        region_ids=region_ids,
+        activation_mode="dense",
+        top_k=activation_top_k,
+    )
+    activation = build_fulfillment_activation(
+        network,
+        region_ids=region_ids,
+        activation_mode=activation_mode,
+        top_k=activation_top_k,
+    )
+    active_by_region = activation.active_by_region
+    warehouse_ids = activation.active_warehouses
     eligible_arcs = [
         (scenario_id, sku_id, warehouse_id, region_id, period)
         for scenario_id in scenario_ids
         for sku_id in sku_ids
         for region_id in region_ids
-        for warehouse_id in eligible_by_region[region_id]
+        for warehouse_id in active_by_region[region_id]
         for period in periods
     ]
+    candidate_fulfillment_arc_count = (
+        len(scenario_ids)
+        * len(sku_ids)
+        * len(periods)
+        * dense_activation.candidate_warehouse_region_arcs
+    )
 
     model = pyo.ConcreteModel("random_saa_inventory")
     model.SCENARIO = pyo.Set(initialize=scenario_ids)
@@ -123,7 +157,7 @@ def build_saa_model(
         return (
             sum(
                 model.fulfill[scenario_id, sku_id, warehouse_id, region_id, period]
-                for warehouse_id in eligible_by_region[region_id]
+                for warehouse_id in active_by_region[region_id]
             )
             + model.shortage[scenario_id, sku_id, region_id, period]
             == demand[(scenario_id, sku_id, region_id, period)]
@@ -238,6 +272,12 @@ def build_saa_model(
         scenario_ids=scenario_ids,
         scenario_probabilities=scenario_probabilities,
         eligible_arcs=eligible_arcs,
+        activation_mode=activation_mode,
+        activation_top_k=activation_top_k,
+        build_time_seconds=round(time.perf_counter() - build_started_at, 6),
+        candidate_fulfillment_arc_count=candidate_fulfillment_arc_count,
+        active_fulfillment_arc_count=len(eligible_arcs),
+        active_warehouse_count=len(warehouse_ids),
         variable_count=_variable_count(model),
         constraint_count=_constraint_count(model),
     )
@@ -251,11 +291,19 @@ def solve_random_saa(
     solver_name: str = "highs",
     time_limit_seconds: int = 60,
     scenario_mode: str = "random",
+    activation_mode: str = "dense",
+    activation_top_k: int = 1,
 ) -> SaaResult:
     """Solve SAA-N and evaluate first-stage plan on held-out demand paths."""
     if solver_name != "highs":
         raise ValueError("Phase 5 only supports the open-source 'highs' solver")
-    model_data = build_saa_model(network, scenarios, scenario_count=scenario_count)
+    model_data = build_saa_model(
+        network,
+        scenarios,
+        scenario_count=scenario_count,
+        activation_mode=activation_mode,
+        activation_top_k=activation_top_k,
+    )
     solver = Highs()
     solver.config.time_limit = time_limit_seconds
     started_at = time.perf_counter()
@@ -263,7 +311,11 @@ def solve_random_saa(
     runtime_seconds = time.perf_counter() - started_at
     termination_condition = str(result.termination_condition)
     objective_value = round(float(pyo.value(model_data.model.objective)), 6)
-    policy_name = f"{scenario_mode}_saa"
+    policy_name = (
+        f"{scenario_mode}_saa"
+        if activation_mode == "dense"
+        else f"{scenario_mode}_saa_{activation_mode}"
+    )
     plan = _extract_policy_plan(model_data.model, policy_name=policy_name)
     train_metrics = _saa_train_metrics(model_data, network, policy_name=policy_name)
     oos_metrics = evaluate_policy_oos(network, scenarios, plan)
@@ -282,6 +334,13 @@ def solve_random_saa(
         train_metrics=train_metrics,
         oos_metrics=oos_metrics,
         scenario_mode=scenario_mode,
+        activation_mode=activation_mode,
+        activation_top_k=activation_top_k,
+        build_time_seconds=model_data.build_time_seconds,
+        candidate_fulfillment_arc_count=model_data.candidate_fulfillment_arc_count,
+        active_fulfillment_arc_count=model_data.active_fulfillment_arc_count,
+        active_warehouse_count=model_data.active_warehouse_count,
+        scenario_ids=model_data.scenario_ids,
         num_scenarios=scenario_count,
     )
 
@@ -311,14 +370,6 @@ def _renormalized_probabilities(
     if total <= 0:
         raise ValueError("selected SAA scenarios have nonpositive probability mass")
     return {scenario_id: raw[scenario_id] / total for scenario_id in scenario_ids}
-
-
-def _eligible_warehouses_by_region(network: SyntheticNetwork) -> dict[str, list[str]]:
-    mapping: dict[str, list[str]] = defaultdict(list)
-    for row in network.warehouse_regions:
-        if row.eligible:
-            mapping[row.region_id].append(row.warehouse_id)
-    return {region_id: sorted(warehouses) for region_id, warehouses in mapping.items()}
 
 
 def _variable_count(model: pyo.ConcreteModel) -> int:

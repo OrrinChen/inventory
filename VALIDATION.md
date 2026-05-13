@@ -2,7 +2,7 @@
 
 Run from the `InventoryFlowOpt/` directory.
 
-## Phase 0/6 Validation
+## Phase 0/7 Validation
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -49,9 +49,22 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-saa-benchmark \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --random-seeds 11,12
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-sparse-ablation \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --scenario-mode random \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --activation-top-k 1
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark.csv
 test -f data/generated/saa_benchmark_N2_tiny/saa_benchmark_summary.csv
 test -f reports/ablation_scenario_reduction.csv
+test -f data/generated/sparse_ablation_N2_tiny/sparse_activation_ablation.csv
+test -f data/generated/sparse_ablation_N2_tiny/sparse_activation_summary.csv
+test -f reports/ablation_sparse_activation.csv
 python3 -m pytest -q
 ```
 

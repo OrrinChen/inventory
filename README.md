@@ -42,12 +42,13 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 6 Status
+## Phase 7 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
 non-solver heuristic baselines. Phase 4 added the first Pyomo optimization baseline. Phase 5 adds
-the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls:
+the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls. Phase 7 adds
+dense-vs-sparse SKU-warehouse activation:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -85,8 +86,13 @@ the random SAA extensive form. Phase 6 adds same-budget scenario reduction contr
 - same-budget `run-saa-benchmark` raw and mean/std summary tables for random SAA-N vs reduced SAA-N
 - formal Phase 6 report artifact at `reports/ablation_scenario_reduction.csv`
 - `solve-saa --scenario-mode reduced` CLI command
+- sparse fulfillment arc activation over top-k cheapest eligible warehouses per region
+- `solve-saa --activation sparse` for direct sparse SAA solves
+- `run-sparse-ablation` CLI command comparing dense and sparse SAA with the same scenario set
+- raw `sparse_activation_ablation.csv` and summary `sparse_activation_summary.csv` tables
+- formal Phase 7 report artifact at `reports/ablation_sparse_activation.csv`
 
-Sparse activation, Gurobi, and mpi-sppy remain deferred.
+Stress diagnostics, Gurobi, and mpi-sppy remain deferred.
 
 ## Quickstart
 
@@ -136,6 +142,16 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-saa-benchmark \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --random-seeds 11,12
+PYTHONPATH=src python3 -m inventoryflowopt.cli run-sparse-ablation \
+  --config configs/tiny.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --solver highs \
+  --scenario-mode random \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --activation-top-k 1
 python3 -m pytest -q
 ```
 
@@ -194,6 +210,16 @@ budget and also writes `reports/ablation_scenario_reduction.csv`. The model uses
 warehouse-region eligibility, so SLA-violating fulfillment arcs are forbidden and realized
 `sla_penalty_cost` is a structural zero in Phase 6 rather than a missing metric. Soft SLA violation
 diagnostics are deferred to Phase 8.
+
+Phase 7 writes dense-vs-sparse activation rows under
+`data/generated/sparse_ablation_N<n>_tiny/` by default:
+
+- `sparse_activation_ablation.csv`
+- `sparse_activation_summary.csv`
+
+The Phase 7 ablation compares dense and sparse SAA using the same selected scenario set and solver,
+then writes the formal summary to `reports/ablation_sparse_activation.csv`. Sparse activation is a
+modeling-pipeline reduction rule, not a claimed new stochastic programming algorithm.
 
 The final project should produce:
 
