@@ -4,11 +4,12 @@
 
 Completed:
 
-- Phase 0: in progress
+- Phase 0: project skeleton and guardrails
+- Phase 1: synthetic fulfillment network generator
 
 Current phase:
 
-- Phase 0: Project skeleton and guardrails
+- Phase 2: M5-derived demand scenario sampler
 
 Deferred:
 
@@ -47,6 +48,16 @@ Acceptance criteria:
 ## Phase 1: Synthetic Fulfillment Network Generator
 
 Goal: generate a deterministic two-echelon fulfillment network.
+
+Tasks:
+
+- [x] Add deterministic synthetic network schema.
+- [x] Generate SKU, FC, warehouse, region, fulfillment arc, and replenishment lane tables.
+- [x] Add stress knobs for capacity, SLA eligibility, demand scale, stockout penalty, long-tail SKUs,
+      and regional skew.
+- [x] Add `generate-network` CLI command.
+- [x] Add fixture-backed tests for determinism, nonnegative values, eligibility coverage, stress
+      knobs, and CSV output.
 
 The generator should produce SKU attributes, FC supply capacity, warehouse storage capacity,
 warehouse-region eligibility, fulfillment costs, SLA penalties, FC-warehouse replenishment costs,

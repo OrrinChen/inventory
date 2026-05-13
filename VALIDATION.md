@@ -2,11 +2,12 @@
 
 Run from the `InventoryFlowOpt/` directory.
 
-## Phase 0 Validation
+## Phase 0/1 Validation
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
 PYTHONPATH=src python3 -m inventoryflowopt.cli describe-config --config configs/tiny.yaml
+PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs/tiny.yaml
 python3 -m pytest -q
 ```
 
@@ -29,10 +30,9 @@ python3 -m pip install -e ".[dev]"
 ## Future Phase Smoke Commands
 
 These commands define the target validation surface for later phases. They are not expected to work
-in Phase 0.
+until their corresponding phases are implemented.
 
 ```bash
-PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs/tiny.yaml
 PYTHONPATH=src python3 -m inventoryflowopt.cli sample-scenarios --config configs/tiny.yaml
 PYTHONPATH=src python3 -m inventoryflowopt.cli run-policy --config configs/tiny.yaml --policy base_stock
 PYTHONPATH=src python3 -m inventoryflowopt.cli solve-deterministic --config configs/tiny.yaml --solver highs

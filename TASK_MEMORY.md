@@ -2,11 +2,11 @@
 
 ## Latest Status
 
-Current branch: `codex/inventoryflowopt-phase0`
-Latest commit before this project: none for `InventoryFlowOpt`
-Current phase: Phase 0 project skeleton and guardrails
+Current branch: `codex/inventoryflowopt-phase1`
+Latest committed baseline before Phase 1: `54ff5da docs: scaffold InventoryFlowOpt roadmap`
+Current phase: Phase 1 synthetic fulfillment network generator
 Main blocker: none
-Next recommended action: implement Phase 1 synthetic fulfillment network generator
+Next recommended action: implement Phase 2 M5-derived demand scenario sampler
 
 ## Completed Phases
 
@@ -42,6 +42,35 @@ Known limitations:
 - This project uses M5-derived demand scenarios with a synthetic network; it does not claim a real
   Walmart fulfillment network.
 
+### Phase 1: Synthetic Fulfillment Network Generator
+
+Commit: this milestone commit, `feat: add synthetic network generator`
+
+What changed:
+
+- Added deterministic synthetic two-echelon network schema.
+- Added generator for SKU attributes, central FC capacity, warehouse capacity, region demand
+  multipliers, warehouse-region eligibility/cost/SLA arcs, and FC-warehouse replenishment lanes.
+- Added `generate-network` CLI command that writes six CSV tables.
+- Added tests for same-seed determinism, nonnegative generated values, region eligibility coverage,
+  stress knobs, CSV output, and CLI output.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 1 commands and boundaries.
+
+Validation:
+
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs/tiny.yaml`
+  passed and wrote 6 CSV tables under `data/generated/network_tiny/`.
+- `python3 -m pytest -q` passed: 11 tests.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
+
+Known limitations:
+
+- Generated network topology, costs, capacities, and SLA penalties are synthetic.
+- No M5 demand scenario sampler exists yet.
+- No policy, simulator, Pyomo model, SAA model, solver path, or OOS evaluation exists yet.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -66,6 +95,6 @@ Known limitations:
 
 ## Next Steps
 
-1. Implement deterministic synthetic network dataclasses and generator.
-2. Add `generate-network` CLI command.
-3. Add tests for deterministic seeds, nonnegative costs, eligibility coverage, and stress knobs.
+1. Implement local M5 demand loader boundary checks and fixture path.
+2. Add demand transformation from item-store-day sales into SKU-region-day rows.
+3. Add random historical-window scenario sampler with train/OOS split checks.

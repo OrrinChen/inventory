@@ -12,17 +12,21 @@ python3 -m pip install -e ".[dev]"
 
 The optimization phases will later add optional solver extras. Gurobi should remain optional.
 
-## Phase 0 Smoke
+## Phase 0/1 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
 PYTHONPATH=src python3 -m inventoryflowopt.cli describe-config --config configs/tiny.yaml
+PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs/tiny.yaml
 python3 -m pytest -q
 ```
 
+`generate-network` writes Phase 1 CSV tables to `data/generated/network_tiny/` by default. These
+tables are generated artifacts and are intentionally ignored by git.
+
 ## Intended Reviewer Flow
 
-Later phases should support this sequence:
+The first step is now implemented. Later phases should fill in the rest of this sequence:
 
 1. Generate synthetic fulfillment network.
 2. Build M5-derived demand scenarios.

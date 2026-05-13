@@ -42,18 +42,23 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 0 Status
+## Phase 1 Status
 
-Phase 0 establishes the project skeleton and guardrails:
+Phase 0 established the project skeleton and guardrails. Phase 1 adds the deterministic synthetic
+fulfillment network generator:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
 - config loading and logging setup
 - tiny smoke config
 - pytest skeleton
+- `generate-network` CLI command
+- CSV tables for SKUs, FCs, warehouses, regions, warehouse-region arcs, and replenishment lanes
+- tests for deterministic seeds, nonnegative costs/capacities, region coverage, stress knobs, and
+  network table output
 
-No optimization model is implemented in Phase 0. Pyomo, HiGHS, Gurobi, SAA, and sparse activation
-arrive in later phases.
+No optimization model is implemented yet. Pyomo, HiGHS, Gurobi, SAA, and sparse activation arrive
+in later phases.
 
 ## Quickstart
 
@@ -61,10 +66,20 @@ arrive in later phases.
 cd InventoryFlowOpt
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
 PYTHONPATH=src python3 -m inventoryflowopt.cli describe-config --config configs/tiny.yaml
+PYTHONPATH=src python3 -m inventoryflowopt.cli generate-network --config configs/tiny.yaml
 python3 -m pytest -q
 ```
 
 ## Expected Final Outputs
+
+Phase 1 writes generated network tables under `data/generated/network_tiny/` by default:
+
+- `skus.csv`
+- `fcs.csv`
+- `warehouses.csv`
+- `regions.csv`
+- `warehouse_regions.csv`
+- `replenishment_lanes.csv`
 
 The final project should produce:
 

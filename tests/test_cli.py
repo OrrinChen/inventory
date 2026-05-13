@@ -50,3 +50,28 @@ def test_describe_config_outputs_json_summary() -> None:
     assert summary["experiment"] == "tiny"
     assert summary["network"]["skus"] == 50
     assert summary["solver"] == "highs"
+
+
+def test_generate_network_writes_tables(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "inventoryflowopt.cli",
+            "generate-network",
+            "--config",
+            "configs/tiny.yaml",
+            "--output-dir",
+            str(tmp_path),
+        ],
+        check=True,
+        capture_output=True,
+        env=_subprocess_env(),
+        text=True,
+    )
+
+    summary = json.loads(result.stdout)
+    assert summary["tables_written"] == 6
+    assert summary["output_dir"] == str(tmp_path)
+    assert (tmp_path / "skus.csv").exists()
+    assert (tmp_path / "warehouse_regions.csv").exists()
