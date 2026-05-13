@@ -2,11 +2,11 @@
 
 ## Latest Status
 
-Current branch: `codex/inventoryflowopt-phase7`
-Latest commit: this milestone commit, `feat: add sparse activation ablation`
-Current phase: Phase 8 stress scenarios and diagnostics
+Current branch: `codex/inventoryflowopt-phase8`
+Latest commit: this milestone commit, `feat: add stress diagnostics`
+Current phase: Phase 10 final report and README first-screen table
 Main blocker: none
-Next recommended action: implement Phase 8 stress configs and diagnostics.
+Next recommended action: implement Phase 10 final report and README first-screen benchmark table.
 
 ## Completed Phases
 
@@ -359,6 +359,51 @@ Known limitations:
 - The OOS evaluator remains the existing lightweight held-out path evaluator.
 - Stress diagnostics are still Phase 8.
 
+### Phase 8: Stress Scenarios and Diagnostics
+
+Commit: this milestone commit, `feat: add stress diagnostics`
+
+What changed:
+
+- Added five roadmap stress configs:
+  `configs/stress_capacity.yaml`, `configs/stress_stockout.yaml`, `configs/stress_sla.yaml`,
+  `configs/stress_long_tail.yaml`, and `configs/stress_regional_spike.yaml`.
+- Added synthetic stress-demand scaling that applies generated SKU demand weights and region
+  multipliers to sampled demand scenarios for diagnostic runs.
+- Added stress diagnostic rows for warehouse capacity utilization, top OOS stockout SKUs, SLA
+  eligibility bottlenecks, and warehouse-region arcs removed by sparse activation.
+- Added `diagnose` CLI command for base-stock, newsvendor, and sparse-SAA diagnostic runs.
+- Added generated `diagnostics.csv` output and formal `reports/stress_diagnostics.csv`.
+- Added fixture-backed tests for required stress configs, required bottleneck categories, CSV
+  writing, and CLI artifacts.
+- Updated README, ROADMAP, RUNBOOK, and VALIDATION with Phase 8 commands and limitations.
+
+Validation:
+
+- `python3 -m pytest tests/test_phase8_diagnostics.py -q` passed: 3 tests.
+- `python3 -m pytest -q` passed: 40 tests.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose --config
+  configs/stress_capacity.yaml --sales-csv examples/m5_sales_tiny.csv --policy base_stock
+  --train-scenarios 3 --oos-scenarios 2 --activation-top-k 1` passed and wrote
+  `data/generated/diagnostics_stress_capacity/diagnostics.csv` plus
+  `reports/stress_diagnostics.csv`.
+- `PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose --config configs/stress_sla.yaml
+  --sales-csv examples/m5_sales_tiny.csv --policy sparse_saa --scenario-mode random
+  --num-scenarios 2 --train-scenarios 5 --oos-scenarios 2 --selection-seed 11
+  --activation-top-k 1` passed in a temporary output path.
+- `python3 -m ruff check .` passed.
+- `python3 -m ruff format --check .` passed.
+- `git diff --check -- InventoryFlowOpt` passed.
+
+Known limitations:
+
+- Phase 8 diagnostics are explanatory bottleneck reports, not a new optimization method.
+- Stress scenarios are synthetic controlled experiments over M5-derived demand signals and a
+  synthetic network; they are not real retailer operational incidents.
+- `stress_diagnostics.csv` is produced for the selected stress config, not an all-config
+  benchmark grid.
+- Phase 9 mpi-sppy / PH remains optional and deferred.
+
 ## Important Decisions
 
 - Decision: keep InventoryFlowOpt separate from the old O1 inventory evaluation repo.
@@ -398,6 +443,12 @@ Known limitations:
   stochastic programming algorithm.
   Date: 2026-05-13
 
+- Decision: Phase 8 diagnostics use synthetic stress multipliers from generated SKU and region
+  attributes instead of claiming real fulfillment shocks.
+  Reason: M5 supplies demand observations only; network stress knobs are controlled synthetic
+  assumptions.
+  Date: 2026-05-13
+
 ## Known Limitations
 
 - The network, costs, capacities, and SLA parameters are synthetic by design.
@@ -406,8 +457,7 @@ Known limitations:
 
 ## Next Steps
 
-1. Implement Phase 8 stress configs for capacity, stockout, SLA, long-tail, and regional-spike
-   cases.
-2. Add diagnostics for binding capacities, top stockout SKUs, SLA bottlenecks, and removed arcs.
-3. Keep all Phase 8 costs framed as simulated decision costs on synthetic fulfillment-network
-   assumptions.
+1. Implement Phase 10 final report and README first-screen benchmark table.
+2. Include baseline comparison, dense-vs-sparse ablation, and random-vs-reduced SAA same-budget
+   comparison.
+3. Keep all metrics framed as simulated decision costs under synthetic network assumptions.

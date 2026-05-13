@@ -18,7 +18,7 @@ python3 -m pip install --user pytest ruff pyomo highspy PyYAML
 
 HiGHS is the default public solver through `highspy` / Pyomo Appsi. Gurobi remains optional.
 
-## Phase 0/7 Smoke
+## Phase 0/8 Smoke
 
 ```bash
 PYTHONPATH=src python3 -m inventoryflowopt.cli --help
@@ -75,6 +75,13 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-sparse-ablation \
   --oos-scenarios 2 \
   --selection-seed 11 \
   --activation-top-k 1
+PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose \
+  --config configs/stress_capacity.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --policy base_stock \
+  --train-scenarios 3 \
+  --oos-scenarios 2 \
+  --activation-top-k 1
 python3 -m pytest -q
 ```
 
@@ -96,6 +103,9 @@ tables are generated artifacts and are intentionally ignored by git.
 `run-sparse-ablation` writes the Phase 7 dense-vs-sparse raw table and summary to
 `data/generated/sparse_ablation_N<n>_tiny/` by default, and writes the formal summary report to
 `reports/ablation_sparse_activation.csv`.
+`diagnose` writes the Phase 8 stress diagnostics table to
+`data/generated/diagnostics_<experiment>/` by default, and writes the formal report to
+`reports/stress_diagnostics.csv`.
 
 Phase 6 reports SLA penalty under strict warehouse-region eligibility. Because infeasible SLA arcs
 are forbidden in the model, the realized `sla_penalty_cost` is zero by construction. Phase 8 can add
@@ -107,7 +117,7 @@ does not include fulfillment network, inventory, or replenishment logs.
 
 ## Intended Reviewer Flow
 
-The first seven steps are now implemented. Later phases should fill in the rest of this sequence:
+The first eight steps are now implemented. Later phases should fill in the rest of this sequence:
 
 1. Generate synthetic fulfillment network.
 2. Build M5-derived demand scenarios.
@@ -116,8 +126,34 @@ The first seven steps are now implemented. Later phases should fill in the rest 
 5. Solve random SAA.
 6. Solve scenario-reduced SAA with the same scenario budget.
 7. Run dense vs sparse activation ablation.
-8. Evaluate all policies on held-out demand paths.
-9. Generate report tables.
+8. Run stress diagnostics for capacity, stockout, SLA, long-tail, and regional-spike configs.
+9. Evaluate all policies on held-out demand paths.
+10. Generate final report tables.
+
+## Phase 8 Stress Configs
+
+Use these configs for controlled business-style stress runs:
+
+- `configs/stress_capacity.yaml`: tight warehouse capacity.
+- `configs/stress_stockout.yaml`: higher demand scale and stockout penalty.
+- `configs/stress_sla.yaml`: fewer SLA-eligible warehouse-region arcs.
+- `configs/stress_long_tail.yaml`: larger long-tail SKU share.
+- `configs/stress_regional_spike.yaml`: high regional demand skew.
+
+Example sparse-SAA diagnostic smoke:
+
+```bash
+PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose \
+  --config configs/stress_sla.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --policy sparse_saa \
+  --scenario-mode random \
+  --num-scenarios 2 \
+  --train-scenarios 5 \
+  --oos-scenarios 2 \
+  --selection-seed 11 \
+  --activation-top-k 1
+```
 
 ## Boundary Notes
 

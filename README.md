@@ -42,13 +42,13 @@ The core comparisons are:
 - deterministic planning vs SAA under held-out demand paths
 - heuristic policies vs optimization under the same OOS evaluation
 
-## Phase 7 Status
+## Phase 8 Status
 
 Phase 0 established the project skeleton and guardrails. Phase 1 added the deterministic synthetic
 fulfillment network generator. Phase 2 added M5-style demand scenario sampling. Phase 3 adds
 non-solver heuristic baselines. Phase 4 added the first Pyomo optimization baseline. Phase 5 adds
 the random SAA extensive form. Phase 6 adds same-budget scenario reduction controls. Phase 7 adds
-dense-vs-sparse SKU-warehouse activation:
+dense-vs-sparse SKU-warehouse activation. Phase 8 adds stress configs and bottleneck diagnostics:
 
 - documentation files for agent workflow and reviewer reproduction
 - package skeleton under `src/inventoryflowopt`
@@ -91,8 +91,12 @@ dense-vs-sparse SKU-warehouse activation:
 - `run-sparse-ablation` CLI command comparing dense and sparse SAA with the same scenario set
 - raw `sparse_activation_ablation.csv` and summary `sparse_activation_summary.csv` tables
 - formal Phase 7 report artifact at `reports/ablation_sparse_activation.csv`
+- five stress configs: capacity, stockout, SLA, long-tail, and regional-spike
+- synthetic stress-demand scaling through generated SKU weights and region multipliers
+- `diagnose` CLI command for capacity, stockout, SLA, and sparse-activation diagnostics
+- formal Phase 8 report artifact at `reports/stress_diagnostics.csv`
 
-Stress diagnostics, Gurobi, and mpi-sppy remain deferred.
+Gurobi and mpi-sppy remain deferred.
 
 ## Quickstart
 
@@ -151,6 +155,13 @@ PYTHONPATH=src python3 -m inventoryflowopt.cli run-sparse-ablation \
   --train-scenarios 5 \
   --oos-scenarios 2 \
   --selection-seed 11 \
+  --activation-top-k 1
+PYTHONPATH=src python3 -m inventoryflowopt.cli diagnose \
+  --config configs/stress_capacity.yaml \
+  --sales-csv examples/m5_sales_tiny.csv \
+  --policy base_stock \
+  --train-scenarios 3 \
+  --oos-scenarios 2 \
   --activation-top-k 1
 python3 -m pytest -q
 ```
@@ -220,6 +231,20 @@ Phase 7 writes dense-vs-sparse activation rows under
 The Phase 7 ablation compares dense and sparse SAA using the same selected scenario set and solver,
 then writes the formal summary to `reports/ablation_sparse_activation.csv`. Sparse activation is a
 modeling-pipeline reduction rule, not a claimed new stochastic programming algorithm.
+
+Phase 8 adds stress configs under `configs/`:
+
+- `stress_capacity.yaml`
+- `stress_stockout.yaml`
+- `stress_sla.yaml`
+- `stress_long_tail.yaml`
+- `stress_regional_spike.yaml`
+
+The `diagnose` command writes stress diagnostic rows under `data/generated/diagnostics_<name>/` by
+default and writes the formal summary table to `reports/stress_diagnostics.csv`. Diagnostics cover
+warehouse capacity utilization, top stockout SKUs on held-out demand paths, regions with limited
+SLA eligibility, and warehouse-region arcs removed by sparse activation. These are synthetic
+stress diagnostics over a synthetic network, not real retailer operational bottlenecks.
 
 The final project should produce:
 

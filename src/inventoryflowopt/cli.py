@@ -373,6 +373,78 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
     )
+    diagnose = subparsers.add_parser(
+        "diagnose",
+        help="Run Phase 8 stress diagnostics for one config and policy.",
+    )
+    diagnose.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Path to an InventoryFlowOpt stress YAML config.",
+    )
+    diagnose.add_argument(
+        "--sales-csv",
+        type=Path,
+        required=True,
+        help="Path to an M5-style wide sales CSV with d_<n> columns.",
+    )
+    diagnose.add_argument(
+        "--policy",
+        default="base_stock",
+        choices=("base_stock", "newsvendor", "sparse_saa"),
+        help="Policy or optimization plan to diagnose.",
+    )
+    diagnose.add_argument(
+        "--solver",
+        default="highs",
+        choices=("highs",),
+        help="Open-source solver backend for sparse_saa diagnostics.",
+    )
+    diagnose.add_argument(
+        "--scenario-mode",
+        default="random",
+        choices=("random", "reduced"),
+        help="SAA scenario selection mode for sparse_saa diagnostics.",
+    )
+    diagnose.add_argument(
+        "--num-scenarios",
+        type=int,
+        help="Scenario budget for sparse_saa diagnostics. Defaults to config scenario_budget.",
+    )
+    diagnose.add_argument(
+        "--selection-seed",
+        type=int,
+        help="Seed for random sparse_saa scenario selection.",
+    )
+    diagnose.add_argument(
+        "--activation-top-k",
+        type=int,
+        default=1,
+        help="Warehouses kept per region by sparse activation diagnostics.",
+    )
+    diagnose.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Directory for diagnostics table. Defaults to config outputs.generated_dir.",
+    )
+    diagnose.add_argument(
+        "--report-dir",
+        type=Path,
+        help="Directory for formal diagnostic report table. Defaults to config outputs.report_dir.",
+    )
+    diagnose.add_argument("--max-items", type=int, help="Optional item limit for local demos.")
+    diagnose.add_argument("--max-stores", type=int, help="Optional store/region limit for demos.")
+    diagnose.add_argument(
+        "--train-scenarios",
+        type=int,
+        help="Train scenario pool size. Defaults to config scenarios.train_scenarios.",
+    )
+    diagnose.add_argument(
+        "--oos-scenarios",
+        type=int,
+        help="Number of OOS scenarios. Defaults to config scenarios.oos_scenarios.",
+    )
     return parser
 
 
@@ -683,6 +755,81 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
+    if args.command == "diagnose":
+        from inventoryflowopt.evaluation.diagnostics import (
+            apply_network_demand_stress,
+            build_stress_diagnostics,
+            diagnostic_summary,
+            write_diagnostic_rows,
+        )
+        from inventoryflowopt.models.extensive_form_saa import solve_random_saa
+
+        config = load_config(args.config)
+        scenario_count = args.num_scenarios or config.scenarios.scenario_budget
+        output_dir = (
+            args.output_dir
+            or config.outputs.generated_dir / f"diagnostics_{config.experiment.name}"
+        )
+        report_dir = args.report_dir or config.outputs.report_dir
+        network, bundle = _network_and_scenarios(
+            config,
+            args,
+            train_scenarios=max(
+                args.train_scenarios or config.scenarios.train_scenarios,
+                scenario_count if args.policy == "sparse_saa" else 1,
+            ),
+        )
+        stressed_bundle = apply_network_demand_stress(bundle, network)
+        if args.policy == "sparse_saa":
+            selected = _select_saa_bundle(
+                stressed_bundle,
+                scenario_mode=args.scenario_mode,
+                scenario_count=scenario_count,
+                selection_seed=args.selection_seed or config.experiment.seed,
+            )
+            result = solve_random_saa(
+                network,
+                selected,
+                scenario_count=scenario_count,
+                solver_name=args.solver,
+                time_limit_seconds=config.solver.time_limit_seconds,
+                scenario_mode=args.scenario_mode,
+                activation_mode="sparse",
+                activation_top_k=args.activation_top_k,
+            )
+            plan = result.plan
+        else:
+            plan = _build_policy(args.policy, network, stressed_bundle)
+
+        rows = build_stress_diagnostics(
+            network,
+            stressed_bundle,
+            plan,
+            scenario_name=config.experiment.name,
+            activation_top_k=args.activation_top_k,
+        )
+        written = [
+            write_diagnostic_rows(rows, output_dir),
+            write_diagnostic_rows(rows, report_dir, filename="stress_diagnostics.csv"),
+        ]
+        summary = diagnostic_summary(rows)
+        LOGGER.info("wrote stress diagnostics in %s", output_dir)
+        print(
+            json.dumps(
+                {
+                    **summary,
+                    "scenario_name": config.experiment.name,
+                    "policy": plan.policy_name,
+                    "output_dir": str(output_dir),
+                    "report_dir": str(report_dir),
+                    "tables_written": len(written),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
     parser.print_help()
     return 0
 
@@ -722,6 +869,19 @@ def _parse_int_list(value: str) -> list[int]:
     if not seeds:
         raise ValueError("expected at least one integer seed")
     return seeds
+
+
+def _select_saa_bundle(bundle, *, scenario_mode: str, scenario_count: int, selection_seed: int):
+    from inventoryflowopt.scenarios.random_saa import select_random_train_scenarios
+    from inventoryflowopt.scenarios.scenario_reduction import reduce_train_scenarios_by_clustering
+
+    if scenario_mode == "random":
+        return select_random_train_scenarios(
+            bundle,
+            scenario_count=scenario_count,
+            seed=selection_seed,
+        )
+    return reduce_train_scenarios_by_clustering(bundle, scenario_count=scenario_count)
 
 
 if __name__ == "__main__":

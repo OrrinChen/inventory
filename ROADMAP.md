@@ -12,10 +12,11 @@ Completed:
 - Phase 5: random SAA extensive form
 - Phase 6: scenario-reduced SAA with random SAA control
 - Phase 7: sparse SKU-warehouse activation
+- Phase 8: stress scenarios and diagnostics
 
 Current phase:
 
-- Phase 8: stress scenarios and diagnostics
+- Phase 10: final report and README first-screen table
 
 Deferred:
 
@@ -205,6 +206,18 @@ Acceptance criteria:
 ## Phase 8: Stress Scenarios and Diagnostics
 
 Goal: add business-style stress configs and model diagnostics.
+
+Tasks:
+
+- [x] Add `stress_capacity`, `stress_stockout`, `stress_sla`, `stress_long_tail`, and
+      `stress_regional_spike` configs.
+- [x] Apply synthetic demand stress multipliers from generated SKU weights and region multipliers
+      for diagnostics runs.
+- [x] Add diagnostics for warehouse capacity utilization, top OOS stockout SKUs, SLA eligibility
+      bottlenecks, and sparse activation removed arcs.
+- [x] Add `diagnose` CLI command that writes `diagnostics.csv` and formal
+      `reports/stress_diagnostics.csv`.
+- [x] Add fixture-backed tests for required configs, diagnostic bottleneck rows, and CLI artifacts.
 
 Acceptance criteria:
 

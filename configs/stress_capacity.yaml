@@ -1,0 +1,31 @@
+experiment:
+  name: stress_capacity
+  seed: 42
+
+network:
+  num_skus: 50
+  num_fcs: 2
+  num_warehouses: 5
+  num_regions: 10
+  horizon_days: 7
+
+scenarios:
+  train_scenarios: 10
+  oos_scenarios: 20
+  scenario_budget: 10
+
+stress:
+  capacity_tightness: 0.35
+  sla_tightness: 1.0
+  demand_scale: 1.0
+  stockout_penalty_scale: 1.0
+  long_tail_sku_ratio: 0.2
+  regional_skew: 0.0
+
+solver:
+  default: highs
+  time_limit_seconds: 60
+
+outputs:
+  generated_dir: data/generated
+  report_dir: reports
