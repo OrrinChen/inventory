@@ -1,0 +1,2 @@
+activation_top_k,active_warehouse_reduction_pct,build_time_reduction_pct,comparison,constraint_reduction_pct,fill_rate_change,fill_rate_degradation,fulfillment_arc_reduction_pct,notes,num_scenarios,oos_cost_change_pct,scenario_ids,scenario_mode,solve_time_reduction_pct,variable_reduction_pct
+1,20.0,44.69528,dense_vs_sparse,6.848286,0.003633,0.0,80.0,dense and sparse SAA solved with the same scenario set and solver,2,0.0,"train_002,train_005",random,90.699757,59.796954

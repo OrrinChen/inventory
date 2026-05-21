@@ -1,34 +1,46 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "decision-focused-inventory"
+name = "inventoryflowopt"
 version = "0.1.0"
-description = "Decision-focused inventory optimization under demand uncertainty."
+description = "Stochastic inventory placement and replenishment optimization benchmark."
+readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
-  "numpy>=1.23",
-  "pandas>=1.5",
-  "PyYAML>=6.0",
+    "PyYAML>=6",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "pytest>=7.0",
-  "ruff>=0.4",
+    "pytest>=8",
+    "ruff>=0.4",
 ]
-forecast = [
-  "scikit-learn>=1.2",
-  "lightgbm>=4.0",
+optimization = [
+    "pyomo>=6.8",
+    "highspy>=1.8",
 ]
-reports = [
-  "matplotlib>=3.7",
-  "plotly>=5.0",
+ph = [
+    "mpi-sppy>=0.13",
+    "mpi4py>=4",
+    "mpich>=5.0.1",
+]
+gurobi = [
+    "gurobipy>=11",
 ]
 
+[project.scripts]
+inventoryflowopt = "inventoryflowopt.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["src"]
 testpaths = ["tests"]
 
 [tool.ruff]
@@ -36,5 +48,5 @@ line-length = 100
 target-version = "py39"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
-ignore = ["UP006", "UP007"]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["UP006", "UP007", "UP035", "UP037", "UP045"]

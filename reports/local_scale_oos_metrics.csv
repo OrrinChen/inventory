@@ -1,0 +1,3 @@
+activation_mode,benchmark_label,constraint_count,method,num_scenarios,oos_fill_rate,oos_stockout_cost,oos_stockout_rate,oos_total_cost,scenario_mode,solve_time_seconds,variable_count
+dense,local_scaleup,19074,Dense SAA,2,0.597873,35409.1897,0.402127,35820.7974,random,46.085217,101250
+sparse,local_scaleup,19074,Sparse SAA,2,0.600181,30830.2771,0.399819,30841.3464,random,2.632802,38250
